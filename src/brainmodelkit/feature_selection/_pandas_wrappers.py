@@ -11,10 +11,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from brainmodelkit.model_selection.pandas import cross_validate
 from brainmodelkit.training.pandas import train_model
 
 from ._evaluation import finalize_selection, validate_scoring_frame
+from ._pandas_cv import SubsetCV
 from ._pandas_evaluation import validate_evaluation
 from ._pandas_model import estimator, feature_importance_selection, l1_selection
 from ._pandas_statistics import supervised
@@ -31,7 +31,7 @@ def rfecv(
     run_name: str = "feature_selection",
     model: Any = "logistic_regression",
     model_params: dict | None = None,
-    scoring: str = "roc_auc",
+    scoring: Any = "roc_auc",
     cv: Any = 5,
     step: int = 1,
     min_features_to_select: int = 1,
@@ -59,35 +59,34 @@ def rfecv(
     integer(min_features_to_select, "min_features_to_select")
     if min_features_to_select > len(features):
         raise ValueError("min_features_to_select exceeds feature count")
+    search = SubsetCV(
+        estimator(model, model_params, random_state),
+        scoring,
+        cv,
+        n_jobs,
+        random_state,
+        df_train[features],
+        df_train[target_col],
+    )
     current = features.copy()
     paths = []
     while True:
         fitted = estimator(model, model_params, random_state).fit(
             df_train[current], df_train[target_col]
         )
-        cv_result = cross_validate(
-            df_train,
-            target_col,
-            current,
-            model,
-            model_params=model_params,
-            cv=cv,
-            metrics=("auc",),
-            random_state=random_state,
-        )
-        score_values = cv_result.fold_metrics["AUC"].to_numpy()
+        score_values = search.scores(df_train[current])
         paths.append(
             (
                 current.copy(),
-                float(np.nanmean(score_values)),
-                float(np.nanstd(score_values)),
+                float(np.mean(score_values)),
+                float(np.std(score_values)),
             )
         )
         if len(current) == min_features_to_select:
             break
         values = getattr(fitted, "feature_importances_", None)
         if values is None and hasattr(fitted, "coef_"):
-            values = np.abs(np.asarray(fitted.coef_)).ravel()
+            values = np.linalg.norm(np.atleast_2d(fitted.coef_), axis=0)
         if values is None:
             raise ValueError("model must expose native importances for rfecv")
         remove = sorted(zip(current, np.abs(values), strict=True), key=lambda x: x[1])[
@@ -139,7 +138,7 @@ def sequential_selection(
     model_params: dict | None = None,
     direction: str = "forward",
     n_features_to_select: int = 1,
-    scoring: str = "roc_auc",
+    scoring: Any = "roc_auc",
     cv: Any = 5,
     n_jobs: int | None = None,
     random_state: int = 42,
@@ -163,12 +162,18 @@ def sequential_selection(
     features = supervised(df_train, target_col, feature_cols)
     if direction not in ("forward", "backward"):
         raise ValueError("direction must be forward or backward")
-    if (
-        not isinstance(n_features_to_select, int)
-        or n_features_to_select < 1
-        or n_features_to_select > len(features)
-    ):
-        raise ValueError("n_features_to_select must be between 1 and feature count")
+    integer(n_features_to_select, "n_features_to_select")
+    if n_features_to_select >= len(features):
+        raise ValueError("n_features_to_select must be smaller than feature count")
+    search = SubsetCV(
+        estimator(model, model_params, random_state),
+        scoring,
+        cv,
+        n_jobs,
+        random_state,
+        df_train[features],
+        df_train[target_col],
+    )
     current = [] if direction == "forward" else features.copy()
     while len(current) != n_features_to_select:
         candidates = []
@@ -176,23 +181,12 @@ def sequential_selection(
             if (direction == "forward") == (feature in current):
                 continue
             subset = (
-                [*current, feature]
+                [f for f in features if f in current or f == feature]
                 if direction == "forward"
                 else [f for f in current if f != feature]
             )
-            cv_result = cross_validate(
-                df_train,
-                target_col,
-                subset,
-                model,
-                model_params=model_params,
-                cv=cv,
-                metrics=("auc",),
-                random_state=random_state,
-            )
-            candidates.append(
-                (float(cv_result.fold_metrics["AUC"].mean()), feature, subset)
-            )
+            scores = search.scores(df_train[subset])
+            candidates.append((float(np.mean(scores)), feature, subset))
         _, _, current = max(candidates, key=lambda x: x[0])
     selector_model = estimator(model, model_params, random_state).fit(
         df_train[current], df_train[target_col]
@@ -381,6 +375,9 @@ def boruta(
     validate_scoring_frame(df_oot, df_scoring)
     validate_evaluation(df_train, df_oot, df_scoring, target_col, feature_cols)
     features = supervised(df_train, target_col, feature_cols)
+    number(alpha, "alpha")
+    if not 0 < alpha < 1:
+        raise ValueError("alpha must satisfy 0 < alpha < 1")
     try:
         implementation = importlib.import_module("boruta").BorutaPy
     except ImportError as exc:

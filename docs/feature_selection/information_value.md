@@ -130,6 +130,8 @@ empty bins are excluded. An all-missing or constant feature has zero IV.
 reports/selects every defined IV; otherwise the cutoff is inclusive. `bin_details`
 contains event/non-event counts, both smoothed distributions, `woe`,
 `iv_component`, `bin`, and `is_missing`. Pandas also provides category labels.
+Pandas assigns values equal to a cut point to the lower bin. A repeated minimum can separate the lowest observed value from the rest. If every interior quantile equals the maximum, the next lower observed value separates the top group. Constants and entirely missing columns have one observed bin.
+
 Numeric cut points are in `metadata["bin_edges"]`.
 
 Both backends put equality at a cut point in the lower bin.

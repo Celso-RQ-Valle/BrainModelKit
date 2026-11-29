@@ -8,6 +8,18 @@ The project is experimental and pre-1.0; public APIs remain unstable.
 
 ## [Unreleased]
 
+### Fixed
+
+- RFECV and sequential selection honor the requested scorer and reuse validated
+  folds. Spark supports PR area and rejects invalid fold IDs before casting.
+  Pandas supports sklearn splitters, explicit splits, callable scorers, and
+  joblib fold parallelism. Invalid binary ranking folds fail before fitting.
+- Pandas sequential selection fits in published feature order and requires a
+  positive integer count smaller than the candidate count. Boruta checks
+  `0 < alpha < 1` before calling BorutaPy.
+- Pandas quantile IV preserves separation when tied quantiles coincide with
+  endpoints, including binary predictors.
+
 ### Changed
 
 - **Breaking:** removed `ref_col` from Spark and pandas `build_features`. Use

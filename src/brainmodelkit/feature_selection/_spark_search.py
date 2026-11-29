@@ -11,7 +11,11 @@ import numpy as np
 from pyspark.sql import functions as F
 from pyspark.sql.types import LongType, StructField, StructType
 
-from brainmodelkit.model_selection.pyspark import cross_validate
+from brainmodelkit.model_selection.pyspark import (
+    _assign_folds,
+    _evaluate_folds,
+    _validate_folds,
+)
 
 from ._selection import SelectionResult, integer, ranked
 from ._spark_model import feature_importance_selection
@@ -165,6 +169,28 @@ def path(frame, target, features, model, params, seed, step, minimum):
         current = [f for f in current if f not in removed]
 
 
+@contextmanager
+def search_scores(df, target, features, model, params, scoring, cv, fold_col, seed):
+    metrics = {"roc_auc": "auc", "average_precision": "average_precision"}
+    if scoring not in metrics:
+        raise ValueError("scoring must be roc_auc or average_precision")
+    integer(cv, "cv", 2)
+    metric = metrics[scoring]
+    assigned = _assign_folds(
+        df, target, features, cv, "stratified", fold_col, None, None, seed
+    )
+    with owned_cache(assigned) as cached:
+        _validate_folds(cached, target, cv)
+
+        def scores(subset):
+            result = _evaluate_folds(
+                cached, target, subset, model, params, cv, (metric,), seed
+            )
+            return [row[metric.upper()] for row in result.fold_metrics]
+
+        yield scores
+
+
 def rfecv(
     df,
     target_col=None,
@@ -179,7 +205,7 @@ def rfecv(
     min_features_to_select=1,
     random_state=42,
 ):
-    """Choose feature count from fold-local elimination paths; refit on all training.
+    """Cross-validate a full-data elimination path and refit at the chosen size.
 
     Usage
     -----
@@ -198,33 +224,29 @@ def rfecv(
     integer(min_features_to_select, "min_features_to_select")
     if min_features_to_select > len(features):
         raise ValueError("min_features_to_select exceeds feature count")
-    if scoring != "roc_auc":
-        raise ValueError("rfecv uses Spark cross_validate metrics and requires roc_auc")
     scores = {}
-    subsets = []
-    for subset, _ in path(
+    with search_scores(
         df,
         target_col,
         features,
         model,
         model_params,
+        scoring,
+        cv,
+        fold_col,
         random_state,
-        step,
-        min_features_to_select,
-    ):
-        subsets.append(subset)
-        cv_result = cross_validate(
+    ) as evaluate:
+        for subset, _ in path(
             df,
             target_col,
-            subset,
+            features,
             model,
-            model_params=model_params,
-            cv=cv,
-            metrics=("auc",),
-            fold_col=fold_col,
-            random_state=random_state,
-        )
-        scores[len(subset)] = [row["AUC"] for row in cv_result.fold_metrics]
+            model_params,
+            random_state,
+            step,
+            min_features_to_select,
+        ):
+            scores[len(subset)] = evaluate(subset)
     best = max(sorted(scores), key=lambda n: np.mean(scores[n]))
     history = []
     for subset, fitted in path(  # noqa: B007 - final fit is returned below
@@ -303,44 +325,37 @@ def sequential_selection(
         raise ValueError("direction must be forward or backward")
     current = [] if direction == "forward" else features.copy()
     history = []
-    if scoring != "roc_auc":
-        raise ValueError(
-            "sequential_selection uses Spark cross_validate metrics and "
-            "requires roc_auc"
-        )
-    while len(current) != n_features_to_select:
-        candidates = []
-        for feature in features:
-            if (direction == "forward") == (feature in current):
-                continue
-            subset = (
-                [f for f in features if (f in current or f == feature)]
-                if direction == "forward"
-                else [f for f in current if f != feature]
-            )
-            cv_result = cross_validate(
-                df,
-                target_col,
-                subset,
-                model,
-                model_params=model_params,
-                cv=cv,
-                metrics=("auc",),
-                fold_col=fold_col,
-                random_state=random_state,
-            )
-            candidates.append(
-                {
-                    "feature": feature,
-                    "features": subset,
-                    "mean_test_score": float(
-                        np.mean([row["AUC"] for row in cv_result.fold_metrics])
-                    ),
-                }
-            )
-        winner = max(candidates, key=lambda entry: entry["mean_test_score"])
-        current = winner["features"]
-        history.append({**winner, "candidates": candidates})
+    with search_scores(
+        df,
+        target_col,
+        features,
+        model,
+        model_params,
+        scoring,
+        cv,
+        fold_col,
+        random_state,
+    ) as evaluate:
+        while len(current) != n_features_to_select:
+            candidates = []
+            for feature in features:
+                if (direction == "forward") == (feature in current):
+                    continue
+                subset = (
+                    [f for f in features if (f in current or f == feature)]
+                    if direction == "forward"
+                    else [f for f in current if f != feature]
+                )
+                candidates.append(
+                    {
+                        "feature": feature,
+                        "features": subset,
+                        "mean_test_score": float(np.mean(evaluate(subset))),
+                    }
+                )
+            winner = max(candidates, key=lambda entry: entry["mean_test_score"])
+            current = winner["features"]
+            history.append({**winner, "candidates": candidates})
     fitted = fit(df, target_col, current, model, model_params, random_state)
     return SelectionResult(
         [{"feature": f, "selected": f in current} for f in features],

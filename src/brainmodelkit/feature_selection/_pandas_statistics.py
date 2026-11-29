@@ -253,13 +253,16 @@ def information_value(
             numeric(df, [f], allow_missing=True)
             valid = series.dropna().astype(float)
             if len(valid) and valid.nunique() > 1:
-                edges = (
-                    np.unique(valid.quantile(np.linspace(0, 1, n_bins + 1)).to_numpy())[
+                if binning == "quantile":
+                    quantiles = valid.quantile(np.linspace(0, 1, n_bins + 1)[1:-1])
+                    # Right-closed bins can split at the minimum, but not the maximum.
+                    edges = np.unique(quantiles[quantiles < valid.max()]).tolist()
+                    if not edges:
+                        edges = [valid[valid < valid.max()].max()]
+                else:
+                    edges = np.linspace(valid.min(), valid.max(), n_bins + 1)[
                         1:-1
-                    ]
-                    if binning == "quantile"
-                    else np.linspace(valid.min(), valid.max(), n_bins + 1)[1:-1]
-                ).tolist()
+                    ].tolist()
             codes = pd.Series(
                 np.searchsorted(
                     edges, series.fillna(0).to_numpy(dtype=float), side="left"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from typing import Any
 
@@ -44,15 +45,15 @@ def _assign_folds(
     from pyspark.sql import Window
     from pyspark.sql import functions as F
 
-    if fold_col:
+    if fold_col is not None:
         if fold_col not in df.columns or fold_col in {*features, target}:
             raise ValueError("fold_col must exist and exclude features and target")
+        from pyspark.sql.types import NumericType
+
+        if not isinstance(df.schema[fold_col].dataType, NumericType):
+            raise ValueError("fold_col must contain numeric integer fold IDs")
         value = F.col(fold_col)
-        bad = (
-            df.filter(value.isNull() | ~value.cast("long").isin(list(range(cv))))
-            .limit(1)
-            .count()
-        )
+        bad = df.filter(value.isNull() | ~value.isin(list(range(cv)))).limit(1).count()
         if bad:
             raise ValueError("fold_col must contain integer fold IDs in [0, cv)")
         return df.withColumn("__bmk_fold", value.cast("int"))
@@ -88,6 +89,23 @@ def _assign_folds(
     )
 
 
+def _validate_folds(assigned, target, cv):
+    """Collect at most two counts per fold after binary target and ID validation."""
+    counts = {
+        (row[0], row[1]): row[2]
+        for row in assigned.groupBy("__bmk_fold", target).count().collect()
+    }
+    totals = [
+        sum(counts.get((fold, label), 0) for fold in range(cv)) for label in (0, 1)
+    ]
+    for fold in range(cv):
+        valid = [counts.get((fold, label), 0) for label in (0, 1)]
+        train = [total - count for total, count in zip(totals, valid, strict=True)]
+        for name, subset in (("validation", valid), ("training", train)):
+            if not all(subset):
+                raise ValueError(f"Fold {fold} {name} must contain both target classes")
+
+
 def cross_validate(
     df,
     target_col: str,
@@ -120,8 +138,12 @@ def cross_validate(
         raise ValueError("n_tiles must be an integer >= 2")
     features = _validate(df, target_col, feature_cols)
     requested = tuple(str(m).lower() for m in metrics)
-    if not requested or any(m not in {"ks", "auc", "gini"} for m in requested):
-        raise ValueError("metrics must contain only ks, auc, and gini")
+    if not requested or any(
+        m not in {"ks", "auc", "gini", "average_precision"} for m in requested
+    ):
+        raise ValueError(
+            "metrics must contain only ks, auc, gini, and average_precision"
+        )
     assigned = _assign_folds(
         df,
         target_col,
@@ -133,6 +155,37 @@ def cross_validate(
         date_col,
         random_state,
     )
+    _validate_folds(assigned, target_col, cv)
+    return _evaluate_folds(
+        assigned,
+        target_col,
+        features,
+        model,
+        model_params,
+        cv,
+        requested,
+        random_state,
+        n_tiles,
+        return_train_metrics,
+        return_models,
+        lgbm_backend,
+    )
+
+
+def _evaluate_folds(
+    assigned,
+    target_col,
+    features,
+    model,
+    model_params,
+    cv,
+    requested,
+    random_state,
+    n_tiles=10,
+    return_train_metrics=False,
+    return_models=False,
+    lgbm_backend="default",
+):
     records, models = [], [] if return_models else None
     from pyspark.ml.functions import vector_to_array
 
@@ -162,11 +215,24 @@ def cross_validate(
                     values["AUC"] = float(row["auc"])
                 if "gini" in requested:
                     values["GINI"] = float(row["gini"])
+            if "average_precision" in requested:
+                from pyspark.ml.evaluation import BinaryClassificationEvaluator
+
+                values["AVERAGE_PRECISION"] = BinaryClassificationEvaluator(
+                    labelCol=target_col,
+                    rawPredictionCol="score",
+                    metricName="areaUnderPR",
+                    numBins=0,
+                ).evaluate(scored)
             return values
 
         values = {"fold": fold + 1, **evaluate(valid)}
         if return_train_metrics:
             values.update({f"train_{k}": v for k, v in evaluate(train).items()})
+        for metric, value in values.items():
+            if not math.isfinite(value):
+                subset = "training" if metric.startswith("train_") else "validation"
+                raise ValueError(f"Fold {fold} {subset} returned nonfinite {metric}")
         records.append(values)
         if return_models:
             models.append(fitted)
@@ -175,17 +241,14 @@ def cross_validate(
         [f"train_{m.upper()}" for m in requested] if return_train_metrics else []
     ):
         values = [r[metric] for r in records]
-        finite = [v for v in values if v == v]
-        mean = sum(finite) / len(finite) if finite else float("nan")
+        mean = sum(values) / len(values)
         summary.append(
             {
                 "metric": metric,
                 "mean": mean,
-                "std": (sum((v - mean) ** 2 for v in finite) / len(finite)) ** 0.5
-                if finite
-                else float("nan"),
-                "min": min(finite) if finite else float("nan"),
-                "max": max(finite) if finite else float("nan"),
+                "std": (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5,
+                "min": min(values),
+                "max": max(values),
             }
         )
     return CrossValidationResult(records, summary, models)

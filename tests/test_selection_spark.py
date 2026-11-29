@@ -379,3 +379,78 @@ def test_owned_cache_releases_on_error(search_data):
         assert context._jsc.getPersistentRDDs().size() == before
     finally:
         search_data.unpersist(blocking=True)
+
+
+@pytest.mark.parametrize("method", [fs.rfecv, fs.sequential_selection])
+def test_search_precision_recall_and_bad_folds(search_data, method, monkeypatch):
+    from brainmodelkit.feature_selection import _spark_search
+    from brainmodelkit.model_selection import pyspark as spark_cv
+
+    # A binary signal predicts perfectly; the constant yields prevalence as PR area.
+    result = method(
+        search_data.withColumn("fold", F.col("fold").cast("double")),
+        "target",
+        ["signal", "constant"],
+        model="decision_tree",
+        cv=2,
+        fold_col="fold",
+        scoring="average_precision",
+    )
+    assert result.selected_features == ["signal"]
+    if method is fs.rfecv:
+        assert result.cv_results["split_scores"] == [[1.0, 1.0], [1.0, 1.0]]
+    else:
+        assert [c["mean_test_score"] for c in result.history[0]["candidates"]] == [
+            1.0,
+            0.5,
+        ]
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("split validation must precede fitting")
+
+    monkeypatch.setattr(_spark_search, "fit", forbidden)
+    monkeypatch.setattr(spark_cv, "_pipeline", forbidden)
+    for expr, message in [
+        ("target", "Fold 0 validation"),
+        ("0", "Fold 0 training|Fold 1 validation"),
+        ("fold + 0.5", "integer fold IDs"),
+        ("cast(null as int)", "integer fold IDs"),
+        ("double('NaN')", "integer fold IDs"),
+        ("double('Infinity')", "integer fold IDs"),
+        ("double('-Infinity')", "integer fold IDs"),
+        ("-1", "integer fold IDs"),
+        ("2", "integer fold IDs"),
+        ("cast(fold as string)", "integer fold IDs"),
+        ("true", "integer fold IDs"),
+    ]:
+        with pytest.raises(ValueError, match=message):
+            method(
+                search_data.withColumn("fold", F.expr(expr)),
+                "target",
+                ["signal", "constant"],
+                cv=2,
+                fold_col="fold",
+            )
+
+
+def test_spark_pr_integration(spark):
+    # Each fold has the same two score groups. The higher group has precision
+    # 3/4 at recall 3/4, then precision drops to 1/2 at recall 1.
+    frame = spark.range(16).selectExpr(
+        "cast(id % 8 < 4 as double) as signal",
+        "0.0 as constant",
+        "cast(id % 8 in (0, 1, 2, 4) as int) as target",
+        "int(id / 8) as fold",
+    )
+    result = fs.rfecv(
+        frame,
+        "target",
+        ["signal", "constant"],
+        model="decision_tree",
+        scoring="average_precision",
+        cv=2,
+        fold_col="fold",
+        min_features_to_select=2,
+    )
+    area = 0.75 * 0.75 + (1 - 0.75) * (0.75 + 0.5) / 2
+    assert result.cv_results["split_scores"][0] == pytest.approx([area, area])

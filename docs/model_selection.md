@@ -32,7 +32,7 @@ forms contiguous date blocks, then trains each fold on every other block,
 including later blocks. It is not forward-only forecasting validation. Use
 explicit chronological train/validation calls for that task. Spark additionally accepts
 `fold_col`, containing integer IDs from `0` through `cv - 1`, so externally
-created folds can be consumed without regeneration.
+created folds can be consumed without regeneration. Numeric IDs must be exactly integral. Spark checks both target classes in every training and validation subset before fitting. Spark CV also accepts `metrics=("average_precision",)` for the native `areaUnderPR` metric.
 
 CV is a model-development estimate, not a final fit and not external testing.
 Keep `df_oot` separate: select features and parameters using `df_train`, fit

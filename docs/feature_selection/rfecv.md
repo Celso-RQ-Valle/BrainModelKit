@@ -67,13 +67,13 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 | `run_name` | Label used for final training outputs or RFE iteration reports. |
 | `model` | Named or compatible native estimator; permutation requires an already fitted model. Model restrictions and return schemas are explained below. |
 | `model_params` | Optional dictionary of native estimator parameters: Spark camelCase, pandas snake_case. Custom estimators are copied/cloned. |
-| `scoring` | Spark accepts roc_auc or average_precision (Spark PR area). Pandas accepts a sklearn scorer. |
-| `cv` | Spark takes an integer >=2 and requires both classes in every validation fold. Pandas accepts a fold count or sklearn-compatible splitter/iterable. |
+| `scoring` | Spark accepts `roc_auc` (the existing tiled ROC AUC) and `average_precision` (Spark `areaUnderPR`). Spark integrates the PR curve using trapezoids. Pandas uses sklearn scoring names, scorer objects, or callables with signature `(estimator, X, y)`. Its `average_precision` weights precision by recall increments. |
+| `cv` | Spark takes an integer >=2. Pandas accepts an integer for shuffled stratified CV, a splitter, or an iterable of positional (training, validation) indices. Explicit splits are materialized once and reused. Binary ranking metrics require both classes on each side of every fold. |
 | `step` | Positive integer number of weakest features removed per RFE/RFECV step; final removal is clipped to the minimum. |
 | `min_features_to_select` | RFECV's smallest tested subset, positive integer no greater than initial feature count. |
-| `n_jobs` | Pandas sklearn parallel-job control; None uses the library default. Not accepted by Spark. |
+| `n_jobs` | Pandas parallelizes fold fits with joblib. `1` is serial, negative values use joblib CPU-count semantics, and `None` uses the joblib default. Zero is invalid. Parallel fold workers set estimator `n_jobs` parameters to one. |
 | `random_state` | Seed for supported random estimators/resampling. Spark partition/order changes may still change results. |
-| `fold_col` | Spark-only optional existing column of fold IDs in [0,cv), excluded from features and target. Other folds train each model; not expanding-window CV. |
+| `fold_col` | Spark-only numeric column with every ID from 0 through cv-1 represented. Integral floats and decimals are accepted. Fractions, numeric strings, nulls and nonfinite values are rejected. Exclude it from features and target. Other folds train each model; not expanding-window CV. |
 
 ## Returns and errors
 
@@ -153,7 +153,7 @@ print(result.cv_results)
 
 Each elimination step fits an importance-producing estimator on all training rows
 and cross-validates the current subset. `cv_results` records the feature count,
-mean AUC, and AUC standard deviation for each visited subset. Rank 1 marks
+mean score, and score standard deviation for each visited subset. Rank 1 marks
 selected features. `model` is the estimator refitted on the selected columns.
 
 RFECV is useful when feature count should be chosen by a CV objective. It is

@@ -69,11 +69,11 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 | `model_params` | Optional dictionary of native estimator parameters: Spark camelCase, pandas snake_case. Custom estimators are copied/cloned. |
 | `direction` | Sequential direction: forward adds one feature each round; backward removes one. |
 | `n_features_to_select` | Sequential selection's desired positive feature count, strictly smaller than initial count. |
-| `scoring` | Spark accepts roc_auc or average_precision (Spark PR area). Pandas accepts a sklearn scorer. |
-| `cv` | Spark takes an integer >=2 and requires both classes in every validation fold. Pandas accepts a fold count or sklearn-compatible splitter/iterable. |
-| `n_jobs` | Pandas sklearn parallel-job control; None uses the library default. Not accepted by Spark. |
+| `scoring` | Spark accepts `roc_auc` (the existing tiled ROC AUC) and `average_precision` (Spark `areaUnderPR`). Spark integrates the PR curve using trapezoids. Pandas uses sklearn scoring names, scorer objects, or callables with signature `(estimator, X, y)`. Its `average_precision` weights precision by recall increments. |
+| `cv` | Spark takes an integer >=2. Pandas accepts an integer for shuffled stratified CV, a splitter, or an iterable of positional (training, validation) indices. Explicit splits are materialized once and reused. Binary ranking metrics require both classes on each side of every fold. |
+| `n_jobs` | Pandas parallelizes fold fits with joblib. `1` is serial, negative values use joblib CPU-count semantics, and `None` uses the joblib default. Zero is invalid. Parallel fold workers set estimator `n_jobs` parameters to one. |
 | `random_state` | Seed for supported random estimators/resampling. Spark partition/order changes may still change results. |
-| `fold_col` | Spark-only optional existing column of fold IDs in [0,cv), excluded from features and target. Other folds train each model; not expanding-window CV. |
+| `fold_col` | Spark-only numeric column with every ID from 0 through cv-1 represented. Integral floats and decimals are accepted. Fractions, numeric strings, nulls and nonfinite values are rejected. Exclude it from features and target. Other folds train each model; not expanding-window CV. |
 
 ## Returns and errors
 
@@ -151,7 +151,7 @@ result = sequential_selection(
 ```
 
 At each step, cross-validate each candidate addition or removal and keep the
-subset with the highest mean AUC. After reaching the requested count, fit the
+subset with the highest mean score under the requested scorer. After reaching the requested count, fit the
 estimator on all training rows using the selected columns. The result includes
 the selected features and the fitted model.
 

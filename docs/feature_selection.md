@@ -915,7 +915,7 @@ print(result.cv_results)
 
 Each elimination step fits an importance-producing estimator on all training rows
 and cross-validates the current subset. `cv_results` records the feature count,
-mean AUC, and AUC standard deviation for each visited subset. Rank 1 marks
+mean score, and score standard deviation for each visited subset. Rank 1 marks
 selected features. `model` is the estimator refitted on the selected columns.
 
 RFECV is useful when feature count should be chosen by a CV objective. It is
@@ -976,7 +976,7 @@ result = sequential_selection(
 ```
 
 At each step, cross-validate each candidate addition or removal and keep the
-subset with the highest mean AUC. After reaching the requested count, fit the
+subset with the highest mean score under the requested scorer. After reaching the requested count, fit the
 estimator on all training rows using the selected columns. The result includes
 the selected features and the fitted model.
 

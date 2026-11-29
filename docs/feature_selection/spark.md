@@ -155,14 +155,14 @@ on stable input order/partitions, not across arbitrary repartitioning.
 
 `cv=5` defines complementary train/validation folds. Supply `fold_col` with IDs
 0 through cv-1 for reproducible entity-aware splits; otherwise a seeded random
-assignment is materialized once. Every validation fold must contain both classes.
+assignment is materialized once. Training and validation must each contain both classes in every fold. Numeric IDs must be exactly integral and in range before casting. Integral floats are accepted and numeric strings are rejected.
 Fold membership is never a candidate feature. This API does not implement expanding
 time windows: all other folds are used for training, including later folds.
 
 Build one elimination path on all training rows. At each step, cross-validate the current
 subset and remove up to `step` features with the smallest absolute importances until
 `min_features_to_select` is reached. Choose the visited size with the highest mean
-AUC, preferring fewer features on a tie. Repeat full-data elimination to that size.
+score, preferring fewer features on a tie. Repeat full-data elimination to that size.
 Validation labels therefore influence the elimination order.
 
 ```python
@@ -197,7 +197,7 @@ within folds to avoid leakage; the selector does not create preprocessing pipeli
 
 ## sequential_selection
 
-Use the same fold/scoring/model controls as RFECV. `direction='forward'` starts
+Use the same fold/scoring/model controls as RFECV. Both selectors support tiled ROC AUC and Spark `areaUnderPR`. The latter integrates trapezoids and can differ from sklearn average precision, which weights precision by recall increments. `direction='forward'` starts
 empty and tests adding each remaining feature; `'backward'` starts full and tests
 each removal. Fit every candidate separately in each training fold, choose the
 highest mean validation score, and repeat to `n_features_to_select=1`. Exact ties
