@@ -35,10 +35,10 @@ def main(save_dir=None):
     # Fixed demonstration policy: no statistics are learned from validation/OOT.
     enriched[candidate_features] = enriched[candidate_features].fillna(0)
     ref = pd.to_datetime(enriched.reference_date)
-    train_df = enriched.loc[ref < "2026-05-01"].copy()
+    df_train = enriched.loc[ref < "2026-05-01"].copy()
     validation_df = enriched.loc[(ref >= "2026-05-01") & (ref < "2026-06-01")].copy()
-    oot_df = enriched.loc[ref >= "2026-06-01"].copy()
-    selection = variance_filter(train_df, feature_cols=candidate_features)
+    df_oot = enriched.loc[ref >= "2026-06-01"].copy()
+    selection = variance_filter(df_train, feature_cols=candidate_features)
     selected_features = selection.selected_features
     assert selected_features
     trials = []
@@ -47,7 +47,7 @@ def main(save_dir=None):
             "development",
             "target",
             selected_features,
-            train_df,
+            df_train,
             validation_df,
             model="logistic_regression",
             model_params={"C": c, "max_iter": 1000},
@@ -56,13 +56,13 @@ def main(save_dir=None):
         trials.append((baseline.metrics["oot_auc"], c))
     # Here oot_df in the training API received development validation, not final OOT.
     best_c = max(trials, key=lambda trial: trial[0])[1]
-    development_df = pd.concat([train_df, validation_df], ignore_index=True)
+    development_df = pd.concat([df_train, validation_df], ignore_index=True)
     result = train_model(
         "final_pandas",
         "target",
         selected_features,
         development_df,
-        oot_df,
+        df_oot,
         model="logistic_regression",
         model_params={"C": best_c, "max_iter": 1000},
         save_model_to="folder" if save_dir else "none",
@@ -75,13 +75,13 @@ def main(save_dir=None):
     print(risk_table(df=predictions, n_tiles=4))
     print(calculate_metrics(df=predictions, group_columns=["segment"]))
     print(calculate_ntile(df=predictions, group_columns=["segment"], n_tiles=4))
-    new_data = oot_df.drop(columns="target")  # Schema-only scoring demonstration.
+    new_data = df_oot.drop(columns="target")  # Schema-only scoring demonstration.
     fitted = load_model(result.model_uri, format="pickle") if save_dir else result.model
     positive = list(fitted.classes_).index(1)
     scores = fitted.predict_proba(new_data[selected_features])[:, positive]
-    assert len(scores) == len(oot_df)
+    assert len(scores) == len(df_oot)
     assert ((scores >= 0) & (scores <= 1)).all()
-    assert len(train_df) == len(validation_df) == len(oot_df) == 40
+    assert len(df_train) == len(validation_df) == len(df_oot) == 40
     print("Pandas journey passed; model URI:", result.model_uri)
 
 

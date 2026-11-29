@@ -77,7 +77,7 @@ cell counts and independent observations.
 **Spark** | [Example data](spark.md#example-data)
 
 ```python
-counts = train.select(
+counts = df_train.select(
     "target", *((F.col(c) > 0).cast("int").alias(c) for c in features)
 )
 result = fs.chi_square(

@@ -29,9 +29,9 @@ def run(backend, method, quick=False):
                 "target": np.tile([0, 1], 120),
             }
         )
-        train, validation = data.iloc[:180].copy(), data.iloc[180:].copy()
+        df_train, validation = data.iloc[:180].copy(), data.iloc[180:].copy()
         if method == "chi_square":
-            train["noise"] = (train["noise"] > 0.5).astype(int)
+            df_train["noise"] = (df_train["noise"] > 0.5).astype(int)
     else:
         from pyspark.sql import SparkSession
         from pyspark.sql import functions as F
@@ -51,9 +51,9 @@ def run(backend, method, quick=False):
             .withColumn("constant", F.lit(1.0))
             .withColumn("fold", (F.floor(F.col("id") / 2) % 3).cast("int"))
         )
-        train, validation = data.filter("id < 180"), data.filter("id >= 180")
+        df_train, validation = data.filter("id < 180"), data.filter("id >= 180")
         if method == "chi_square":
-            train = train.withColumn("noise", (F.col("noise") > 0.5).cast("int"))
+            df_train = df_train.withColumn("noise", (F.col("noise") > 0.5).cast("int"))
     try:
         selector = getattr(fs, method)
         if method in {
@@ -62,10 +62,10 @@ def run(backend, method, quick=False):
             "cardinality",
             "correlation_filter",
         }:
-            result = selector(train, features)
+            result = selector(df_train, features)
         elif method == "permutation_importance_selection":
             model = fs.feature_importance_selection(
-                train, "target", features, model="decision_tree"
+                df_train, "target", features, model="decision_tree"
             ).model
             result = selector(
                 model, validation, "target", features, n_repeats=1 if quick else 5
@@ -74,7 +74,7 @@ def run(backend, method, quick=False):
             result = selector(
                 "example",
                 "target",
-                train,
+                df_train,
                 validation,
                 features,
                 n_feat_final=1,
@@ -97,7 +97,7 @@ def run(backend, method, quick=False):
                 )
             elif method in {"mutual_information", "feature_importance_selection"}:
                 options["top_k"] = 1
-            result = selector(train, "target", features, **options)
+            result = selector(df_train, "target", features, **options)
         print("Selected:", result.selected_features)
         print("Rejected:", result.rejected_features)
         print("Diagnostics:", result.feature_table)

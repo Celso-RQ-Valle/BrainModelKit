@@ -65,7 +65,7 @@ After choosing the import for your backend, run the same call with its DataFrame
 ```python
 # Define model and search_space using one backend-specific example below.
 tuning = optimize(
-    train_df=train_df,
+    train_df=df_train,
     oot_df=validation_df,
     target_col="target",
     feature_cols=selected_features,

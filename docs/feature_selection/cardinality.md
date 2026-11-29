@@ -76,7 +76,7 @@ denominator. Defaults are `min_unique=2`, `max_unique=None`, and
 
 ```python
 result = fs.cardinality(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_unique=2,  # Minimum number of distinct nonmissing values to keep a column.
     max_unique=None,  # Optional upper limit on distinct nonmissing values.

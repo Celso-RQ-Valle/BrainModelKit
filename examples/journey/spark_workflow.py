@@ -51,13 +51,13 @@ def main(save_dir=None):
         )
         candidate_features = [c for c in enriched.columns if c not in df_spine.columns]
         enriched = enriched.fillna(0, subset=candidate_features).cache()
-        train_df = enriched.filter("reference_date < '2026-05-01'")
+        df_train = enriched.filter("reference_date < '2026-05-01'")
         validation_df = enriched.filter(
             "reference_date >= '2026-05-01' AND reference_date < '2026-06-01'"
         )
-        oot_df = enriched.filter("reference_date >= '2026-06-01'")
+        df_oot = enriched.filter("reference_date >= '2026-06-01'")
         selected_features = variance_filter(
-            train_df, feature_cols=candidate_features
+            df_train, feature_cols=candidate_features
         ).selected_features
         assert selected_features
         trials = []
@@ -66,7 +66,7 @@ def main(save_dir=None):
                 "development",
                 "target",
                 selected_features,
-                train_df,
+                df_train,
                 validation_df,
                 model="logistic_regression",
                 model_params={"regParam": reg, "maxIter": 10},
@@ -75,13 +75,13 @@ def main(save_dir=None):
             )
             trials.append((baseline.metrics["oot_auc"], reg))
         best_reg = max(trials, key=lambda trial: trial[0])[1]
-        development_df = train_df.unionByName(validation_df)
+        development_df = df_train.unionByName(validation_df)
         result = train_model(
             "final_spark",
             "target",
             selected_features,
             development_df,
-            oot_df,
+            df_oot,
             model="logistic_regression",
             model_params={"regParam": best_reg, "maxIter": 10},
             save_model_to="folder" if save_dir else "none",
@@ -100,7 +100,7 @@ def main(save_dir=None):
             if save_dir
             else result.model
         )
-        new_data = oot_df.drop("target")
+        new_data = df_oot.drop("target")
         scored = fitted.transform(new_data).withColumn(
             "score", vector_to_array("probability")[1]
         )

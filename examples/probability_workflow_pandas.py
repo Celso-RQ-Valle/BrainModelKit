@@ -45,7 +45,7 @@ def main(output: Path) -> None:
     data["default_flag"] = rng.binomial(1, probability)
     data["customer_id"] = np.arange(n)
     data["month"] = 1
-    train, development, calibration, final = (
+    df_train, development, calibration, final = (
         data.iloc[a:b].copy()
         for a, b in [(0, 1000), (1000, 1200), (1200, 1600), (1600, 2000)]
     )
@@ -53,7 +53,7 @@ def main(output: Path) -> None:
         "credit_probability",
         "default_flag",
         features,
-        train,
+        df_train,
         development,
         model=make_pipeline(StandardScaler(), LogisticRegression()),
         save_model_to="none",
@@ -106,7 +106,7 @@ def main(output: Path) -> None:
         predictions, "calibrated_event_probability", output_col="custom_score"
     )
     print(custom[["business_score", "custom_score"]].head())
-    reference = train[features].sample(20, random_state=42)
+    reference = df_train[features].sample(20, random_state=42)
     reference.to_json(output / "reference.json", orient="table", index=False)
     dictionary = {
         "income": {

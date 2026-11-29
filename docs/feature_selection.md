@@ -96,7 +96,7 @@ Basic usage follows the same pattern for all composable selectors:
 
 ```python
 result = fs.completeness(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_completeness=0.95,  # Keep columns with observed values in at least this fraction of rows.
     group_by=["fold"],  # Report completeness for each observed group.
@@ -175,7 +175,7 @@ passes only at an explicitly chosen zero threshold.
 
 ```python
 result = fs.completeness(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_completeness=0.95,  # Keep columns with observed values in at least this fraction of rows.
     group_by=["fold"],  # Report completeness for each observed group.
@@ -226,7 +226,7 @@ undefined variance and are rejected.
 
 ```python
 result = fs.variance_filter(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_variance=0.0,  # Keep columns whose population variance exceeds this cutoff.
 )
@@ -263,7 +263,7 @@ denominator. Defaults are `min_unique=2`, `max_unique=None`, and
 
 ```python
 result = fs.cardinality(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_unique=2,  # Minimum number of distinct nonmissing values to keep a column.
     max_unique=None,  # Optional upper limit on distinct nonmissing values.
@@ -306,7 +306,7 @@ or `"spearman"`; both use absolute correlation for filtering.
 
 ```python
 result = fs.correlation_filter(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=0.9,  # Reject a later column if its absolute correlation with a retained one reaches this value.
     method="pearson",  # Correlation measure used to compare feature pairs.
@@ -356,7 +356,7 @@ univariate dependence, not proof of independence.
 
 ```python
 result = fs.mutual_information(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=None,  # Optional minimum score a feature must reach to qualify.
@@ -410,7 +410,7 @@ cell counts and independent observations.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-counts = train.select(
+counts = df_train.select(
     "target", *((F.col(c) > 0).cast("int").alias(c) for c in features)
 )
 result = fs.chi_square(
@@ -465,7 +465,7 @@ comparable class variances.
 
 ```python
 result = fs.anova(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     max_p_value=0.05,  # Largest unadjusted p-value that qualifies a feature for selection.
@@ -515,7 +515,7 @@ IV = sum((de[b] - dn[b]) * WoE[b])
 
 ```python
 result = fs.information_value(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     n_bins=10,  # Requested number of bins for continuous values.
@@ -586,7 +586,7 @@ in diagnostics. Training/RFE's importance record convention is reused.
 
 ```python
 result = fs.feature_importance_selection(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
@@ -653,7 +653,7 @@ requires `abs(coefficient) > coefficient_tolerance` (default `1e-8`).
 
 ```python
 result = fs.l1_selection(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
@@ -706,11 +706,11 @@ indicate stronger model reliance. This function does not refit the model.
 
 ```python
 model = fs.feature_importance_selection(
-    train, "target", features, model="decision_tree"
+    df_train, "target", features, model="decision_tree"
 ).model
 result = fs.permutation_importance_selection(
     model=model,  # Already-fitted classifier to rescore after each shuffle.
-    df=validation,  # Held-out rows on which shuffling a feature measures the score decrease.
+    df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     scoring="roc_auc",  # Metric used to evaluate predictions. Here it is area under the ROC curve.
@@ -729,7 +729,7 @@ from brainmodelkit.feature_selection.pandas import permutation_importance_select
 
 result = permutation_importance_selection(
     model=fitted_model,  # Already-fitted classifier to rescore after each shuffle.
-    df=oot_df,  # Held-out rows on which shuffling a feature measures the score decrease.
+    df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     scoring="roc_auc",  # Metric used to evaluate predictions. Here it is area under the ROC curve.
@@ -766,8 +766,8 @@ and repeat until `n_feat_final` remain. The final subset is fitted and evaluated
 result = fs.rfe(
     run_name="example",  # Label used to identify the training run and its outputs.
     target_col="target",  # Column containing the class label.
-    df_train=train,  # Training rows used to fit the selector.
-    df_oot=validation,  # Held-out rows used to evaluate the selected model.
+    df_train=df_train,  # Training rows used to fit the selector.
+    df_oot=df_oot,  # Held-out rows used to evaluate the selected model.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="logistic_regression",  # Estimator used to fit the candidate features.
     step=1,  # Number of features removed in each elimination round.
@@ -790,8 +790,8 @@ from brainmodelkit.feature_selection.pandas import rfe
 result = rfe(
     run_name="credit_rfe",  # Label used to identify the training run and its outputs.
     target_col="target",  # Column containing the class label.
-    df_train=train_df,  # Training rows used to fit the selector.
-    df_oot=oot_df,  # Held-out rows used to evaluate the selected model.
+    df_train=df_train,  # Training rows used to fit the selector.
+    df_oot=df_oot,  # Held-out rows used to evaluate the selected model.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="random_forest",  # Estimator used to fit the candidate features.
     step=2,  # Number of features removed in each elimination round.
@@ -842,7 +842,7 @@ BrainModelKit's OOT RFE or its persistence contract.
 
 ```python
 result = fs.rfecv(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="logistic_regression",  # Estimator used to fit the candidate features.
@@ -904,7 +904,7 @@ native importance attributes.
 
 ```python
 result = fs.sequential_selection(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="logistic_regression",  # Estimator used to fit the candidate features.
@@ -965,7 +965,7 @@ does not claim the formal error bounds of specialized stability-selection method
 
 ```python
 result = fs.stability_selection(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     method="feature_importance",  # Base selector to run on each resample or group.
@@ -1036,7 +1036,7 @@ for the hypotheses, multiplicity rules, and backend differences.
 
 ```python
 result = fs.boruta(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="random_forest",  # Estimator used to fit the candidate features.
@@ -1098,19 +1098,19 @@ from brainmodelkit.feature_selection.pandas import (
     rfe,
 )
 
-features = completeness(train_df, features, min_completeness=0.70).selected_features
+features = completeness(df_train, features, min_completeness=0.70).selected_features
 # Encode and impute using training-fitted preprocessing before correlation/RFE.
-features = correlation_filter(train_df, features, threshold=0.90).selected_features
+features = correlation_filter(df_train, features, threshold=0.90).selected_features
 features = information_value(
-    train_df, "target", features, min_iv=0.02
+    df_train, "target", features, min_iv=0.02
 ).selected_features
 if len(features) < 3:
     raise ValueError("Too few features remain for the requested RFE final count")
 result = rfe(
     run_name="screened_rfe",  # Label used to identify the training run and its outputs.
     target_col="target",  # Column containing the class label.
-    df_train=train_df,  # Training rows used to fit the selector.
-    df_oot=oot_df,  # Held-out rows used to evaluate the selected model.
+    df_train=df_train,  # Training rows used to fit the selector.
+    df_oot=df_oot,  # Held-out rows used to evaluate the selected model.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="logistic_regression",  # Estimator used to fit the candidate features.
     step=1,  # Number of features removed in each elimination round.

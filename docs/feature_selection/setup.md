@@ -21,10 +21,9 @@ x, y = make_classification(
 )
 features = [f"feat_{i}" for i in range(6)]
 data = pd.DataFrame(x, columns=features).assign(target=y)
-train_df, oot_df = train_test_split(data, stratify=y, random_state=42, test_size=0.25)
-train_df = train_df.assign(reference_date="development")
-df = train_df
-validation_df = oot_df
+df_train, df_oot = train_test_split(data, stratify=y, random_state=42, test_size=0.25)
+df_train = df_train.assign(reference_date="development")
+df = df_train
 counts_df = df.copy()
 counts_df[features] = (df[features] > 0).astype(int)
 count_features = features

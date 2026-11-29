@@ -84,7 +84,7 @@ passes only at an explicitly chosen zero threshold.
 
 ```python
 result = fs.completeness(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_completeness=0.95,  # Keep columns with observed values in at least this fraction of rows.
     group_by=["fold"],  # Report completeness for each observed group.

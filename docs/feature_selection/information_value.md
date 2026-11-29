@@ -90,7 +90,7 @@ IV = sum((de[b] - dn[b]) * WoE[b])
 
 ```python
 result = fs.information_value(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     n_bins=10,  # Requested number of bins for continuous values.

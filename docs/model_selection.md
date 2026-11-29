@@ -12,7 +12,7 @@ from brainmodelkit.model_selection.pyspark import cross_validate
 # For pandas: from brainmodelkit.model_selection.pandas import cross_validate
 
 result = cross_validate(
-    train_df,
+    df_train,
     "target",
     features,
     "logistic_regression",
@@ -35,8 +35,8 @@ explicit chronological train/validation calls for that task. Spark additionally 
 created folds can be consumed without regeneration.
 
 CV is a model-development estimate, not a final fit and not external testing.
-Keep `oot_df` separate: select features and parameters using `train_df`, fit
-the final model on all of `train_df`, and evaluate that model once on `oot_df`.
+Keep `df_oot` separate: select features and parameters using `df_train`, fit
+the final model on all of `df_train`, and evaluate that model once on `df_oot`.
 Preprocessing that learns state (imputation, encoding, scaling, or selection)
 must be inside a fold-fitted pipeline; preprocessing the complete frame first
 can leak validation information.

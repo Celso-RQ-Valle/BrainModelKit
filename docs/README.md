@@ -10,7 +10,7 @@ lifecycle; their parameters and algorithms are not interchangeable.
 | Prepare data | [Runnable walkthroughs](../examples/journey/README.md) | [Standalone simulations](standalone-examples.md) |
 | Validate provider returns | [Simulated example](../examples/external_validation.py) | [External validation](external_validation.md) |
 | Build features | [Temporal catalog](temporal.md) | [Boundaries and scale](temporal.md#temporal-semantics) |
-| Select features | [Cost and purpose comparison](selection-costs.md) | [All sixteen method guides](feature_selection.md#api-quick-reference) |
+| Feature selection | [Cost and purpose comparison](selection-costs.md) | [All sixteen method guides](feature_selection.md#api-quick-reference) |
 | Train | [Backend examples](../examples/journey/README.md) | [Models, parameters, outputs](training.md) |
 | Validate and optimize | [Leakage-aware alternatives](journey-validation.md) | [CV](model_selection.md), [Optuna](optimization.md), [model search spaces](models.md) |
 | Evaluate | [Metric examples](evaluation.md) | [Aliases, scalar KS, undefined cases](evaluation.md#public-alias-and-scalar-utility) |

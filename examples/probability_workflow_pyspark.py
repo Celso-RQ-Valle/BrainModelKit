@@ -45,7 +45,7 @@ def main(output: Path, execution="distributed", save_model=False) -> None:
         pdf["target"] = rng.binomial(1, p)
         pdf["customer_id"], pdf["month"] = np.arange(800), 1
         data = spark.createDataFrame(pdf)
-        train = data.where("customer_id < 400")
+        df_train = data.where("customer_id < 400")
         development = data.where("customer_id >= 400 AND customer_id < 500")
         calibration = data.where("customer_id >= 500 AND customer_id < 650")
         final = data.where("customer_id >= 650")
@@ -53,7 +53,7 @@ def main(output: Path, execution="distributed", save_model=False) -> None:
             "credit_calibration",
             "target",
             features,
-            train,
+            df_train,
             development,
             model_params={"maxIter": 100},
             save_model_to="folder" if save_model else "none",
@@ -88,7 +88,7 @@ def main(output: Path, execution="distributed", save_model=False) -> None:
         ).select("business_score", "custom_score").show(3)
         explainer = ModelExplainer(
             workflow,
-            train,
+            df_train,
             key_cols=["customer_id", "month"],
             execution=execution,
             max_rows=3,
@@ -106,7 +106,7 @@ def main(output: Path, execution="distributed", save_model=False) -> None:
         # Explicit bounded local diagnostics for one customer, using the same reference.
         local = ModelExplainer(
             trained,
-            train.select(*features),
+            df_train.select(*features),
             features,
             key_cols=["customer_id", "month"],
             calibrator=fitted,

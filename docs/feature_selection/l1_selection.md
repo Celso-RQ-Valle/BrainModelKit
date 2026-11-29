@@ -92,7 +92,7 @@ requires `abs(coefficient) > coefficient_tolerance` (default `1e-8`).
 
 ```python
 result = fs.l1_selection(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.

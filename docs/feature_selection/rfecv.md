@@ -105,7 +105,7 @@ distributed algorithm, parameters, result fields, limits, and interpretation.
 
 ```python
 result = fs.rfecv(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="logistic_regression",  # Estimator used to fit the candidate features.

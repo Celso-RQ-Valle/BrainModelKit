@@ -14,11 +14,11 @@ from brainmodelkit.feature_selection.pandas import (
 x, y = make_classification(n_samples=300, n_features=6, random_state=42)
 features = [f"feat_{i}" for i in range(6)]
 df = pd.DataFrame(x, columns=features).assign(target=y)
-train, oot = train_test_split(df, test_size=0.25, stratify=y, random_state=42)
+df_train, df_oot = train_test_split(df, test_size=0.25, stratify=y, random_state=42)
 
-features = completeness(train, features, min_completeness=0.70).selected_features
-features = correlation_filter(train, features, threshold=0.90).selected_features
-iv = information_value(train, "target", features, min_iv=0.02)
+features = completeness(df_train, features, min_completeness=0.70).selected_features
+features = correlation_filter(df_train, features, threshold=0.90).selected_features
+iv = information_value(df_train, "target", features, min_iv=0.02)
 features = iv.selected_features
 print(iv.feature_table)
 if not features:
@@ -26,8 +26,8 @@ if not features:
 result = rfe(
     "pandas_screened_rfe",
     "target",
-    train,
-    oot,
+    df_train,
+    df_oot,
     feature_cols=features,
     n_feat_final=min(2, len(features)),
 )

@@ -8,12 +8,12 @@ from brainmodelkit.pyspark import simulate_credit_data
 spark = SparkSession.builder.master("local[2]").appName("SparkRFE").getOrCreate()
 try:
     data, features = simulate_credit_data(spark, row_count=1000, feature_count=6)
-    train, oot = data.randomSplit([0.75, 0.25], seed=42)
+    df_train, df_oot = data.randomSplit([0.75, 0.25], seed=42)
     selection = rfe(
         "spark_random_forest_rfe",
         "default_flag",
-        train,
-        oot,
+        df_train,
+        df_oot,
         feature_cols=features,
         model="random_forest",
         model_params={"numTrees": 20, "maxDepth": 5, "seed": 42},

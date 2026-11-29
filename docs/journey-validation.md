@@ -17,8 +17,8 @@ Fixed zero filling was chosen in advance and estimates no statistics.
 
 ## Spark API alternatives
 
-Continue only the Spark data preparation/building cells, which define `train_df`,
-`validation_df`, and `oot_df`. Do not run the final evaluation first.
+Continue only the Spark data preparation/building cells, which define `df_train`,
+`validation_df`, and `df_oot`. Do not run the final evaluation first.
 
 ```python
 from brainmodelkit.model_selection.pyspark import cross_validate
@@ -27,7 +27,7 @@ from brainmodelkit.training.pyspark import train_model
 
 fixed_features = ["revenue_current", "balance_current"]
 cv_result = cross_validate(
-    train_df,
+    df_train,
     "target",
     fixed_features,
     "logistic_regression",
@@ -40,7 +40,7 @@ print(cv_result.summary)
 
 # Requires: python -m pip install "brainmodelkit[optimization]"
 tuned = optimize(
-    train_df,
+    df_train,
     validation_df,
     "target",
     fixed_features,
@@ -61,8 +61,8 @@ result = train_model(
     "tuned_final",
     "target",
     fixed_features,
-    train_df.unionByName(validation_df),
-    oot_df,
+    df_train.unionByName(validation_df),
+    df_oot,
     model="logistic_regression",
     model_params=tuned.best_params,
     save_model_to="none",
@@ -90,7 +90,7 @@ from brainmodelkit.training.pandas import train_model
 
 fixed_features = ["revenue_current", "balance_current"]
 cv_result = cross_validate(
-    train_df,
+    df_train,
     "target",
     fixed_features,
     "logistic_regression",
@@ -102,7 +102,7 @@ print(cv_result.fold_metrics)
 print(cv_result.summary)
 
 tuned = optimize(
-    train_df,
+    df_train,
     validation_df,
     "target",
     fixed_features,
@@ -122,8 +122,8 @@ result = train_model(
     "tuned_final",
     "target",
     fixed_features,
-    pd.concat([train_df, validation_df], ignore_index=True),
-    oot_df,
+    pd.concat([df_train, validation_df], ignore_index=True),
+    df_oot,
     model="logistic_regression",
     model_params=tuned.best_params,
     save_model_to="none",
@@ -148,7 +148,7 @@ pipeline = make_pipeline(
     LogisticRegression(max_iter=1000),
 )
 cv_result = cross_validate(
-    train_df,
+    df_train,
     "target",
     fixed_features,
     pipeline,
@@ -174,7 +174,7 @@ and optional models. No model persistence occurs.
 
 `optimize` returns a study, `best_params`, `best_value`, `trials`, `best_model`,
 selected trial number, and optional feasibility result. `best_model` is refitted
-on `train_df`, not train + validation; the explicit final call above defines that
+on `df_train`, not train + validation; the explicit final call above defines that
 refit policy. `oot_df=validation_df` supplies development diagnostics to trials.
 The default/unqualified objective (`auc` here) uses CV; never pass final OOT even
 if its metrics would be diagnostic. If an objective/constraint names `oot_*`,

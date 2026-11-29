@@ -3,7 +3,7 @@
 [Documentation home](README.md) ? [Modeling journeys](../README.md)
 
 These retained examples are **standalone alternatives**, not consecutive cells.
-Define the inputs named in each example. A random split called `oot` in an API
+Define the inputs named in each example. A random split called `df_oot` in an API
 example is a holdout, not a chronological out-of-time evaluation. Never use a
 final OOT period to select features or tune configurations.
 
@@ -289,7 +289,7 @@ from brainmodelkit.feature_selection import pyspark as fs
 
 spark = SparkSession.builder.master("local[2]").appName("selection-demo").getOrCreate()
 try:
-    train = (
+    df_train = (
         spark.range(240)
         .withColumn("target", (F.col("id") % 2).cast("int"))
         .withColumn("signal", F.col("target").cast("double"))
@@ -297,7 +297,7 @@ try:
         .withColumn("fold", (F.floor(F.col("id") / 2) % 3).cast("int"))
     )
     result = fs.rfecv(
-        train,
+        df_train,
         "target",
         ["signal", "constant"],
         model="decision_tree",
@@ -516,11 +516,11 @@ x, y = make_classification(
 )
 features = ["income", "balance", "age", "tenure"]
 data = pd.DataFrame(x, columns=features).assign(constant=1.0, target=y)
-train, test = train_test_split(data, test_size=0.25, stratify=y, random_state=42)
+df_train, test = train_test_split(data, test_size=0.25, stratify=y, random_state=42)
 
-quality = fs.variance_filter(train, feature_cols=features + ["constant"])
+quality = fs.variance_filter(df_train, feature_cols=features + ["constant"])
 selection = fs.feature_importance_selection(
-    train,
+    df_train,
     "target",
     quality.selected_features,
     model="random_forest",
@@ -537,7 +537,7 @@ final = train_model(
     run_name="selected_features_demo",
     target_col="target",
     feature_cols=selection.selected_features,
-    train_df=train,
+    train_df=df_train,
     oot_df=test,
     model="random_forest",
     model_params={"n_estimators": 30, "random_state": 42},
@@ -560,7 +560,7 @@ Keep OOT data separate from fold creation and model selection.
 ```python
 from brainmodelkit.model_selection.pandas import cross_validate
 
-result = cross_validate(train_df, "target", features, "logistic_regression", cv=5)
+result = cross_validate(df_train, "target", features, "logistic_regression", cv=5)
 print(result.fold_metrics)
 print(result.summary)
 ```
@@ -578,8 +578,8 @@ drives the default objective. Install the optional dependency with
 from brainmodelkit.optimization.pandas import optimize
 
 result = optimize(
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     "target",
     features,
     "logistic_regression",
@@ -595,8 +595,8 @@ Constraints are optional and guide Optuna sampling throughout optimization:
 
 ```python
 result = optimize(
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     "target",
     features,
     "logistic_regression",

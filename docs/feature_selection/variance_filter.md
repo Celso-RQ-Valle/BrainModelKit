@@ -61,7 +61,7 @@ undefined variance and are rejected.
 
 ```python
 result = fs.variance_filter(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_variance=0.0,  # Keep columns whose population variance exceeds this cutoff.
 )

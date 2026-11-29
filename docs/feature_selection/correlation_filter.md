@@ -25,9 +25,7 @@ def correlation_filter(
 ### Pandas
 
 ```python
-def correlation_filter(
-    df, feature_cols=None, *, threshold=0.9, method="pearson"
-): ...
+def correlation_filter(df, feature_cols=None, *, threshold=0.9, method="pearson"): ...
 ```
 
 The listings show accepted arguments and defaults. Pass optional controls by
@@ -71,7 +69,7 @@ or `"spearman"`; both use absolute correlation for filtering.
 
 ```python
 result = fs.correlation_filter(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=0.9,  # Reject a later column if its absolute correlation with a retained one reaches this value.
     method="pearson",  # Correlation measure used to compare feature pairs.

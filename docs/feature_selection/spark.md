@@ -42,8 +42,8 @@ data = (
     .withColumn("constant", F.lit(1.0))
     .withColumn("fold", (F.floor(F.col("id") / 2) % 3).cast("int"))
 )
-train = data.filter("id < 240")
-validation = data.filter("id >= 240")
+df_train = data.filter("id < 240")
+df_oot = data.filter("id >= 240")
 features = ["signal", "noise", "constant"]
 ```
 
@@ -70,7 +70,7 @@ top_k intersects it. Ties favor earlier features. Inspect
 
 ```python
 mi = fs.mutual_information(
-    train, "target", features, discrete_features=[True, False, True], top_k=1
+    df_train, "target", features, discrete_features=[True, False, True], top_k=1
 )
 print(mi.selected_features)  # ['signal']
 ```
@@ -94,7 +94,7 @@ variation with zero within-class variation returns infinity and p=0. A global
 constant has undefined F and is rejected. N must exceed 2.
 
 ```python
-test = fs.anova(train, "target", features, max_p_value=0.05)
+test = fs.anova(df_train, "target", features, max_p_value=0.05)
 print(test.feature_table)
 ```
 
@@ -117,11 +117,11 @@ Each shuffle preserves the column's multiset including duplicates.
 
 ```python
 fitted = fs.feature_importance_selection(
-    train, "target", features, model="decision_tree"
+    df_train, "target", features, model="decision_tree"
 ).model
 permutation = fs.permutation_importance_selection(
     fitted,
-    validation,
+    df_oot,
     "target",
     features,
     n_repeats=3,
@@ -159,7 +159,7 @@ Validation labels therefore influence the elimination order.
 
 ```python
 cv_result = fs.rfecv(
-    train,
+    df_train,
     "target",
     features,
     model="decision_tree",
@@ -196,7 +196,7 @@ be at least 1 and strictly smaller than the candidate count.
 
 ```python
 subset = fs.sequential_selection(
-    train,
+    df_train,
     "target",
     features,
     model="decision_tree",
@@ -225,7 +225,7 @@ deviation, and fit/group history. No final classifier is returned.
 
 ```python
 stable = fs.stability_selection(
-    train,
+    df_train,
     "target",
     features,
     n_iterations=5,
@@ -255,7 +255,7 @@ hypotheses, correction procedures, output interpretation, and a complete example
 
 ```python
 all_relevant = fs.boruta(
-    train,
+    df_train,
     "target",
     features,
     n_estimators=30,

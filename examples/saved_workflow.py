@@ -20,13 +20,13 @@ def run(folder):
     frame = pd.DataFrame({"income": np.arange(60) % 7, "debt": np.arange(60) % 5})
     frame["target"] = ((frame.income > frame.debt) ^ (frame.index % 4 == 0)).astype(int)
     features = ["income", "debt"]
-    train, calibration, oot = frame[:30], frame[30:45], frame[45:]
+    df_train, calibration, df_oot = frame[:30], frame[30:45], frame[45:]
     trained = train_model(
         "demo",
         "target",
         features,
-        train,
-        oot,
+        df_train,
+        df_oot,
         model="logistic_regression",
         save_model_to="folder",
         model_format="joblib",
@@ -39,14 +39,14 @@ def run(folder):
     workflow = PredictionPipeline(
         artifact, calibrator=calibrator, score_aligner=ScoreAligner(300, 850)
     )
-    scored = workflow.transform(oot)
-    np.testing.assert_allclose(scored.event_probability, direct.predict(oot))
+    scored = workflow.transform(df_oot)
+    np.testing.assert_allclose(scored.event_probability, direct.predict(df_oot))
     bundle = Path(folder) / "workflow"
     save_workflow(bundle, workflow, format="joblib")
     restored = load_workflow(bundle, format="joblib")
     explanation = ModelExplainer(
         restored,
-        train,
+        df_train,
         target="business_score",
         method="permutation",
         max_background=8,

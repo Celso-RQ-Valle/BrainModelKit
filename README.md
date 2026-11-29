@@ -42,7 +42,7 @@ also demonstrated in [the credit notebook](notebooks/simulate_credit_data.ipynb)
   - [Install and diagnose](#spark-install-and-diagnose)
   - [Prepare data](#spark-prepare-data)
   - [Build features](#spark-build-features)
-  - [Select features](#spark-select-features)
+  - [Feature selection](#spark-feature-selection)
   - [Validate and optimize](#spark-validate-and-optimize)
   - [Train](#spark-train)
   - [Evaluate metrics](#spark-evaluate-metrics)
@@ -54,7 +54,7 @@ also demonstrated in [the credit notebook](notebooks/simulate_credit_data.ipynb)
   - [Install and diagnose](#pandas-install-and-diagnose)
   - [Prepare data](#pandas-prepare-data)
   - [Build features](#pandas-build-features)
-  - [Select features](#pandas-select-features)
+  - [Feature selection](#pandas-feature-selection)
   - [Validate and optimize](#pandas-validate-and-optimize)
   - [Train](#pandas-train)
   - [Evaluate metrics](#pandas-evaluate-metrics)
@@ -116,13 +116,13 @@ folder = TemporaryDirectory()
 frame = pd.DataFrame({"income": np.arange(60) % 7, "debt": np.arange(60) % 5})
 frame["target"] = ((frame.income > frame.debt) ^ (frame.index % 4 == 0)).astype(int)
 features = ["income", "debt"]
-train, calibration, oot = frame[:30], frame[30:45], frame[45:]
+df_train, calibration, df_oot = frame[:30], frame[30:45], frame[45:]
 trained = train_model(
     "demo",
     "target",
     features,
-    train,
-    oot,
+    df_train,
+    df_oot,
     model="logistic_regression",
     save_model_to="folder",
     model_format="joblib",
@@ -135,14 +135,14 @@ artifact = ArtifactSpec(path=trained.model_uri, format="joblib")
 workflow = PredictionPipeline(
     artifact, calibrator=calibrator, score_aligner=ScoreAligner(300, 850)
 )
-scored = workflow.transform(oot)
-np.testing.assert_allclose(scored.event_probability, direct.predict(oot))
+scored = workflow.transform(df_oot)
+np.testing.assert_allclose(scored.event_probability, direct.predict(df_oot))
 bundle = Path(folder.name) / "workflow"
 save_workflow(bundle, workflow, format="joblib")
 restored = load_workflow(bundle, format="joblib")
 explanation = ModelExplainer(
     restored,
-    train,
+    df_train,
     target="business_score",
     method="permutation",
     max_background=8,
@@ -171,7 +171,7 @@ exposes `restored.background`. Only declared feature columns are embedded. Custo
 
 For a LightGBM native file, supply the original ordered class labels when the
 training report is unavailable. This example continues from the local example's
-`train`, `oot` and `features`.
+`df_train`, `df_oot` and `features`.
 
 ```python
 from lightgbm import Booster, LGBMClassifier
@@ -179,7 +179,7 @@ from lightgbm import Booster, LGBMClassifier
 with TemporaryDirectory() as native_dir:
     path = Path(native_dir) / "credit.txt"
     fitted = LGBMClassifier(n_estimators=5, min_child_samples=2, verbosity=-1).fit(
-        train[features], train.target
+        df_train[features], df_train.target
     )
     fitted.booster_.save_model(str(path))
     native = PredictionPipeline(
@@ -189,7 +189,7 @@ with TemporaryDirectory() as native_dir:
         event_label=1,
     )
     np.testing.assert_allclose(
-        native.predict(oot), fitted.predict_proba(oot[features])[:, 1]
+        native.predict(df_oot), fitted.predict_proba(df_oot[features])[:, 1]
     )
 ```
 
@@ -205,13 +205,13 @@ def probability(inputs):
 custom = PredictionPipeline(None, features, prediction_callable=probability)
 explained = ModelExplainer(
     custom,
-    train,
+    df_train,
     target="event_probability",
     method="permutation",
     max_background=8,
     max_evals=9,
 )
-print(explained.explain(oot.head(1)).to_frame())
+print(explained.explain(df_oot.head(1)).to_frame())
 ```
 
 MLflow is optional. Install `python -m pip install -e ".[pandas,mlflow]"` for
@@ -227,7 +227,7 @@ with TemporaryDirectory() as mlflow_dir:
     tracked = PredictionPipeline(
         ArtifactSpec(path=path, format="mlflow", flavor="sklearn")
     )
-    np.testing.assert_allclose(tracked.predict(oot), direct.predict(oot))
+    np.testing.assert_allclose(tracked.predict(df_oot), direct.predict(df_oot))
 ```
 
 ### Model support
@@ -558,11 +558,11 @@ The inputs combine the simulator's numeric credit columns with all enabled tempo
 
 ```python
 enriched = enriched.fillna(0, subset=candidate_features)
-train_df = enriched.filter("reference_date < '2026-05-01'")
+df_train = enriched.filter("reference_date < '2026-05-01'")
 validation_df = enriched.filter(
     "reference_date >= '2026-05-01' AND reference_date < '2026-06-01'"
 )
-oot_df = enriched.filter("reference_date >= '2026-06-01'")
+df_oot = enriched.filter("reference_date >= '2026-06-01'")
 ```
 
 Spark joins can expand sharply with many reference dates per entity; unlimited-staleness lookups retain all earlier history. Validation adds scans/shuffles; exact median needs group memory.
@@ -599,7 +599,7 @@ automatically generated. See [migration](docs/temporal.md#migration).
 Validate provider returns before generating features with
 [external dataframe validation](#external-dataframe-validation).
 
-#### Spark select features
+#### Spark feature selection
 
 See [feature selection examples](docs/feature_selection/examples.md) for all 16 selectors in PySpark and pandas, with links to how each method works.
 
@@ -609,7 +609,7 @@ into training. This minimal filter removes constants; it is not supervised ranki
 ```python
 from brainmodelkit.feature_selection.pyspark import variance_filter
 
-selection = variance_filter(train_df, feature_cols=candidate_features)
+selection = variance_filter(df_train, feature_cols=candidate_features)
 selected_features = selection.selected_features
 if not selected_features:
     raise ValueError("No features survived; inspect selection.feature_table")
@@ -666,7 +666,7 @@ search_space = {
     "maxIter": [100],  # Default if omitted: 100
 }
 tuning = optimize(
-    train_df=train_df,
+    train_df=df_train,
     oot_df=validation_df,
     target_col="target",
     feature_cols=selected_features,
@@ -709,13 +709,13 @@ is the fitted model's class-1 probability.
 ```python
 from brainmodelkit.training.pyspark import train_model
 
-development_df = train_df.unionByName(validation_df)
+development_df = df_train.unionByName(validation_df)
 result = train_model(
     "final",
     "target",
     selected_features,
     development_df,
-    oot_df,
+    df_oot,
     model="logistic_regression",
     model_params=best_params,
     save_model_to="none",
@@ -836,7 +836,7 @@ from brainmodelkit.explainability.pyspark import ModelExplainer
 
 explainer = ModelExplainer(
     result,
-    train_df.select(*selected_features),
+    df_train.select(*selected_features),
     selected_features,
     execution="local",
     max_rows=3,
@@ -867,7 +867,7 @@ saved_result = train_model(
     "target",
     selected_features,
     development_df,
-    oot_df,
+    df_oot,
     model="logistic_regression",
     model_params=best_params,
     save_model_to="folder",
@@ -881,7 +881,7 @@ from pyspark.ml import PipelineModel
 from pyspark.ml.functions import vector_to_array
 
 loaded = load_model(saved_result.model_uri, format="spark", model_class=PipelineModel)
-new_data = oot_df.drop("target")  # Schema demonstration; replace with future rows.
+new_data = df_oot.drop("target")  # Schema demonstration; replace with future rows.
 scored = loaded.transform(new_data).withColumn(
     "score", vector_to_array("probability")[1]
 )
@@ -915,14 +915,14 @@ artifact = ArtifactSpec(
 workflow = PredictionPipeline(artifact, selected_features)
 diagnostic = ModelExplainer(
     workflow,
-    train_df,
+    df_train,
     selected_features,
     key_cols=["account_id", "reference_date"],
     target="raw",
     execution="local",
     max_rows=1,
 )
-print(diagnostic.explain(oot_df.limit(1)).to_frame())
+print(diagnostic.explain(df_oot.limit(1)).to_frame())
 ```
 
 ## pandas guide
@@ -1082,9 +1082,9 @@ The inputs combine the simulator's numeric credit columns with all enabled tempo
 ```python
 enriched[candidate_features] = enriched[candidate_features].fillna(0)
 ref = pd.to_datetime(enriched.reference_date)
-train_df = enriched.loc[ref < "2026-05-01"].copy()
+df_train = enriched.loc[ref < "2026-05-01"].copy()
 validation_df = enriched.loc[(ref >= "2026-05-01") & (ref < "2026-06-01")].copy()
-oot_df = enriched.loc[ref >= "2026-06-01"].copy()
+df_oot = enriched.loc[ref >= "2026-06-01"].copy()
 ```
 
 Pandas sorts history once, uses binary-search boundaries, and caches distinct entity/reference results. Window reductions and memory still grow with requested features and history.
@@ -1098,7 +1098,7 @@ against the simulated credit export:
 python examples/temporal/feature_relationships.py simulated_credit.csv
 ```
 
-#### pandas select features
+#### pandas feature selection
 
 See [feature selection examples](docs/feature_selection/examples.md) for all 16 selectors in pandas and PySpark, with links to how each method works.
 
@@ -1108,7 +1108,7 @@ into training. This minimal filter removes constants; it is not supervised ranki
 ```python
 from brainmodelkit.feature_selection.pandas import variance_filter
 
-selection = variance_filter(train_df, feature_cols=candidate_features)
+selection = variance_filter(df_train, feature_cols=candidate_features)
 selected_features = selection.selected_features
 if not selected_features:
     raise ValueError("No features survived; inspect selection.feature_table")
@@ -1170,7 +1170,7 @@ search_space = {
     "logisticregression__C": [0.001, 10.0],  # Default if omitted: 1.0
 }
 tuning = optimize(
-    train_df=train_df,
+    train_df=df_train,
     oot_df=validation_df,
     target_col="target",
     feature_cols=selected_features,
@@ -1213,13 +1213,13 @@ is the fitted model's class-1 probability.
 ```python
 from brainmodelkit.training.pandas import train_model
 
-development_df = pd.concat([train_df, validation_df], ignore_index=True)
+development_df = pd.concat([df_train, validation_df], ignore_index=True)
 result = train_model(
     "final",
     "target",
     selected_features,
     development_df,
-    oot_df,
+    df_oot,
     model=classifier,
     model_params=best_params,
     save_model_to="none",
@@ -1337,7 +1337,7 @@ from brainmodelkit.explainability.pandas import ModelExplainer
 
 explainer = ModelExplainer(
     result,
-    train_df[selected_features].head(20),
+    df_train[selected_features].head(20),
     selected_features,
     key_cols=["account_id", "reference_date"],
     calibrator=calibrator,
@@ -1366,7 +1366,7 @@ saved_result = train_model(
     "target",
     selected_features,
     development_df,
-    oot_df,
+    df_oot,
     model=classifier,
     model_params=best_params,
     save_model_to="folder",
@@ -1378,7 +1378,7 @@ print(saved_result.output_dir, saved_result.model_uri)
 from brainmodelkit.persistence import load_model
 
 loaded = load_model(saved_result.model_uri, format="pickle")
-new_data = oot_df.drop(columns="target")  # Replace with future rows of the same schema.
+new_data = df_oot.drop(columns="target")  # Replace with future rows of the same schema.
 positive = list(loaded.classes_).index(1)
 new_data["score"] = loaded.predict_proba(new_data[selected_features])[:, positive]
 print(new_data[["account_id", "score"]])

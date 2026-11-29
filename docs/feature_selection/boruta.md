@@ -143,7 +143,7 @@ Use the [Spark setup](spark.md#example-data), then:
 
 ```python
 result = fs.boruta(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="random_forest",  # Estimator used to fit the candidate features.
@@ -186,7 +186,7 @@ from brainmodelkit.feature_selection.pandas import boruta
 
 rng = np.random.default_rng(42)
 x = rng.normal(size=500)
-train = pd.DataFrame(
+df_train = pd.DataFrame(
     {
         "signal": x,
         "noise": rng.normal(size=500),
@@ -194,7 +194,7 @@ train = pd.DataFrame(
     }
 )
 result = boruta(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=["signal", "noise"],  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.

@@ -27,18 +27,16 @@ Choose a goal, follow its example link, and run the [setup](#setup) for your bac
 
 ## Setup
 
-**PySpark** — Run the [Spark data setup](spark.md#example-data) to create `train`, `validation`, and `features`, then import the selectors.
+**PySpark** — Run the [Spark data setup](spark.md#example-data) to create `df_train`, `df_oot`, and `features`, then import the selectors.
 
 ```python
 from brainmodelkit.feature_selection import pyspark as spark_fs
 ```
 
-**pandas** — Run the [pandas data setup](setup.md), then define the training and validation frames used below.
+**pandas** — Run the [pandas data setup](setup.md), then import the selectors.
 
 ```python
 from brainmodelkit.feature_selection import pandas as pd_fs
-
-train, validation = train_df, validation_df
 ```
 
 Each selector call shows every parameter for that backend. Single-frame selectors take `df`. Selectors with OOT evaluation take `df_train` and `df_oot`. Each method link explains its parameters and selection rules.
@@ -53,7 +51,7 @@ For completeness and stability selection, pass grouping columns as a list, even 
 
 ```python
 result = spark_fs.completeness(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_completeness=0.95,  # Keep columns with observed values in at least this fraction of rows.
     group_by=["fold"],  # Report completeness for each observed group.
@@ -66,7 +64,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.completeness(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_completeness=0.95,  # Keep columns with observed values in at least this fraction of rows.
     group_by=["reference_date"],  # Report completeness for each observed group.
@@ -83,7 +81,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.cardinality(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_unique=2,  # Minimum number of distinct nonmissing values to keep a column.
     max_unique=None,  # Optional upper limit on distinct nonmissing values.
@@ -96,7 +94,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.cardinality(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_unique=2,  # Minimum number of distinct nonmissing values to keep a column.
     max_unique=None,  # Optional upper limit on distinct nonmissing values.
@@ -113,7 +111,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.variance_filter(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_variance=0.0,  # Keep columns whose population variance exceeds this cutoff.
 )
@@ -124,7 +122,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.variance_filter(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_variance=0.0,  # Keep columns whose population variance exceeds this cutoff.
 )
@@ -139,7 +137,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.correlation_filter(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=0.9,  # Reject a later column if its absolute correlation with a retained one reaches this value.
     method="pearson",  # Correlation measure used to compare feature pairs.
@@ -152,7 +150,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.correlation_filter(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=0.9,  # Reject a later column if its absolute correlation with a retained one reaches this value.
     method="pearson",  # Correlation measure used to compare feature pairs.
@@ -168,7 +166,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.mutual_information(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=None,  # Optional minimum score a feature must reach to qualify.
@@ -185,7 +183,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.mutual_information(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=None,  # Optional minimum score a feature must reach to qualify.
@@ -204,7 +202,7 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-counts = train.select(
+counts = df_train.select(
     "target", *((F.col(c) > 0).cast("int").alias(c) for c in features)
 )
 result = spark_fs.chi_square(
@@ -240,7 +238,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.anova(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     max_p_value=0.05,  # Largest unadjusted p-value that qualifies a feature for selection.
@@ -253,7 +251,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.anova(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     max_p_value=0.05,  # Largest unadjusted p-value that qualifies a feature for selection.
@@ -270,7 +268,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.information_value(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     n_bins=10,  # Requested number of bins for continuous values.
@@ -286,7 +284,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.information_value(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     n_bins=10,  # Requested number of bins for continuous values.
@@ -305,7 +303,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.feature_importance_selection(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
@@ -325,7 +323,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.feature_importance_selection(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
@@ -348,7 +346,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.l1_selection(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
@@ -366,7 +364,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.l1_selection(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
@@ -388,11 +386,11 @@ print(result.selected_features)
 
 ```python
 model = spark_fs.feature_importance_selection(
-    train, "target", features, model="decision_tree"
+    df_train, "target", features, model="decision_tree"
 ).model
 result = spark_fs.permutation_importance_selection(
     model=model,  # Already-fitted classifier to rescore after each shuffle.
-    df=validation,  # Held-out rows on which shuffling a feature measures the score decrease.
+    df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     scoring="roc_auc",  # Metric used to evaluate predictions. Here it is area under the ROC curve.
@@ -408,11 +406,11 @@ print(result.selected_features)
 
 ```python
 model = pd_fs.feature_importance_selection(
-    train, "target", features, model="decision_tree"
+    df_train, "target", features, model="decision_tree"
 ).model
 result = pd_fs.permutation_importance_selection(
     model=model,  # Already-fitted classifier to rescore after each shuffle.
-    df=validation,  # Held-out rows on which shuffling a feature measures the score decrease.
+    df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     scoring="roc_auc",  # Metric used to evaluate predictions. Here it is area under the ROC curve.
@@ -435,8 +433,8 @@ print(result.selected_features)
 result = spark_fs.rfe(
     run_name="example",  # Label used to identify the training run and its outputs.
     target_col="target",  # Column containing the class label.
-    df_train=train,  # Training rows used to fit the selector.
-    df_oot=validation,  # Held-out rows used to evaluate the elimination fits.
+    df_train=df_train,  # Training rows used to fit the selector.
+    df_oot=df_oot,  # Held-out rows used to evaluate the elimination fits.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="logistic_regression",  # Estimator used to fit the candidate features.
     step=1,  # Number of features removed in each elimination round.
@@ -457,8 +455,8 @@ print(result.selected_features)
 result = pd_fs.rfe(
     run_name="example",  # Label used to identify the training run and its outputs.
     target_col="target",  # Column containing the class label.
-    df_train=train,  # Training rows used to fit the selector.
-    df_oot=validation,  # Held-out rows used to evaluate the elimination fits.
+    df_train=df_train,  # Training rows used to fit the selector.
+    df_oot=df_oot,  # Held-out rows used to evaluate the elimination fits.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="logistic_regression",  # Estimator used to fit the candidate features.
     step=1,  # Number of features removed in each elimination round.
@@ -480,7 +478,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.rfecv(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="logistic_regression",  # Estimator used to fit the candidate features.
@@ -499,7 +497,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.rfecv(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
@@ -525,7 +523,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.sequential_selection(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="logistic_regression",  # Estimator used to fit the candidate features.
@@ -544,7 +542,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.sequential_selection(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
@@ -570,7 +568,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.stability_selection(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     method="feature_importance",  # Base selector to run on each resample or group.
@@ -589,7 +587,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.stability_selection(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
@@ -614,7 +612,7 @@ print(result.selected_features)
 
 ```python
 result = spark_fs.boruta(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="random_forest",  # Estimator used to fit the candidate features.
@@ -633,7 +631,7 @@ print(result.selected_features)
 
 ```python
 result = pd_fs.boruta(
-    df_train=train,  # Training rows used to fit the selector.
+    df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.

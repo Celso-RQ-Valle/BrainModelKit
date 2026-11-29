@@ -93,7 +93,7 @@ distributed algorithm, parameters, result fields, limits, and interpretation.
 
 ```python
 result = fs.mutual_information(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=None,  # Optional minimum score a feature must reach to qualify.

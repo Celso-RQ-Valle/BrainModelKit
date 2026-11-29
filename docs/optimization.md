@@ -15,8 +15,8 @@ from brainmodelkit.optimization.pyspark import optimize
 
 space = {"num_leaves": [8, 64]}
 result = optimize(
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     "target",
     features,
     "lightgbm",
@@ -32,8 +32,8 @@ result = optimize(
 
 # Alternatively, minimize instability while requiring OOT KS of at least 40%:
 stable = optimize(
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     "target",
     features,
     "lightgbm",

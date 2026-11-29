@@ -3,7 +3,7 @@
 [Documentation home](README.md) ? [Modeling journeys](../README.md)
 
 These retained examples are **standalone alternatives**, not consecutive cells.
-Define the inputs named in each example. A random split called `oot` in an API
+Define the inputs named in each example. A random split called `df_oot` in an API
 example is a holdout, not a chronological out-of-time evaluation. Never use a
 final OOT period to select features or tune configurations.
 
@@ -47,17 +47,17 @@ from brainmodelkit.training.pyspark import train_model
 
 spark = SparkSession.builder.appName("BrainModelTraining").getOrCreate()
 data, features = simulate_credit_data(spark, row_count=1000, feature_count=6)
-train_df, oot_df = data.randomSplit([0.75, 0.25], seed=42)
+df_train, df_oot = data.randomSplit([0.75, 0.25], seed=42)
 
 result = train_model(
     run_name="spark_random_forest",
     target_col="default_flag",
     feature_cols=features,
-    train_df=train_df,
-    oot_df=oot_df,
+    train_df=df_train,
+    oot_df=df_oot,
     model="random_forest",
     model_params={"numTrees": 20, "maxDepth": 5, "seed": 42},
-    df_scoring=oot_df.drop("default_flag"),  # Optional, no target required.
+    df_scoring=df_oot.drop("default_flag"),  # Optional, no target required.
     save_model_to="none",  # First run: train/evaluate without model persistence.
     n_tiles=10,
 )
@@ -67,7 +67,7 @@ print(result.output_dir)
 result.scoring_predictions.select(*features, "score").show(5)
 
 # The fitted pipeline includes feature assembly and accepts raw features.
-result.model.transform(oot_df.drop("default_flag")).show(5)
+result.model.transform(df_oot.drop("default_flag")).show(5)
 ```
 
 #### Choosing the LightGBM backend
@@ -85,8 +85,8 @@ result = train_model(
     run_name="spark_lightgbm",
     target_col="default_flag",
     feature_cols=features,
-    train_df=train_df,
-    oot_df=oot_df,
+    train_df=df_train,
+    oot_df=df_oot,
     model="lightgbm",
     lgbm_backend="default",
     model_params={"num_iterations": 100, "learning_rate": 0.05},
@@ -100,8 +100,8 @@ result = train_model(
     run_name="synapseml_lightgbm",
     target_col="default_flag",
     feature_cols=features,
-    train_df=train_df,
-    oot_df=oot_df,
+    train_df=df_train,
+    oot_df=df_oot,
     model="lightgbm",
     lgbm_backend="synapseml",
     model_params={"numIterations": 100, "learningRate": 0.05},
@@ -173,7 +173,7 @@ from brainmodelkit.training.pandas import train_model
 X, y = make_classification(n_samples=500, n_features=6, random_state=42)
 features = [f"feature_{i}" for i in range(6)]
 data = pd.DataFrame(X, columns=features).assign(target=y)
-train_df, oot_df = train_test_split(
+df_train, df_oot = train_test_split(
     data,
     test_size=0.25,
     random_state=42,
@@ -184,11 +184,11 @@ result = train_model(
     run_name="pandas_random_forest",
     target_col="target",
     feature_cols=features,
-    train_df=train_df,
-    oot_df=oot_df,
+    train_df=df_train,
+    oot_df=df_oot,
     model="random_forest",
     model_params={"n_estimators": 50, "max_depth": 5, "random_state": 42},
-    df_scoring=oot_df.drop(columns="target"),  # Optional, no target required.
+    df_scoring=df_oot.drop(columns="target"),  # Optional, no target required.
     save_model_to="folder",
     model_format="pickle",
     output_dir="training_runs",
@@ -199,7 +199,7 @@ print(result.output_dir)
 print(result.scoring_predictions.head())
 
 # Reuse the fitted estimator with the same features in the same order.
-predicted_labels = result.model.predict(oot_df[features])
+predicted_labels = result.model.predict(df_oot[features])
 ```
 
 To execute the standalone example from the repository root:
@@ -235,8 +235,8 @@ result = train_model(
     run_name="credit_model_v1",
     target_col="target",
     feature_cols=features,
-    train_df=train_df,
-    oot_df=oot_df,
+    train_df=df_train,
+    oot_df=df_oot,
     model="lightgbm",
 )
 ```
@@ -252,8 +252,8 @@ result = train_model(
     "credit_model_v1",
     "target",
     features,
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     analysis_cube=["size", "segment", "date"],
     save_model_to="none",
 )
@@ -314,8 +314,8 @@ result = train_model(
     "credit_folder",
     "target",
     features,
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     save_model_to="folder",
     output_dir="training_runs",
 )
@@ -352,8 +352,8 @@ result = train_model(
     "credit_tracked",
     "target",
     features,
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     save_model_to="mlflow",
     signature=True,
 )
@@ -374,8 +374,8 @@ result = train_model(
     "experiment",
     "target",
     features,
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     save_model_to="mlflow",
 )
 ```
@@ -389,8 +389,8 @@ result = train_model(
     "experiment",
     "target",
     features,
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     save_model_to="mlflow",
     mlflow_dfs_tmp="/Volumes/<catalog>/<schema>/<volume>/mlflow_tmp",
 )
@@ -419,8 +419,8 @@ result = train_model(
     "experiment",
     "target",
     features,
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     save_model_to="none",
 )
 ```
@@ -440,8 +440,8 @@ result = train_model(
     "credit_joblib",
     "target",
     features,
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     save_model_to="folder",
     model_format="joblib",
 )

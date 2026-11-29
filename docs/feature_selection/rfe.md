@@ -103,8 +103,8 @@ and repeat until `n_feat_final` remain. The final subset is fitted and evaluated
 result = fs.rfe(
     run_name="example",  # Label used to identify the training run and its outputs.
     target_col="target",  # Column containing the class label.
-    df_train=train,  # Training rows used to fit the selector.
-    df_oot=validation,  # Held-out rows used to evaluate the selected model.
+    df_train=df_train,  # Training rows used to fit the selector.
+    df_oot=df_oot,  # Held-out rows used to evaluate the selected model.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="logistic_regression",  # Estimator used to fit the candidate features.
     step=1,  # Number of features removed in each elimination round.
@@ -127,8 +127,8 @@ from brainmodelkit.feature_selection.pandas import rfe
 result = rfe(
     run_name="credit_rfe",  # Label used to identify the training run and its outputs.
     target_col="target",  # Column containing the class label.
-    df_train=train_df,  # Training rows used to fit the selector.
-    df_oot=oot_df,  # Held-out rows used to evaluate the selected model.
+    df_train=df_train,  # Training rows used to fit the selector.
+    df_oot=df_oot,  # Held-out rows used to evaluate the selected model.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     model="random_forest",  # Estimator used to fit the candidate features.
     step=2,  # Number of features removed in each elimination round.

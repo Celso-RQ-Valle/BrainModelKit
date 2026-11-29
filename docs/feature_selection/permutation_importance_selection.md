@@ -94,11 +94,11 @@ distributed algorithm, parameters, result fields, limits, and interpretation.
 
 ```python
 model = fs.feature_importance_selection(
-    train, "target", features, model="decision_tree"
+    df_train, "target", features, model="decision_tree"
 ).model
 result = fs.permutation_importance_selection(
     model=model,  # Already-fitted classifier to rescore after each shuffle.
-    df=validation,  # Held-out rows on which shuffling a feature measures the score decrease.
+    df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     scoring="roc_auc",  # Metric used to evaluate predictions. Here it is area under the ROC curve.
@@ -123,7 +123,7 @@ from brainmodelkit.feature_selection.pandas import permutation_importance_select
 
 result = permutation_importance_selection(
     model=fitted_model,  # Already-fitted classifier to rescore after each shuffle.
-    df=oot_df,  # Held-out rows on which shuffling a feature measures the score decrease.
+    df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     scoring="roc_auc",  # Metric used to evaluate predictions. Here it is area under the ROC curve.

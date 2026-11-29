@@ -103,7 +103,7 @@ distributed algorithm, parameters, result fields, limits, and interpretation.
 
 ```python
 result = fs.stability_selection(
-    df=train,  # Training rows used to fit the selector.
+    df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     method="feature_importance",  # Base selector to run on each resample or group.
