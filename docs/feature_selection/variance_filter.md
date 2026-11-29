@@ -2,8 +2,6 @@
 
 [Method index](../feature_selection.md#api-quick-reference) · [README quickstart](https://github.com/Celso-RQ-Valle/BrainModelKit#feature-selection)
 
-Use `from brainmodelkit.feature_selection import pyspark as fs` for Spark,
-or `from brainmodelkit.feature_selection import pandas as fs` for pandas.
 Examples use preprocessed training data unless explicitly labeled held-out.
 See the [complete runnable workflows](../../examples/feature_selection/README.md).
 
@@ -60,7 +58,9 @@ undefined variance and are rejected.
 **Spark** | [Example data](spark.md#example-data)
 
 ```python
-result = fs.variance_filter(
+from brainmodelkit.feature_selection.pyspark import variance_filter
+
+result = variance_filter(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_variance=0.0,  # Keep columns whose population variance exceeds this cutoff.

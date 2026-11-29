@@ -2,8 +2,6 @@
 
 [Method index](../feature_selection.md#api-quick-reference) · [README quickstart](https://github.com/Celso-RQ-Valle/BrainModelKit#feature-selection)
 
-Use `from brainmodelkit.feature_selection import pyspark as fs` for Spark,
-or `from brainmodelkit.feature_selection import pandas as fs` for pandas.
 Examples use preprocessed training data unless explicitly labeled held-out.
 See the [complete runnable workflows](../../examples/feature_selection/README.md).
 
@@ -100,7 +98,9 @@ and repeat until `n_feat_final` remain. The final subset is fitted and evaluated
 **Spark** | [Example data](spark.md#example-data)
 
 ```python
-result = fs.rfe(
+from brainmodelkit.feature_selection.pyspark import rfe
+
+result = rfe(
     run_name="example",  # Label used to identify the training run and its outputs.
     target_col="target",  # Column containing the class label.
     df_train=df_train,  # Training rows used to fit the selector.

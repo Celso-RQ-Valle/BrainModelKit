@@ -95,7 +95,9 @@ Basic usage follows the same pattern for all composable selectors:
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.completeness(
+from brainmodelkit.feature_selection.pyspark import completeness
+
+result = completeness(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_completeness=0.95,  # Keep columns with observed values in at least this fraction of rows.
@@ -174,7 +176,9 @@ passes only at an explicitly chosen zero threshold.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.completeness(
+from brainmodelkit.feature_selection.pyspark import completeness
+
+result = completeness(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_completeness=0.95,  # Keep columns with observed values in at least this fraction of rows.
@@ -225,7 +229,9 @@ undefined variance and are rejected.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.variance_filter(
+from brainmodelkit.feature_selection.pyspark import variance_filter
+
+result = variance_filter(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_variance=0.0,  # Keep columns whose population variance exceeds this cutoff.
@@ -262,7 +268,9 @@ denominator. Defaults are `min_unique=2`, `max_unique=None`, and
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.cardinality(
+from brainmodelkit.feature_selection.pyspark import cardinality
+
+result = cardinality(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_unique=2,  # Minimum number of distinct nonmissing values to keep a column.
@@ -305,7 +313,9 @@ or `"spearman"`; both use absolute correlation for filtering.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.correlation_filter(
+from brainmodelkit.feature_selection.pyspark import correlation_filter
+
+result = correlation_filter(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=0.9,  # Reject a later column if its absolute correlation with a retained one reaches this value.
@@ -355,7 +365,9 @@ univariate dependence, not proof of independence.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.mutual_information(
+from brainmodelkit.feature_selection.pyspark import mutual_information
+
+result = mutual_information(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -410,10 +422,12 @@ cell counts and independent observations.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
+from brainmodelkit.feature_selection.pyspark import chi_square
+
 counts = df_train.select(
     "target", *((F.col(c) > 0).cast("int").alias(c) for c in features)
 )
-result = fs.chi_square(
+result = chi_square(
     df=counts,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -464,7 +478,9 @@ comparable class variances.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.anova(
+from brainmodelkit.feature_selection.pyspark import anova
+
+result = anova(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -514,7 +530,9 @@ IV = sum((de[b] - dn[b]) * WoE[b])
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.information_value(
+from brainmodelkit.feature_selection.pyspark import information_value
+
+result = information_value(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -585,7 +603,9 @@ in diagnostics. Training/RFE's importance record convention is reused.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.feature_importance_selection(
+from brainmodelkit.feature_selection.pyspark import feature_importance_selection
+
+result = feature_importance_selection(
     df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -652,7 +672,9 @@ requires `abs(coefficient) > coefficient_tolerance` (default `1e-8`).
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.l1_selection(
+from brainmodelkit.feature_selection.pyspark import l1_selection
+
+result = l1_selection(
     df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -705,10 +727,15 @@ indicate stronger model reliance. This function does not refit the model.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-model = fs.feature_importance_selection(
+from brainmodelkit.feature_selection.pyspark import (
+    feature_importance_selection,
+    permutation_importance_selection,
+)
+
+model = feature_importance_selection(
     df_train, "target", features, model="decision_tree"
 ).model
-result = fs.permutation_importance_selection(
+result = permutation_importance_selection(
     model=model,  # Already-fitted classifier to rescore after each shuffle.
     df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
     target_col="target",  # Column containing the class label.
@@ -763,7 +790,9 @@ and repeat until `n_feat_final` remain. The final subset is fitted and evaluated
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.rfe(
+from brainmodelkit.feature_selection.pyspark import rfe
+
+result = rfe(
     run_name="example",  # Label used to identify the training run and its outputs.
     target_col="target",  # Column containing the class label.
     df_train=df_train,  # Training rows used to fit the selector.
@@ -841,7 +870,9 @@ BrainModelKit's OOT RFE or its persistence contract.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.rfecv(
+from brainmodelkit.feature_selection.pyspark import rfecv
+
+result = rfecv(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -903,7 +934,9 @@ native importance attributes.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.sequential_selection(
+from brainmodelkit.feature_selection.pyspark import sequential_selection
+
+result = sequential_selection(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -964,7 +997,9 @@ does not claim the formal error bounds of specialized stability-selection method
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.stability_selection(
+from brainmodelkit.feature_selection.pyspark import stability_selection
+
+result = stability_selection(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -1035,7 +1070,9 @@ for the hypotheses, multiplicity rules, and backend differences.
 **Spark** | [Example data](feature_selection/spark.md#example-data)
 
 ```python
-result = fs.boruta(
+from brainmodelkit.feature_selection.pyspark import boruta
+
+result = boruta(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.

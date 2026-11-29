@@ -2,8 +2,6 @@
 
 [Method index](../feature_selection.md#api-quick-reference) · [README quickstart](https://github.com/Celso-RQ-Valle/BrainModelKit#feature-selection)
 
-Use `from brainmodelkit.feature_selection import pyspark as fs` for Spark,
-or `from brainmodelkit.feature_selection import pandas as fs` for pandas.
 Examples use preprocessed training data unless explicitly labeled held-out.
 See the [complete runnable workflows](../../examples/feature_selection/README.md).
 
@@ -68,7 +66,9 @@ or `"spearman"`; both use absolute correlation for filtering.
 **Spark** | [Example data](spark.md#example-data)
 
 ```python
-result = fs.correlation_filter(
+from brainmodelkit.feature_selection.pyspark import correlation_filter
+
+result = correlation_filter(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=0.9,  # Reject a later column if its absolute correlation with a retained one reaches this value.

@@ -2,8 +2,6 @@
 
 [Method index](../feature_selection.md#api-quick-reference) · [README quickstart](https://github.com/Celso-RQ-Valle/BrainModelKit#feature-selection)
 
-Use `from brainmodelkit.feature_selection import pyspark as fs` for Spark,
-or `from brainmodelkit.feature_selection import pandas as fs` for pandas.
 Examples use preprocessed training data unless explicitly labeled held-out.
 See the [complete runnable workflows](../../examples/feature_selection/README.md).
 
@@ -75,7 +73,9 @@ denominator. Defaults are `min_unique=2`, `max_unique=None`, and
 **Spark** | [Example data](spark.md#example-data)
 
 ```python
-result = fs.cardinality(
+from brainmodelkit.feature_selection.pyspark import cardinality
+
+result = cardinality(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_unique=2,  # Minimum number of distinct nonmissing values to keep a column.

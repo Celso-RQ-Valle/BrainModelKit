@@ -2,8 +2,6 @@
 
 [Method index](../feature_selection.md#api-quick-reference) · [README quickstart](https://github.com/Celso-RQ-Valle/BrainModelKit#feature-selection)
 
-Use `from brainmodelkit.feature_selection import pyspark as fs` for Spark,
-or `from brainmodelkit.feature_selection import pandas as fs` for pandas.
 Examples use preprocessed training data unless explicitly labeled held-out.
 See the [complete runnable workflows](../../examples/feature_selection/README.md).
 
@@ -77,10 +75,12 @@ cell counts and independent observations.
 **Spark** | [Example data](spark.md#example-data)
 
 ```python
+from brainmodelkit.feature_selection.pyspark import chi_square
+
 counts = df_train.select(
     "target", *((F.col(c) > 0).cast("int").alias(c) for c in features)
 )
-result = fs.chi_square(
+result = chi_square(
     df=counts,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.

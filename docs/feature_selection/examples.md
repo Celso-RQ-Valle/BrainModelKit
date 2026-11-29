@@ -27,11 +27,7 @@ Choose a goal, follow its example link, and run the [setup](#setup) for your bac
 
 ## Setup
 
-**PySpark** — Run the [Spark data setup](spark.md#example-data) to create `df_train`, `df_oot`, and `features`, then import the selectors.
-
-```python
-from brainmodelkit.feature_selection import pyspark as spark_fs
-```
+**PySpark** — Run the [Spark data setup](spark.md#example-data) to create `df_train`, `df_oot`, and `features`.
 
 **pandas** — Run the [pandas data setup](setup.md), then import the selectors.
 
@@ -50,7 +46,9 @@ For completeness and stability selection, pass grouping columns as a list, even 
 **PySpark**
 
 ```python
-result = spark_fs.completeness(
+from brainmodelkit.feature_selection.pyspark import completeness
+
+result = completeness(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_completeness=0.95,  # Keep columns with observed values in at least this fraction of rows.
@@ -80,7 +78,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.cardinality(
+from brainmodelkit.feature_selection.pyspark import cardinality
+
+result = cardinality(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_unique=2,  # Minimum number of distinct nonmissing values to keep a column.
@@ -110,7 +110,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.variance_filter(
+from brainmodelkit.feature_selection.pyspark import variance_filter
+
+result = variance_filter(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_variance=0.0,  # Keep columns whose population variance exceeds this cutoff.
@@ -136,7 +138,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.correlation_filter(
+from brainmodelkit.feature_selection.pyspark import correlation_filter
+
+result = correlation_filter(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=0.9,  # Reject a later column if its absolute correlation with a retained one reaches this value.
@@ -165,7 +169,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.mutual_information(
+from brainmodelkit.feature_selection.pyspark import mutual_information
+
+result = mutual_information(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -202,10 +208,12 @@ print(result.selected_features)
 **PySpark**
 
 ```python
+from brainmodelkit.feature_selection.pyspark import chi_square
+
 counts = df_train.select(
     "target", *((F.col(c) > 0).cast("int").alias(c) for c in features)
 )
-result = spark_fs.chi_square(
+result = chi_square(
     df=counts,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -237,7 +245,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.anova(
+from brainmodelkit.feature_selection.pyspark import anova
+
+result = anova(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -267,7 +277,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.information_value(
+from brainmodelkit.feature_selection.pyspark import information_value
+
+result = information_value(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -302,7 +314,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.feature_importance_selection(
+from brainmodelkit.feature_selection.pyspark import feature_importance_selection
+
+result = feature_importance_selection(
     df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -345,7 +359,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.l1_selection(
+from brainmodelkit.feature_selection.pyspark import l1_selection
+
+result = l1_selection(
     df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -385,10 +401,15 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-model = spark_fs.feature_importance_selection(
+from brainmodelkit.feature_selection.pyspark import (
+    feature_importance_selection,
+    permutation_importance_selection,
+)
+
+model = feature_importance_selection(
     df_train, "target", features, model="decision_tree"
 ).model
-result = spark_fs.permutation_importance_selection(
+result = permutation_importance_selection(
     model=model,  # Already-fitted classifier to rescore after each shuffle.
     df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
     target_col="target",  # Column containing the class label.
@@ -430,7 +451,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.rfe(
+from brainmodelkit.feature_selection.pyspark import rfe
+
+result = rfe(
     run_name="example",  # Label used to identify the training run and its outputs.
     target_col="target",  # Column containing the class label.
     df_train=df_train,  # Training rows used to fit the selector.
@@ -477,7 +500,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.rfecv(
+from brainmodelkit.feature_selection.pyspark import rfecv
+
+result = rfecv(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -522,7 +547,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.sequential_selection(
+from brainmodelkit.feature_selection.pyspark import sequential_selection
+
+result = sequential_selection(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -567,7 +594,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.stability_selection(
+from brainmodelkit.feature_selection.pyspark import stability_selection
+
+result = stability_selection(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -611,7 +640,9 @@ print(result.selected_features)
 **PySpark**
 
 ```python
-result = spark_fs.boruta(
+from brainmodelkit.feature_selection.pyspark import boruta
+
+result = boruta(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.

@@ -29,7 +29,6 @@ Run this setup once before the examples on this page:
 
 ```python
 from pyspark.sql import SparkSession, functions as F
-from brainmodelkit.feature_selection import pyspark as fs
 
 spark = (
     SparkSession.builder.master("local[2]").appName("feature-selection").getOrCreate()
@@ -69,7 +68,9 @@ top_k intersects it. Ties favor earlier features. Inspect
 `mutual_information` and `ranking`.
 
 ```python
-mi = fs.mutual_information(
+from brainmodelkit.feature_selection.pyspark import mutual_information
+
+mi = mutual_information(
     df_train, "target", features, discrete_features=[True, False, True], top_k=1
 )
 print(mi.selected_features)  # ['signal']
@@ -94,7 +95,9 @@ variation with zero within-class variation returns infinity and p=0. A global
 constant has undefined F and is rejected. N must exceed 2.
 
 ```python
-test = fs.anova(df_train, "target", features, max_p_value=0.05)
+from brainmodelkit.feature_selection.pyspark import anova
+
+test = anova(df_train, "target", features, max_p_value=0.05)
 print(test.feature_table)
 ```
 
@@ -116,10 +119,15 @@ order. Compute a baseline score, independently shuffle one column, then compute
 Each shuffle preserves the column's multiset including duplicates.
 
 ```python
-fitted = fs.feature_importance_selection(
+from brainmodelkit.feature_selection.pyspark import (
+    feature_importance_selection,
+    permutation_importance_selection,
+)
+
+fitted = feature_importance_selection(
     df_train, "target", features, model="decision_tree"
 ).model
-permutation = fs.permutation_importance_selection(
+permutation = permutation_importance_selection(
     fitted,
     df_oot,
     "target",
@@ -158,7 +166,9 @@ AUC, preferring fewer features on a tie. Repeat full-data elimination to that si
 Validation labels therefore influence the elimination order.
 
 ```python
-cv_result = fs.rfecv(
+from brainmodelkit.feature_selection.pyspark import rfecv
+
+cv_result = rfecv(
     df_train,
     "target",
     features,
@@ -195,7 +205,9 @@ favor the candidate encountered first in input order. The requested count must
 be at least 1 and strictly smaller than the candidate count.
 
 ```python
-subset = fs.sequential_selection(
+from brainmodelkit.feature_selection.pyspark import sequential_selection
+
+subset = sequential_selection(
     df_train,
     "target",
     features,
@@ -224,7 +236,9 @@ Return frequencies, counts, mean absolute importance, population standard
 deviation, and fit/group history. No final classifier is returned.
 
 ```python
-stable = fs.stability_selection(
+from brainmodelkit.feature_selection.pyspark import stability_selection
+
+stable = stability_selection(
     df_train,
     "target",
     features,
@@ -254,7 +268,9 @@ See the [Boruta algorithm and inference guide](boruta.md) for shadows, hit tests
 hypotheses, correction procedures, output interpretation, and a complete example.
 
 ```python
-all_relevant = fs.boruta(
+from brainmodelkit.feature_selection.pyspark import boruta
+
+all_relevant = boruta(
     df_train,
     "target",
     features,

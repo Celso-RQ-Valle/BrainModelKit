@@ -2,8 +2,6 @@
 
 [Method index](../feature_selection.md#api-quick-reference) · [README quickstart](https://github.com/Celso-RQ-Valle/BrainModelKit#feature-selection)
 
-Use `from brainmodelkit.feature_selection import pyspark as fs` for Spark,
-or `from brainmodelkit.feature_selection import pandas as fs` for pandas.
 Examples use preprocessed training data unless explicitly labeled held-out.
 See the [complete runnable workflows](../../examples/feature_selection/README.md).
 
@@ -93,10 +91,15 @@ distributed algorithm, parameters, result fields, limits, and interpretation.
 [Example data](spark.md#example-data)
 
 ```python
-model = fs.feature_importance_selection(
+from brainmodelkit.feature_selection.pyspark import (
+    feature_importance_selection,
+    permutation_importance_selection,
+)
+
+model = feature_importance_selection(
     df_train, "target", features, model="decision_tree"
 ).model
-result = fs.permutation_importance_selection(
+result = permutation_importance_selection(
     model=model,  # Already-fitted classifier to rescore after each shuffle.
     df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
     target_col="target",  # Column containing the class label.

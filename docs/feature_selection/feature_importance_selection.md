@@ -2,8 +2,6 @@
 
 [Method index](../feature_selection.md#api-quick-reference) · [README quickstart](https://github.com/Celso-RQ-Valle/BrainModelKit#feature-selection)
 
-Use `from brainmodelkit.feature_selection import pyspark as fs` for Spark,
-or `from brainmodelkit.feature_selection import pandas as fs` for pandas.
 Examples use preprocessed training data unless explicitly labeled held-out.
 See the [complete runnable workflows](../../examples/feature_selection/README.md).
 
@@ -97,7 +95,9 @@ in diagnostics. Training/RFE's importance record convention is reused.
 **Spark** | [Example data](spark.md#example-data)
 
 ```python
-result = fs.feature_importance_selection(
+from brainmodelkit.feature_selection.pyspark import feature_importance_selection
+
+result = feature_importance_selection(
     df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.

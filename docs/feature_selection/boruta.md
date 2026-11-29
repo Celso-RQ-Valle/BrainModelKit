@@ -142,7 +142,9 @@ the selection arguments shown above and returns diagnostics without a final fit.
 Use the [Spark setup](spark.md#example-data), then:
 
 ```python
-result = fs.boruta(
+from brainmodelkit.feature_selection.pyspark import boruta
+
+result = boruta(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
