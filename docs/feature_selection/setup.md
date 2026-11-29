@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from sklearn.datasets import make_classification
 from sklearn.model_selection import train_test_split
-from brainmodelkit.feature_selection import pandas as fs
+from brainmodelkit.feature_selection.pandas import feature_importance_selection
 
 x, y = make_classification(
     n_samples=500, n_features=6, n_informative=3, n_redundant=0, random_state=42
@@ -27,7 +27,7 @@ df = df_train
 counts_df = df.copy()
 counts_df[features] = (df[features] > 0).astype(int)
 count_features = features
-model = fs.feature_importance_selection(df, "target", features).model
+model = feature_importance_selection(df, "target", features).model
 fitted_model = model
 ```
 

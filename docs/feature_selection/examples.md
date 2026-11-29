@@ -1,10 +1,10 @@
 # Feature selection examples
 
-Choose a function below and run its example after the setup for your backend. Each example returns the selected column names in `result.selected_features`.
+Create the sample data once using the [PySpark setup](spark.md#example-data) or [pandas setup](setup.md). Then choose a selector below and run its example to get the selected column names in `result.selected_features`.
 
 ## Find a selector by goal
 
-Choose a goal, follow its example link, and run the [setup](#setup) for your backend. The relative cost tiers apply to both backends. Runtime depends on data size, estimator, and the number of fits or repeats. See the [backend cost comparison](../selection-costs.md) for the main cost drivers.
+The relative cost tiers apply to both backends. Runtime depends on data size, estimator, and the number of fits or repeats. See the [backend cost comparison](../selection-costs.md) for the main cost drivers.
 
 | Goal | Method and examples | Relative cost |
 | --- | --- | --- |
@@ -24,16 +24,6 @@ Choose a goal, follow its example link, and run the [setup](#setup) for your bac
 | Choose the elimination subset size by cross-validation | [`rfecv`](#rfecv) | Very high |
 | Build a subset by adding or removing one feature at a time | [`sequential_selection`](#sequential_selection) | Very high |
 | Identify all relevant features using shuffled shadow features | [`boruta`](#boruta) | Very high |
-
-## Setup
-
-**PySpark** — Run the [Spark data setup](spark.md#example-data) to create `df_train`, `df_oot`, and `features`.
-
-**pandas** — Run the [pandas data setup](setup.md), then import the selectors.
-
-```python
-from brainmodelkit.feature_selection import pandas as pd_fs
-```
 
 Each selector call shows every parameter for that backend. Single-frame selectors take `df`. Selectors with OOT evaluation take `df_train` and `df_oot`. Each method link explains its parameters and selection rules.
 
@@ -61,7 +51,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.completeness(
+from brainmodelkit.feature_selection.pandas import completeness
+
+result = completeness(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_completeness=0.95,  # Keep columns with observed values in at least this fraction of rows.
@@ -93,7 +85,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.cardinality(
+from brainmodelkit.feature_selection.pandas import cardinality
+
+result = cardinality(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_unique=2,  # Minimum number of distinct nonmissing values to keep a column.
@@ -123,7 +117,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.variance_filter(
+from brainmodelkit.feature_selection.pandas import variance_filter
+
+result = variance_filter(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     min_variance=0.0,  # Keep columns whose population variance exceeds this cutoff.
@@ -153,7 +149,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.correlation_filter(
+from brainmodelkit.feature_selection.pandas import correlation_filter
+
+result = correlation_filter(
     df=df_train,  # Training rows used to fit the selector.
     feature_cols=features,  # Ordered candidate columns to evaluate.
     threshold=0.9,  # Reject a later column if its absolute correlation with a retained one reaches this value.
@@ -188,7 +186,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.mutual_information(
+from brainmodelkit.feature_selection.pandas import mutual_information
+
+result = mutual_information(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -227,8 +227,10 @@ print(result.selected_features)
 **pandas**
 
 ```python
+from brainmodelkit.feature_selection.pandas import chi_square
+
 counts = counts_df
-result = pd_fs.chi_square(
+result = chi_square(
     df=counts,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -260,7 +262,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.anova(
+from brainmodelkit.feature_selection.pandas import anova
+
+result = anova(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -295,7 +299,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.information_value(
+from brainmodelkit.feature_selection.pandas import information_value
+
+result = information_value(
     df=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -336,7 +342,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.feature_importance_selection(
+from brainmodelkit.feature_selection.pandas import feature_importance_selection
+
+result = feature_importance_selection(
     df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -379,7 +387,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.l1_selection(
+from brainmodelkit.feature_selection.pandas import l1_selection
+
+result = l1_selection(
     df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -426,10 +436,15 @@ print(result.selected_features)
 **pandas**
 
 ```python
-model = pd_fs.feature_importance_selection(
+from brainmodelkit.feature_selection.pandas import (
+    feature_importance_selection,
+    permutation_importance_selection,
+)
+
+model = feature_importance_selection(
     df_train, "target", features, model="decision_tree"
 ).model
-result = pd_fs.permutation_importance_selection(
+result = permutation_importance_selection(
     model=model,  # Already-fitted classifier to rescore after each shuffle.
     df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
     target_col="target",  # Column containing the class label.
@@ -475,7 +490,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.rfe(
+from brainmodelkit.feature_selection.pandas import rfe
+
+result = rfe(
     run_name="example",  # Label used to identify the training run and its outputs.
     target_col="target",  # Column containing the class label.
     df_train=df_train,  # Training rows used to fit the selector.
@@ -521,7 +538,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.rfecv(
+from brainmodelkit.feature_selection.pandas import rfecv
+
+result = rfecv(
     df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -568,7 +587,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.sequential_selection(
+from brainmodelkit.feature_selection.pandas import sequential_selection
+
+result = sequential_selection(
     df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -615,7 +636,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.stability_selection(
+from brainmodelkit.feature_selection.pandas import stability_selection
+
+result = stability_selection(
     df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.
@@ -661,7 +684,9 @@ print(result.selected_features)
 **pandas**
 
 ```python
-result = pd_fs.boruta(
+from brainmodelkit.feature_selection.pandas import boruta
+
+result = boruta(
     df_train=df_train,  # Training rows used to fit the selector.
     target_col="target",  # Column containing the class label.
     feature_cols=features,  # Ordered candidate columns to evaluate.

@@ -508,7 +508,10 @@ and evaluates on held-out rows without writing files.
 import pandas as pd
 from sklearn.datasets import make_classification
 from sklearn.model_selection import train_test_split
-from brainmodelkit.feature_selection import pandas as fs
+from brainmodelkit.feature_selection.pandas import (
+    feature_importance_selection,
+    variance_filter,
+)
 from brainmodelkit.training.pandas import train_model
 
 x, y = make_classification(
@@ -518,8 +521,8 @@ features = ["income", "balance", "age", "tenure"]
 data = pd.DataFrame(x, columns=features).assign(constant=1.0, target=y)
 df_train, test = train_test_split(data, test_size=0.25, stratify=y, random_state=42)
 
-quality = fs.variance_filter(df_train, feature_cols=features + ["constant"])
-selection = fs.feature_importance_selection(
+quality = variance_filter(df_train, feature_cols=features + ["constant"])
+selection = feature_importance_selection(
     df_train,
     "target",
     quality.selected_features,
