@@ -25,6 +25,7 @@ def rfe(
     df_scoring=None,
     mlflow_logging=False,
     signature=False,
+    save_model_to=None,
     n_tiles=10,
 ): ...
 ```
@@ -47,6 +48,7 @@ def rfe(
     df_scoring=None,
     mlflow_logging=False,
     signature=False,
+    save_model_to=None,
 ): ...
 ```
 
@@ -68,6 +70,7 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 | `model_params` | Optional dictionary of native estimator parameters: Spark camelCase, pandas snake_case. Custom estimators are copied/cloned. |
 | `output_dir` | Root of RFE's unique run directory, with per-fit reports and history.json/selected_features.json. RFE has filesystem side effects. |
 | `df_scoring` | Optional unlabeled frame to score with the final selected-feature classifier; requires OOT evaluation. RFE scores it only at the final fit. |
+| `save_model_to` | Optional model destination for each fit: `folder`, `mlflow`, or `none`. With `none`, RFE still writes `history.json` and `selected_features.json` and returns the final model in memory. Use this mode for selection on machines without a configured Spark model writer. Omitting the option preserves the historical destination. |
 | `mlflow_logging` | Historical RFE persistence toggle; True sends model persistence to MLflow, False uses local folders. Requires configured optional MLflow when enabled. |
 | `signature` | Whether to request an MLflow model signature for RFE persistence; requires the optional dependency. |
 | `n_tiles` | Spark training/RFE metric approximation resolution; integer >=2. |

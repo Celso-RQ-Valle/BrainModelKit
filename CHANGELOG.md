@@ -8,6 +8,8 @@ The project is experimental and pre-1.0; public APIs remain unstable.
 
 ## [Unreleased]
 
+- RFE accepts `save_model_to="none"` on Spark and pandas to keep the fitted model in memory while writing the selection history.
+
 ### Added
 
 - Stability Selection (VDI / Feature PSI) via `distribution_stability` in pandas and PySpark, with reference-fitted bins and optional OOT group diagnostics. Stability Selection (Bootstrap) retains its existing API.

@@ -72,8 +72,17 @@ def run_rfe(
     df_scoring,
     mlflow_logging,
     signature,
+    *,
+    save_model_to=None,
     **backend_options,
 ):
+    destination = save_model_to
+    if destination is None:
+        destination = "mlflow" if mlflow_logging else "folder"
+    if destination not in ("none", "folder", "mlflow"):
+        raise ValueError("save_model_to must be none, folder, or mlflow")
+    if mlflow_logging and destination != "mlflow":
+        raise ValueError("mlflow_logging=True conflicts with save_model_to")
     if oot_df is None:
         raise ValueError("df_oot is required for RFE")
     for name, value in (("step", step), ("n_feat_final", n_feat_final)):
@@ -101,7 +110,7 @@ def run_rfe(
             model_params=model_params,
             output_dir=folder,
             df_scoring=df_scoring if len(features) == n_feat_final else None,
-            save_model_to="mlflow" if mlflow_logging else "folder",
+            save_model_to=destination,
             signature=signature,
             **backend_options,
         )

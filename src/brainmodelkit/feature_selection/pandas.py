@@ -59,6 +59,7 @@ def rfe(
     df_scoring=None,
     mlflow_logging=False,
     signature=False,
+    save_model_to=None,
 ) -> RFEResult:
     """Refit after removing the least important features, ending at n_feat_final.
 
@@ -73,6 +74,9 @@ def rfe(
     Only the final fit scores df_scoring. Returns selected_features, the final
     training_result, history and output_dir. Inputs and estimators are not mutated.
     Custom models must expose one finite importance per input feature.
+
+    With save_model_to="none", only the RFE history and selected-feature JSON
+    files are written. The final fitted model remains available in memory.
 
     Usage
     -----
@@ -101,4 +105,5 @@ def rfe(
         df_scoring,
         mlflow_logging,
         signature,
+        save_model_to=save_model_to,
     )
