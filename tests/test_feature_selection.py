@@ -158,7 +158,9 @@ def test_rfe_keeps_model_in_memory(tmp_path):
     data = pd.DataFrame(
         {"feat_a": [-1.0, 1.0] * 4, "feat_b": [0.0] * 8, "target": [0, 1] * 4}
     )
-    result = rfe("test", "target", data, data, output_dir=tmp_path, save_model_to="none")
+    result = rfe(
+        "test", "target", data, data, output_dir=tmp_path, save_model_to="none"
+    )
     assert sorted(path.name for path in result.output_dir.iterdir()) == [
         "history.json",
         "selected_features.json",
