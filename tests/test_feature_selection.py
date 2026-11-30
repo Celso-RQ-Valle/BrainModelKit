@@ -18,7 +18,12 @@ from brainmodelkit.training import TrainingResult
 @pytest.mark.parametrize("backend", ["pandas", "pyspark"])
 def test_public_dataframe_parameters(backend):
     selectors = import_module(f"brainmodelkit.feature_selection.{backend}")
-    with_oot = {"feature_importance_selection", "l1_selection", "rfe"}
+    with_oot = {
+        "distribution_stability",
+        "feature_importance_selection",
+        "l1_selection",
+        "rfe",
+    }
     if backend == "pandas":
         with_oot.update(
             {"boruta", "rfecv", "sequential_selection", "stability_selection"}
@@ -35,7 +40,9 @@ def test_public_dataframe_parameters(backend):
         assert params[primary].default is inspect.Parameter.empty
         if method in with_oot:
             assert params["df_oot"].default is (
-                inspect.Parameter.empty if method == "rfe" else None
+                inspect.Parameter.empty
+                if method in {"rfe", "distribution_stability"}
+                else None
             )
 
 

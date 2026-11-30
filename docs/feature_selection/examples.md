@@ -14,20 +14,45 @@ The relative cost tiers apply to both backends. Runtime depends on data size, es
 | Find numeric features whose class means differ | [`anova`](#anova) | Low to moderate |
 | Test counts or category codes for association with the target | [`chi_square`](#chi_square) | Low to moderate |
 | Compare event and non-event distributions across bins | [`information_value`](#information_value) | Moderate |
+| Compare feature distributions across populations | [Stability Selection (VDI / Feature PSI)](#distribution_stability) | Moderate |
 | Detect nonlinear dependence on the target | [`mutual_information`](#mutual_information) | Moderate |
 | Remove highly correlated features | [`correlation_filter`](#correlation_filter) | Moderate to high |
 | Select a sparse set of logistic regression coefficients | [`l1_selection`](#l1_selection) | Moderate to high |
 | Rank features by fitted model importance | [`feature_importance_selection`](#feature_importance_selection) | Moderate to high |
 | Measure how much a fitted model relies on each feature | [`permutation_importance_selection`](#permutation_importance_selection) | High |
 | Remove the least important features until a chosen size | [`rfe`](#rfe) | High |
-| Find features repeatedly selected across samples | [`stability_selection`](#stability_selection) | High to very high |
+| Find features repeatedly selected across samples | [Stability Selection (Bootstrap)](#stability_selection) | High to very high |
 | Choose the elimination subset size by cross-validation | [`rfecv`](#rfecv) | Very high |
 | Build a subset by adding or removing one feature at a time | [`sequential_selection`](#sequential_selection) | Very high |
 | Identify all relevant features using shuffled shadow features | [`boruta`](#boruta) | Very high |
 
 Each selector call shows every parameter for that backend. Single-frame selectors take `df`. Selectors with OOT evaluation take `df_train` and `df_oot`. Each method link explains its parameters and selection rules.
 
-For completeness and stability selection, pass grouping columns as a list, even for one column. Use `None` for the whole training frame. With two or more columns, each distinct combination of their values defines a group.
+For completeness and Stability Selection (Bootstrap), pass grouping columns as a list, even for one column. Use `None` for the whole training frame. With two or more columns, each distinct combination of their values defines a group.
+
+<a id="distribution_stability"></a>
+
+## Stability Selection (VDI / Feature PSI)
+
+Run the data setup for your backend. Both frames participate in feature selection; keep a separate final holdout. The [method guide](distribution_stability.md#runnable-examples) also shows three grouping columns with null keys.
+
+**PySpark**
+
+```python
+from brainmodelkit.feature_selection.pyspark import distribution_stability
+
+result = distribution_stability(df_train, df_oot, features, max_psi=0.10)
+result.bin_details.show()
+```
+
+**pandas**
+
+```python
+from brainmodelkit.feature_selection.pandas import distribution_stability
+
+result = distribution_stability(df_train, df_oot, features, max_psi=0.10)
+print(result.selected_features)
+```
 
 ## completeness
 
@@ -608,9 +633,11 @@ result = sequential_selection(
 print(result.selected_features)
 ```
 
-## stability_selection
+<a id="stability_selection"></a>
 
-[How stability_selection works](stability_selection.md#how-it-works).
+## Stability Selection (Bootstrap)
+
+[How Stability Selection (Bootstrap) works](stability_selection.md#how-it-works).
 
 **PySpark**
 

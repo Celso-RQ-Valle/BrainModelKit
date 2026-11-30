@@ -601,7 +601,7 @@ Validate provider returns before generating features with
 
 #### Spark feature selection
 
-See [feature selection examples](docs/feature_selection/examples.md) for all 16 selectors in PySpark and pandas, with links to how each method works.
+See [feature selection examples](docs/feature_selection/examples.md) for all 17 selectors in PySpark and pandas, with links to how each method works. For Stability Selection (VDI / Feature PSI), pass development validation data as `df_oot` and reserve the final holdout for evaluation.
 
 Fit selectors on development training rows only, then carry their ordered output
 into training. This minimal filter removes constants; it is not supervised ranking.
@@ -632,13 +632,14 @@ memory, which can limit a Spark driver independently of runtime.
 | `anova` | Class-mean signal | Low to moderate | Two class summaries per feature | Numeric screening | [Details](docs/feature_selection/anova.md) |
 | `chi_square` | Count/category association | Low to moderate | Categorical contingency tables | Integer category codes | [Details](docs/feature_selection/chi_square.md) |
 | `information_value` | Binary distribution separation | Moderate | Quantiles and grouped bin counts | Inspect WoE bins | [Details](docs/feature_selection/information_value.md) |
+| Stability Selection (VDI / Feature PSI) (`distribution_stability`) | Population shift per feature | Moderate | Reference quantiles, two bin-count distributions, optional group counts | Screen unlabeled development populations | [Method](docs/feature_selection/distribution_stability.md) |
 | `mutual_information` | Nonlinear univariate signal | Moderate | Quantile binning and joint-count shuffles | Nonlinear screening | [Details](docs/feature_selection/mutual_information.md) |
 | `correlation_filter` | Reduce redundancy | Moderate to high | Distributed correlation (ranking for Spearman); O(p^2) driver memory | After quality checks | [Details](docs/feature_selection/correlation_filter.md) |
 | `l1_selection` | Sparse linear subset | Moderate to high | Distributed logistic iterations | Compact linear models | [Details](docs/feature_selection/l1_selection.md) |
 | `feature_importance_selection` | Model-based ranking | Moderate to high | One native model fit | Capture model-specific signal | [Details](docs/feature_selection/feature_importance_selection.md) |
 | `permutation_importance_selection` | Held-out reliance | High | Repeated sorting, joins, and predictions per feature | Validate model reliance | [Details](docs/feature_selection/permutation_importance_selection.md) |
 | `rfe` | Recursive elimination | High | Distributed fits per step; reports | Conditional importance | [Details](docs/feature_selection/rfe.md) |
-| `stability_selection` | Selection repeatability | High to very high | Model fits on Poisson resamples, per group when grouped | Check robustness | [Details](docs/feature_selection/stability_selection.md) |
+| Stability Selection (Bootstrap) (`stability_selection`) | Selection repeatability | High to very high | Model fits on Poisson resamples, per group when grouped | Check robustness | [Details](docs/feature_selection/stability_selection.md) |
 | `rfecv` | Choose subset size | Very high | Full-data elimination, CV fits per subset, then elimination again to the chosen size | Budgeted subset search | [Details](docs/feature_selection/rfecv.md) |
 | `sequential_selection` | Greedy subset search | Very high | Distributed CV fits for candidate subsets, then a final fit | Small candidate pools | [Details](docs/feature_selection/sequential_selection.md) |
 | `boruta` | All-relevant selection | Very high | Shadow sorts/joins + repeated forests | All-relevant hypothesis testing | [Details](docs/feature_selection/boruta.md) |
@@ -1100,7 +1101,7 @@ python examples/temporal/feature_relationships.py simulated_credit.csv
 
 #### pandas feature selection
 
-See [feature selection examples](docs/feature_selection/examples.md) for all 16 selectors in pandas and PySpark, with links to how each method works.
+See [feature selection examples](docs/feature_selection/examples.md) for all 17 selectors in pandas and PySpark, with links to how each method works. For Stability Selection (VDI / Feature PSI), pass development validation data as `df_oot` and reserve the final holdout for evaluation.
 
 Fit selectors on development training rows only, then carry their ordered output
 into training. This minimal filter removes constants; it is not supervised ranking.
@@ -1131,13 +1132,14 @@ memory, which can limit a Spark driver independently of runtime.
 | `anova` | Class-mean signal | Low to moderate | Class-wise sums and variances | Numeric screening | [Details](docs/feature_selection/anova.md) |
 | `chi_square` | Count/category association | Low to moderate | Count-by-class summaries | Nonnegative counts or indicators | [Details](docs/feature_selection/chi_square.md) |
 | `information_value` | Binary distribution separation | Moderate | Binning and class counts | Inspect WoE bins | [Details](docs/feature_selection/information_value.md) |
+| Stability Selection (VDI / Feature PSI) (`distribution_stability`) | Population shift per feature | Moderate | Reference quantiles, two bin-count distributions, optional group counts | Screen unlabeled development populations | [Method](docs/feature_selection/distribution_stability.md) |
 | `mutual_information` | Nonlinear univariate signal | Moderate | Nearest-neighbor estimation for continuous data | Nonlinear screening | [Details](docs/feature_selection/mutual_information.md) |
 | `correlation_filter` | Reduce redundancy | Moderate to high | Local O(p^2) correlation matrix; ranking for Spearman | After quality checks | [Details](docs/feature_selection/correlation_filter.md) |
 | `l1_selection` | Sparse linear subset | Moderate to high | Iterative penalized logistic fit | Compact linear models | [Details](docs/feature_selection/l1_selection.md) |
 | `feature_importance_selection` | Model-based ranking | Moderate to high | One estimator fit | Capture model-specific signal | [Details](docs/feature_selection/feature_importance_selection.md) |
 | `permutation_importance_selection` | Held-out reliance | High | Shuffle one local column and rescore per feature and repeat | Validate model reliance | [Details](docs/feature_selection/permutation_importance_selection.md) |
 | `rfe` | Recursive elimination | High | Fits per elimination step; reports | Conditional importance | [Details](docs/feature_selection/rfe.md) |
-| `stability_selection` | Selection repeatability | High to very high | Model fits on class-stratified bootstrap samples, per group when grouped | Check robustness | [Details](docs/feature_selection/stability_selection.md) |
+| Stability Selection (Bootstrap) (`stability_selection`) | Selection repeatability | High to very high | Model fits on class-stratified bootstrap samples, per group when grouped | Check robustness | [Details](docs/feature_selection/stability_selection.md) |
 | `rfecv` | Choose subset size | Very high | Full-data elimination, CV fits per subset, then one refit on the chosen subset | Budgeted subset search | [Details](docs/feature_selection/rfecv.md) |
 | `sequential_selection` | Greedy subset search | Very high | Local CV fits for candidate subsets, then a final fit | Small candidate pools | [Details](docs/feature_selection/sequential_selection.md) |
 | `boruta` | All-relevant selection | Very high | Forests on real + shadow columns | All-relevant hypothesis testing | [Details](docs/feature_selection/boruta.md) |
@@ -1419,7 +1421,7 @@ Legacy feature builders and date outputs: [feature migration](docs/temporal.md#m
 All training arguments: [parameter reference](docs/training.md#training-parameter-reference).
 
 <a id="feature-selection"></a>
-All sixteen selectors: [method index](docs/feature_selection.md#api-quick-reference).
+All seventeen selectors: [method index](docs/feature_selection.md#api-quick-reference).
 
 <a id="numeric-time-series-features"></a>
 Feature engineering: [Spark](#spark-build-features), [pandas](#pandas-build-features),

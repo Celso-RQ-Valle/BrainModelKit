@@ -1,4 +1,6 @@
-# Stability Selection: stability_selection
+# Stability Selection (Bootstrap)
+
+This method measures selection frequency across resamples. For distribution shift between two populations, see [Stability Selection (VDI / Feature PSI)](distribution_stability.md).
 
 [Method index](../feature_selection.md#api-quick-reference) · [README quickstart](https://github.com/Celso-RQ-Valle/BrainModelKit#feature-selection)
 

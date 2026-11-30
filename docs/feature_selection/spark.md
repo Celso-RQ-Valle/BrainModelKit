@@ -2,7 +2,7 @@
 
 [Start in the README](https://github.com/Celso-RQ-Valle/BrainModelKit#feature-selection)
 or return to the [method index](../feature_selection.md#api-quick-reference).
-All sixteen methods are exported from `brainmodelkit.feature_selection.pyspark`.
+All seventeen methods are exported from `brainmodelkit.feature_selection.pyspark`.
 The seven methods below complete the Spark namespace. Their full signatures are
 listed on the individual method pages linked from the index.
 
@@ -226,7 +226,13 @@ does not guarantee the globally best subset and can miss pure interactions in
 forward mode. The implementation uses the shared importance-capable native model
 factory. Repeated candidate fitting can require O(cv*p²) model fits.
 
-## stability_selection
+## Stability Selection (VDI / Feature PSI)
+
+Use `distribution_stability` for global and grouped feature PSI against frozen training bins. See the [Spark example and cost discussion](distribution_stability.md#pyspark).
+
+<a id="stability_selection"></a>
+
+## Stability Selection (Bootstrap)
 
 For each iteration, Spark samples with replacement using Poisson row multiplicities
 with mean `sample_fraction=0.8`, fits either `method='feature_importance'` or

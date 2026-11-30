@@ -18,8 +18,7 @@ See [Spark's dependency requirements](https://spark.apache.org/docs/3.5.7/api/py
 Use `df` for selectors that take one frame. For permutation importance, this is
 the held-out frame on which the fitted model is evaluated. Selectors that
 support out-of-time (OOT) evaluation take `df_train` for fitting and `df_oot`
-for validation. RFE requires both frames. Other selectors with OOT support
-can run with `df_train` alone.
+for validation. RFE requires both frames. Distribution stability also requires both populations and uses the comparison population for selection. Reserve separate final test data. Model-based selectors with optional OOT evaluation can run with `df_train` alone.
 
 When migrating keyword calls, replace `train_df=` with `df=` for single-frame
 selectors. For selectors with OOT support, use `df_train=` for the training
@@ -33,11 +32,11 @@ Except for the existing RFE, selectors return a lightweight `SelectionResult`:
 | `feature_table` | List of dictionaries, one per input feature, including `selected` |
 | `method` / `metadata` | Method identifier and method-specific configuration |
 | `ranking` | Feature-to-rank mapping for methods that produce ranks |
-| `grouped_table` | Completeness diagnostics: distributed Spark or pandas DataFrame |
+| `grouped_table` | Completeness or feature PSI per group, distributed in Spark |
 | `correlation_pairs` | List of high-correlation feature pairs and coefficients |
-| `bin_details` | WoE diagnostics: distributed Spark or pandas DataFrame |
+| `bin_details` | WoE or feature PSI bin diagnostics, distributed in Spark |
 | `cv_results` | RFECV CV scores/counts; backend-specific dictionaries |
-| `history` | Stability fit/group diagnostics; RFE has its own history contract |
+| `history` | Stability Selection (Bootstrap) resample diagnostics; RFE has its own history contract |
 | `model` | Fitted estimator when the method returns one |
 
 For Pandas presentation, `pd.DataFrame(result.feature_table)` is convenient.
@@ -48,7 +47,7 @@ Existing RFE retains its original `RFEResult` and persistence behavior.
 
 All methods require an explicit, nonempty `feature_cols` list, except historical
 RFE, which can infer `feat_` columns. Names must exist, be unique, and exclude the
-target. Empty datasets are rejected. Quality filters support missing observations;
+target. Empty datasets are rejected. Distribution stability supports missing observations in both populations. Quality filters support missing observations;
 variance ignores missing values. IV has a separate missing bin. Other new methods
 require finite numeric features with no missing values: encode/impute explicitly.
 Numeric infinities are rejected by statistical and variance methods.
@@ -66,7 +65,7 @@ is intersected with the p-value gate, not used to refill rejected positions.
 
 ## API quick reference
 
-Browse [PySpark and pandas examples for all 16 selectors](feature_selection/examples.md) for code and links to each method's selection rules.
+Browse [PySpark and pandas examples for all 17 selectors](feature_selection/examples.md) for code and links to each method's selection rules.
 
 Use the backend-specific namespace that matches your DataFrame type. Every link
 below opens the detailed section with parameter guidance and a runnable example.
@@ -80,6 +79,7 @@ below opens the detailed section with parameter guidance and a runnable example.
 | `mutual_information` | [guide](feature_selection/mutual_information.md) | [guide](feature_selection/mutual_information.md) |
 | `chi_square` | [guide](feature_selection/chi_square.md) | [guide](feature_selection/chi_square.md) |
 | `anova` | [guide](feature_selection/anova.md) | [guide](feature_selection/anova.md) |
+| Stability Selection (VDI / Feature PSI) (`distribution_stability`) | [guide](feature_selection/distribution_stability.md) | [guide](feature_selection/distribution_stability.md) |
 | `information_value` | [guide](feature_selection/information_value.md) | [guide](feature_selection/information_value.md) |
 | `feature_importance_selection` | [guide](feature_selection/feature_importance_selection.md) | [guide](feature_selection/feature_importance_selection.md) |
 | `l1_selection` | [guide](feature_selection/l1_selection.md) | [guide](feature_selection/l1_selection.md) |
@@ -87,7 +87,7 @@ below opens the detailed section with parameter guidance and a runnable example.
 | `rfe` | [guide](feature_selection/rfe.md) | [guide](feature_selection/rfe.md) |
 | `rfecv` | [guide](feature_selection/rfecv.md) | [guide](feature_selection/rfecv.md) |
 | `sequential_selection` | [guide](feature_selection/sequential_selection.md) | [guide](feature_selection/sequential_selection.md) |
-| `stability_selection` | [guide](feature_selection/stability_selection.md) | [guide](feature_selection/stability_selection.md) |
+| Stability Selection (Bootstrap) (`stability_selection`) | [guide](feature_selection/stability_selection.md) | [guide](feature_selection/stability_selection.md) |
 | `boruta` | [guide](feature_selection/boruta.md#spark-example-and-parameters) | [guide](feature_selection/boruta.md) |
 
 Basic usage follows the same pattern for all composable selectors:
@@ -987,7 +987,13 @@ cautions as RFECV. See [sklearn sequential selection](https://scikit-learn.org/s
 
 ## Robustness / all-relevant methods
 
-### Stability Selection
+### Stability Selection (VDI / Feature PSI)
+
+Compare each feature in unlabeled development data against fixed training bins. See the [formula, selection rules and examples](feature_selection/distribution_stability.md). Keep a separate final holdout.
+
+<a id="stability-selection"></a>
+
+### Stability Selection (Bootstrap)
 
 **Supervised robustness diagnostic; both backends.** Pandas uses repeated stratified bootstrap
 samples run a base selector. `selection_frequency = selection_count / n_fits`;
@@ -1180,7 +1186,7 @@ Run [pandas_workflow.py](../examples/feature_selection/pandas_workflow.py) for a
 self-contained completeness → correlation → IV → RFE example. It uses synthetic
 numeric data and a reproducible holdout; replace that split with the appropriate
 temporal design. For more expensive selection, use the screened features with
-RFECV or stability selection. Keep one final test set untouched.
+RFECV or Stability Selection (Bootstrap). Keep one final test set untouched.
 
 ## Backend support matrix
 
@@ -1193,6 +1199,7 @@ RFECV or stability selection. Keep one final test set untouched.
 | `mutual_information` | Distributed binned counts | sklearn estimation |
 | `chi_square` | Native categorical test | Counts/indicators |
 | `anova` | Distributed class summaries | sklearn F-test |
+| Stability Selection (VDI / Feature PSI) (`distribution_stability`) | Native grouped histograms | Reference-fitted bins |
 | `information_value` | Native binning/aggregations | Yes |
 | `feature_importance_selection` | Native Spark estimators | Yes |
 | `l1_selection` | Spark ML logistic | sklearn logistic |
@@ -1200,7 +1207,7 @@ RFECV or stability selection. Keep one final test set untouched.
 | `rfe` | Existing native API | Existing API |
 | `rfecv` | Full-data elimination with distributed CV per subset | Full-data elimination with CV per subset |
 | `sequential_selection` | Native CV candidate search | Forward/backward |
-| `stability_selection` | Poisson bootstrap/groups | Stratified bootstrap/groups |
+| Stability Selection (Bootstrap) (`stability_selection`) | Poisson bootstrap/groups | Stratified bootstrap/groups |
 | `boruta` | Native forests and shadow hit tests | Optional BorutaPy |
 
 ## Scalability considerations

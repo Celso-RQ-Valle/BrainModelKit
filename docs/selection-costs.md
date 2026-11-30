@@ -2,7 +2,7 @@
 
 [Documentation home](README.md) / [Selection contracts](feature_selection.md)
 
-Both namespaces export all sixteen selectors below.
+Both namespaces export all seventeen selectors below.
 
 Cost tiers are qualitative estimates. Runtime depends on row count, feature count,
 cardinality, model choice, iterations, repeats, CV folds, and execution resources.
@@ -26,13 +26,14 @@ guidance, not a requirement to run every method.
 | `anova` | Class-mean signal | Low to moderate | Two class summaries per feature | Numeric screening | [Method](feature_selection/anova.md) |
 | `chi_square` | Count/category association | Low to moderate | Categorical contingency tables | Integer category codes | [Method](feature_selection/chi_square.md) |
 | `information_value` | Binary distribution separation | Moderate | Quantiles and grouped bin counts | Inspect WoE bins | [Method](feature_selection/information_value.md) |
+| Stability Selection (VDI / Feature PSI) (`distribution_stability`) | Population shift per feature | Moderate | Reference quantiles, two bin-count distributions, optional group counts | Screen unlabeled development populations | [Method](feature_selection/distribution_stability.md) |
 | `mutual_information` | Nonlinear univariate signal | Moderate | Quantile binning and joint-count shuffles | Nonlinear screening | [Method](feature_selection/mutual_information.md) |
 | `correlation_filter` | Reduce redundancy | Moderate to high | Distributed correlation (ranking for Spearman); O(p^2) driver memory | After quality checks | [Method](feature_selection/correlation_filter.md) |
 | `l1_selection` | Sparse linear subset | Moderate to high | Distributed logistic iterations | Compact linear models | [Method](feature_selection/l1_selection.md) |
 | `feature_importance_selection` | Model-based ranking | Moderate to high | One native model fit | Capture model-specific signal | [Method](feature_selection/feature_importance_selection.md) |
 | `permutation_importance_selection` | Held-out reliance | High | Repeated sorting, joins, and predictions per feature | Validate model reliance | [Method](feature_selection/permutation_importance_selection.md) |
 | `rfe` | Recursive elimination | High | Distributed fits per step; reports | Conditional importance | [Method](feature_selection/rfe.md) |
-| `stability_selection` | Selection repeatability | High to very high | Model fits on Poisson resamples, per group when grouped | Check robustness | [Method](feature_selection/stability_selection.md) |
+| Stability Selection (Bootstrap) (`stability_selection`) | Selection repeatability | High to very high | Model fits on Poisson resamples, per group when grouped | Check robustness | [Method](feature_selection/stability_selection.md) |
 | `rfecv` | Choose subset size | Very high | Full-data elimination, CV fits per subset, then elimination again to the chosen size | Budgeted subset search | [Method](feature_selection/rfecv.md) |
 | `sequential_selection` | Greedy subset search | Very high | Distributed CV fits for candidate subsets, then a final fit | Small candidate pools | [Method](feature_selection/sequential_selection.md) |
 | `boruta` | All-relevant selection | Very high | Shadow sorts/joins + repeated forests | All-relevant hypothesis testing | [Method](feature_selection/boruta.md) |
@@ -47,13 +48,14 @@ guidance, not a requirement to run every method.
 | `anova` | Class-mean signal | Low to moderate | Class-wise sums and variances | Numeric screening | [Method](feature_selection/anova.md) |
 | `chi_square` | Count/category association | Low to moderate | Count-by-class summaries | Nonnegative counts or indicators | [Method](feature_selection/chi_square.md) |
 | `information_value` | Binary distribution separation | Moderate | Binning and class counts | Inspect WoE bins | [Method](feature_selection/information_value.md) |
+| Stability Selection (VDI / Feature PSI) (`distribution_stability`) | Population shift per feature | Moderate | Reference quantiles, two bin-count distributions, optional group counts | Screen unlabeled development populations | [Method](feature_selection/distribution_stability.md) |
 | `mutual_information` | Nonlinear univariate signal | Moderate | Nearest-neighbor estimation for continuous data | Nonlinear screening | [Method](feature_selection/mutual_information.md) |
 | `correlation_filter` | Reduce redundancy | Moderate to high | Local O(p^2) correlation matrix; ranking for Spearman | After quality checks | [Method](feature_selection/correlation_filter.md) |
 | `l1_selection` | Sparse linear subset | Moderate to high | Iterative penalized logistic fit | Compact linear models | [Method](feature_selection/l1_selection.md) |
 | `feature_importance_selection` | Model-based ranking | Moderate to high | One estimator fit | Capture model-specific signal | [Method](feature_selection/feature_importance_selection.md) |
 | `permutation_importance_selection` | Held-out reliance | High | Shuffle one local column and rescore per feature and repeat | Validate model reliance | [Method](feature_selection/permutation_importance_selection.md) |
 | `rfe` | Recursive elimination | High | Fits per elimination step; reports | Conditional importance | [Method](feature_selection/rfe.md) |
-| `stability_selection` | Selection repeatability | High to very high | Model fits on class-stratified bootstrap samples, per group when grouped | Check robustness | [Method](feature_selection/stability_selection.md) |
+| Stability Selection (Bootstrap) (`stability_selection`) | Selection repeatability | High to very high | Model fits on class-stratified bootstrap samples, per group when grouped | Check robustness | [Method](feature_selection/stability_selection.md) |
 | `rfecv` | Choose subset size | Very high | Full-data elimination, CV fits per subset, then one refit on the chosen subset | Budgeted subset search | [Method](feature_selection/rfecv.md) |
 | `sequential_selection` | Greedy subset search | Very high | Local CV fits for candidate subsets, then a final fit | Small candidate pools | [Method](feature_selection/sequential_selection.md) |
 | `boruta` | All-relevant selection | Very high | Forests on real + shadow columns | All-relevant hypothesis testing | [Method](feature_selection/boruta.md) |

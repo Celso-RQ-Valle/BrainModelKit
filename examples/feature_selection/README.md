@@ -3,7 +3,7 @@
 For method explanations, assumptions, and the backend matrix, see the
 [Feature Selection Guide](../../docs/feature_selection.md).
 
-Run any of the sixteen selectors with a self-contained dataset:
+Run any of the seventeen selectors with a self-contained dataset:
 
 ```bash
 python examples/feature_selection/method_example.py --backend spark --method rfecv
@@ -51,3 +51,5 @@ Both examples write iteration reports and selected features under
 `feature_selection_runs/`. They use random holdouts for demonstration; use a
 later-period OOT dataset for your own evaluation. See the guide for model
 options, importance conventions and optional MLflow persistence.
+
+Compare development populations using [Stability Selection (VDI / Feature PSI)](../../docs/feature_selection/distribution_stability.md#runnable-examples). Use [Stability Selection (Bootstrap)](../../docs/feature_selection/stability_selection.md) for selection frequency across resamples.

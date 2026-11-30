@@ -8,6 +8,10 @@ The project is experimental and pre-1.0; public APIs remain unstable.
 
 ## [Unreleased]
 
+### Added
+
+- Stability Selection (VDI / Feature PSI) via `distribution_stability` in pandas and PySpark, with reference-fitted bins and optional OOT group diagnostics. Stability Selection (Bootstrap) retains its existing API.
+
 ### Fixed
 
 - RFECV and sequential selection honor the requested scorer and reuse validated

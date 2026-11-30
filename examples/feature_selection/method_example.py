@@ -63,6 +63,8 @@ def run(backend, method, quick=False):
             "correlation_filter",
         }:
             result = selector(df_train, features)
+        elif method == "distribution_stability":
+            result = selector(df_train, validation, features)
         elif method == "permutation_importance_selection":
             model = fs.feature_importance_selection(
                 df_train, "target", features, model="decision_tree"

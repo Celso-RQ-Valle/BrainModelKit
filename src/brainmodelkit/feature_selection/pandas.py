@@ -7,6 +7,7 @@ https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection
 from brainmodelkit.training.pandas import train_model
 
 from ._common import RFEResult, run_rfe
+from ._pandas_distribution import distribution_stability
 from ._pandas_model import (
     feature_importance_selection,
     l1_selection,
@@ -29,6 +30,7 @@ __all__ = [
     "chi_square",
     "completeness",
     "correlation_filter",
+    "distribution_stability",
     "feature_importance_selection",
     "information_value",
     "l1_selection",

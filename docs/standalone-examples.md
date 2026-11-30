@@ -631,7 +631,7 @@ Choose [Spark simulation](../docs/standalone-examples.md#spark-simulated-data) o
 ## Feature selection
 
 Start here to choose features, inspect the reasons, and evaluate a final model.
-All sixteen methods are available in both Spark and pandas. Backend algorithms
+All seventeen methods are available in both Spark and pandas. Backend algorithms
 and arguments can differ; each method link below explains the actual computation,
 assumptions, decision rules, diagnostics, and examples.
 
@@ -648,6 +648,7 @@ Examples: [Spark feature selection quickstart](../docs/standalone-examples.md#sp
 | `mutual_information` | Is there univariate dependence on the target? | [Mutual information](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/mutual_information.md) |
 | `chi_square` | Do count/category features show target association? | [Chi-square](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/chi_square.md) |
 | `anova` | Do numeric class means differ? | [ANOVA](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/anova.md) |
+| Stability Selection (VDI / Feature PSI) (`distribution_stability`) | Has the feature distribution shifted? | [Formula and examples](feature_selection/distribution_stability.md) |
 | `information_value` | How different are event/non-event bin distributions? | [IV and WoE](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/information_value.md) |
 | `feature_importance_selection` | Which features have high native model importance? | [Importance](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/feature_importance_selection.md) |
 | `l1_selection` | Which penalized logistic coefficients remain nonzero? | [L1](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/l1_selection.md) |
@@ -655,7 +656,7 @@ Examples: [Spark feature selection quickstart](../docs/standalone-examples.md#sp
 | `rfe` | Which features survive elimination to a fixed count? | [RFE](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/rfe.md) |
 | `rfecv` | Which visited feature count maximizes CV performance? | [RFECV](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/rfecv.md) |
 | `sequential_selection` | Which greedy additions/removals improve CV score? | [Sequential](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/sequential_selection.md) |
-| `stability_selection` | Which features recur across resamples/groups? | [Stability](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/stability_selection.md) |
+| Stability Selection (Bootstrap) (`stability_selection`) | Which features recur across resamples/groups? | [Stability Selection (Bootstrap)](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/stability_selection.md) |
 | `boruta` | Which real features consistently beat shuffled shadows? | [Boruta hypotheses and decisions](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/boruta.md) |
 
 Spark Boruta uses the native forest with the Spark extra. Pandas Boruta requires `BrainModelKit[pandas,boruta]`. Its guide explains shadow construction,

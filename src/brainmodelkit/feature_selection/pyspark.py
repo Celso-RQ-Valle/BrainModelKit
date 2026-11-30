@@ -7,6 +7,7 @@ https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection
 from brainmodelkit.training.pyspark import train_model
 
 from ._common import RFEResult, run_rfe
+from ._spark_distribution import distribution_stability
 from ._spark_iv import information_value
 from ._spark_model import feature_importance_selection, l1_selection
 from ._spark_quality import cardinality, completeness, variance_filter
@@ -22,6 +23,7 @@ __all__ = [
     "chi_square",
     "completeness",
     "correlation_filter",
+    "distribution_stability",
     "feature_importance_selection",
     "information_value",
     "l1_selection",
