@@ -13,7 +13,7 @@ lifecycle; their parameters and algorithms are not interchangeable.
 | Feature selection | [Cost and purpose comparison](selection-costs.md) | [All seventeen method guides](feature_selection.md#api-quick-reference) |
 | Train | [Backend examples](../examples/journey/README.md) | [Models, parameters, outputs](training.md) |
 | Cross-validation | [Fold strategies](model_selection.md) | [Validation design](journey-validation.md) |
-| Optimize hyperparameters | [Leakage-aware alternatives](journey-validation.md) | [CV](model_selection.md), [Optuna](optimization.md), [model search spaces](models.md) |
+| Optimize hyperparameters | [Leakage-aware alternatives](journey-validation.md) | [CV](model_selection.md), [Traditional search](optimization.md#minimal-search), [feasibility-first search](optimization.md#optional-constraint), [model search spaces](models.md) |
 | Evaluate | [Metric examples](evaluation.md) | [Aliases, scalar KS, undefined cases](evaluation.md#public-alias-and-scalar-utility) |
 | Calibrate, align scores, explain | [Runnable probability workflows](probability-workflow.md#install-and-run) | [Contracts, APIs and support matrix](probability-workflow.md) |
 | Analyze segments | [Cube interpretation](evaluation.md#interpreting-segment-results) | [Cube schemas](evaluation.md#output-conventions) |

@@ -2,6 +2,304 @@
 
 <a id="hyperparameter-optimization"></a>
 
+[Traditional search](#minimal-search) | [Constrained search](#optional-constraint) | [Runnable example](../examples/optimization/tune.py) | [Installation](#installation-and-backend-requirements) | [CV limitations](model_selection.md)
+
+<a id="minimal-search"></a>
+
+## Quick start: traditional optimization
+
+Maximize validation AUC with logistic regression. Pass development validation as `oot_df` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable. CSV export is optional. Install `brainmodelkit[pandas,optimization]` or `brainmodelkit[pyspark,optimization]` in the interpreter running the search.
+
+[Parameters and defaults](#parameters) | [Accepted metrics](#metrics-selection-and-migration) | [Models and hyperparameters](#estimator-compatibility) | [Search spaces](#search-spaces) | [Constrained examples](#optional-constraint)
+
+From the repository root, the standalone example creates synthetic development data and runs two trials with two folds. Choose a backend and optionally a constrained variation.
+
+```sh
+python examples/optimization/tune.py pandas
+python examples/optimization/tune.py pyspark
+python examples/optimization/tune.py pandas limit-gap
+python examples/optimization/tune.py pyspark require-ks
+```
+
+Both backends accept each mode.
+
+### Spark
+
+Continue from the [Spark journey](../README.md#spark-prepare-data) after preparing features and splitting development data.
+
+```python
+from brainmodelkit.optimization.pyspark import optimize
+
+tuning_features = ["feature_01", "feature_02"]
+search_space = {"regParam": [0.01, 1.0]}  # Spark ML regularization strength.
+tuning = optimize(
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=tuning_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
+    direction="maximize",  # Optional: maximize/minimize; default="maximize".
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
+)
+best_params = tuning.best_params
+row = tuning.selected_record
+print(best_params, row["objective_metric"], row["objective_value"])
+# print(tuning.trials)  # Optional trial table.
+```
+
+### pandas
+
+Continue from the [pandas journey](../README.md#pandas-prepare-data) after preparing features and splitting development data.
+
+```python
+from brainmodelkit.optimization.pandas import optimize
+
+tuning_features = ["feature_01", "feature_02"]
+search_space = {"C": [0.1, 10.0]}  # sklearn inverse regularization strength.
+tuning = optimize(
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=tuning_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
+    direction="maximize",  # Optional: maximize/minimize; default="maximize".
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
+)
+best_params = tuning.best_params
+row = tuning.selected_record
+print(best_params, row["objective_metric"], row["objective_value"])
+# print(tuning.trials)  # Optional trial table.
+```
+
+<a id="optional-constraint"></a>
+<a id="advanced-configuration"></a>
+
+## Optional: feasibility-first constrained optimization
+
+**Feasibility-first constrained hyperparameter optimization.** BrainModelKit records the requested objective and a separate threshold residual in one Optuna constrained TPE study. Before the first feasible result, smaller violations guide the sampler's preferred ordering. Afterward, the requested objective ranks feasible candidates. TPE can still explore infeasible configurations. The first feasible trial neither stops nor restarts the study. The total budget remains `n_trials`. Neither improvement at every trial nor feasibility is guaranteed.
+
+Choose either variation below with the backend import, data and search space from its quick start. `objective_metric` is what to optimize. `target_metric` is the measurement that must satisfy the condition defined by `target_operator` and `target_limit`.
+
+[Parameters and defaults](#parameters) | [Accepted metrics](#metrics-selection-and-migration) | [Models and hyperparameters](#estimator-compatibility) | [Search spaces](#search-spaces)
+
+```python
+inputs = dict(
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=tuning_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
+)
+```
+
+### A. Limit shift, maximize KS
+
+```python
+tuning = optimize(
+    **inputs,  # Required inputs and optional budget defined above.
+    objective_metric='ks_oot',  # Optional: selection metric; default="ks" (ks_cv).
+    direction='maximize',  # Optional: maximize/minimize; default="maximize".
+    target_metric='abs_shift_ks_train_oot',  # Optional trio: threshold metric; default=None.
+    target_operator='<=',  # Optional trio: inclusive comparison; default=None.
+    target_limit=0.05,  # Optional trio: decimal threshold; default=None.
+)
+```
+
+Allow an absolute training-validation KS gap of at most five percentage points. Until a candidate qualifies, prefer a smaller excess over 0.05. Among feasible candidates, prefer higher validation KS. Reducing an acceptable gap further gives no ranking advantage unless the gap itself is the objective.
+
+| Candidate (illustrative) | Validation KS | Absolute KS gap | Selection |
+| --- | ---: | ---: | --- |
+| A | 0.65 | 0.08 | Infeasible despite highest KS |
+| B | 0.55 | 0.01 | Feasible |
+| C | 0.60 | 0.04 | Selected for higher feasible KS |
+
+### B. Require KS, minimize shift
+
+```python
+tuning = optimize(
+    **inputs,  # Required inputs and optional budget defined above.
+    objective_metric='abs_shift_ks_train_oot',  # Optional: selection metric; default="ks" (ks_cv).
+    direction='minimize',  # Optional: maximize/minimize; default="maximize".
+    target_metric='ks_oot',  # Optional trio: threshold metric; default=None.
+    target_operator='>=',  # Optional trio: inclusive comparison; default=None.
+    target_limit=0.50,  # Optional trio: decimal threshold; default=None.
+)
+```
+
+Require validation KS of at least 50%. Until a candidate qualifies, a smaller shortfall means higher KS toward 0.50. Once the floor is met, prefer the smallest absolute training-validation KS gap.
+
+| Candidate (illustrative) | Validation KS | Absolute KS gap | Selection |
+| --- | ---: | ---: | --- |
+| A | 0.49 | 0.01 | Infeasible despite smallest gap |
+| B | 0.56 | 0.04 | Feasible |
+| C | 0.50 | 0.02 | Selected; equality satisfies the floor |
+
+<a id="save-and-compare-trials"></a>
+
+## Reading results and fallback behavior
+
+For unconstrained optimization, the selected completed trial has the best requested objective and `constraint_satisfied` is `None`. For constrained optimization, a feasible candidate takes precedence over every infeasible candidate. If all completed candidates miss the threshold, BrainModelKit warns and returns the one with the smallest remaining violation. Ties go to the better objective, then the earlier trial number. The fallback remains infeasible. Its parameters, fitted model and objective all refer to that same trial.
+
+```python
+row = tuning.selected_record
+if tuning.constraint_satisfied is True:
+    print("Target met")
+elif tuning.constraint_satisfied is False:
+    print("Target missed. Showing the least-violating fallback.")
+else:
+    print("Unconstrained optimization")
+print(row["objective_metric"], row["objective_value"])
+print(row["constraint_metric"], row["constraint_operator"], row["constraint_limit"],
+      "observed", row["constraint_observed"], "violation", row["constraint_violation"])
+print(tuning.best_params)
+print(tuning.best_model)
+```
+
+Each trial fits one model per CV fold and one on all training rows to score
+training and validation. After selection, one final fit on **train_df alone**
+produces best_model. An OOT objective or constraint uses oot_df for selection.
+Fit learned preprocessing and feature selection inside each CV training fold.
+Optimization always uses stratified CV. Standalone pandas temporal CV uses
+expanding splits. Spark time_series uses complementary date blocks, which can
+include future training rows. Optimize exposes no arbitrary temporal, group or
+fold callbacks. [Cross-validation](model_selection.md)
+
+## Parameters
+
+Rows with a default are optional. Supply all three target arguments together or omit all three. Practical budgets and fold counts depend on the model, dataset and runtime.
+
+| Parameter | Required or default | Type, interpretation, cost and example |
+| --- | --- | --- |
+| train_df | Required | Backend DataFrame with binary 0/1 target and both classes. Used for every fit, e.g. April accounts. |
+| oot_df | Required | Same backend, features and binary target, both classes. Scored each trial, e.g. May accounts. |
+| target_col | Required | String naming the label, e.g. "target". |
+| feature_cols | Required | Nonempty sequence of distinct column names excluding target, e.g. ["income"]. Wider inputs increase fit cost. |
+| model | Required | Registered string or compatible estimator object, e.g. "logistic_regression". See matrix below. |
+| search_space | Required | Nonempty dict of estimator parameters, e.g. {"C": [0.1, 1.0]}. See search spaces below. |
+| objective_metric | "ks" | String, canonical default ks_cv. objective_value equals this metric, e.g. auc_oot. |
+| direction | "maximize" | "maximize" or "minimize", e.g. minimize an absolute shift. |
+| target_metric | None | Optional metric name, e.g. abs_shift_ks_train_oot. Supply the three target settings together. |
+| target_operator | None | "<=" or ">=", inclusive. Equality is feasible. |
+| target_limit | None | Finite decimal number. 0.05 for an absolute KS gap means five percentage points. Relative change, PSI and VDI are different measures. Impossible finite limits are evaluated literally and can leave every candidate infeasible. |
+| n_trials | 50 | Positive integer trial budget, e.g. 20. Sampling need not exhaust the space or reach feasibility. |
+| cv | 5 | Integer >=2, e.g. 3. Each class needs enough training rows for every validation fold. |
+| metrics | ("ks", "auc", "gini") | Sequence of base metric names including those needed for objective and constraint, e.g. ("auc",). Extra metrics can add scoring and Spark aggregation work. |
+| random_state | 42 | Integer seed, e.g. 7, for sampling and fold assignment and supported estimator defaults. |
+| study_name | None | Optional string, e.g. "stability". Optuna otherwise generates a name. |
+| save_trials_path | None | Local driver CSV path, e.g. "reports/trials.csv". Creates parents and overwrites after selection. |
+| save_as | None | "folder", "mlflow" or "none". Defaults to folder when save_path is supplied, otherwise none. Persistence adds I/O and MLflow requires its runtime. |
+| save_path | None | Optional model destination string, e.g. "model.pkl" for pandas folder persistence. Uses training persistence semantics. Supplying save_path can trigger a training-layer deprecation warning even though optimize still exposes this argument. |
+| n_tiles | 10 | Spark only, integer >=2, e.g. 20 score buckets for approximate metrics. Affects aggregation and resolution. |
+| lgbm_backend | "default" | Spark LightGBM selector, "default" or "synapseml". Example and resource requirements below. |
+
+Objective, direction, seed, study name and constraint settings do not add fits.
+They control sampling, ranking or metadata. Saving adds driver or model I/O.
+
+Approximate fit count for a completed search is `n_trials * (cv + 1) + 1`.
+Twenty trials with three folds require 81 fits plus predictions and aggregation.
+The trial field `search_phase` describes the history before the proposal. Unconstrained trials use `objective`. In a constrained study, trial zero uses `startup` (one random proposal). Later trials use `feasibility` until a previous trial has met the threshold, then `constrained_objective`. The trial that first meets the threshold still carries its original stage. In every stage, `objective_value` contains the requested objective. [Optuna TPE sampler](https://optuna.readthedocs.io/en/stable/reference/samplers/generated/optuna.samplers.TPESampler.html)
+
+More iterations or trees generally increase training time. Deeper trees and
+larger ensembles increase memory use. Worker count changes concurrency, memory
+per worker and coordination costs.
+
+## Metrics, selection and migration
+
+For m in ks, auc and gini, m_train, m_cv and m_oot denote in-sample, mean
+held-out fold, and tuning validation performance. KS and AUC range from 0 to 1,
+Gini from -1 to 1. shift_ks_train_oot = ks_oot - ks_train and
+abs_shift_ks_train_oot = abs(ks_oot - ks_train). Substitute cv for train or
+auc/gini for ks. Signed shifts range from -1 to 1 for KS/AUC and -2 to 2
+for Gini. Absolute shifts range from zero to the corresponding maximum.
+
+| Measurement | KS | AUC | Gini |
+| --- | --- | --- | --- |
+| Training | `ks_train` | `auc_train` | `gini_train` |
+| Held-out CV mean | `ks_cv` | `auc_cv` | `gini_cv` |
+| Validation | `ks_oot` | `auc_oot` | `gini_oot` |
+| Signed change from train | `shift_ks_train_oot` | `shift_auc_train_oot` | `shift_gini_train_oot` |
+| Absolute gap from train | `abs_shift_ks_train_oot` | `abs_shift_auc_train_oot` | `abs_shift_gini_train_oot` |
+| Signed change from CV | `shift_ks_cv_oot` | `shift_auc_cv_oot` | `shift_gini_cv_oot` |
+| Absolute gap from CV | `abs_shift_ks_cv_oot` | `abs_shift_auc_cv_oot` | `abs_shift_gini_cv_oot` |
+
+A negative signed shift indicates lower validation performance. An absolute shift measures magnitude in either direction.
+
+### Legacy aliases
+
+Historical inputs still work. For report or CSV lookup use
+`row[resolve_metric(old_name)]` with `from brainmodelkit.optimization import resolve_metric`.
+Bare metric names mean CV. Old train_m/cv_m/oot_m map to m_train/m_cv/m_oot.
+m_shift and cv_oot_m_shift mean shift_m_cv_oot. Old reference_oot_m_abs_shift
+and reference_oot_m_shift map to abs_shift_m_reference_oot and shift_m_reference_oot.
+`value` and `parameters` map to the report fields `objective_value` and `params`. Optuna trial.value retains its meaning.
+best_value and best_objective_value both report the selected objective.
+Reports contain one canonical column per metric and one selected row.
+Pandas returns a DataFrame, Spark a list of dicts. CSV params is JSON.
+
+A residual is observed minus limit for <= and limit minus observed for >=.
+Violation is max(0, residual). Both Optuna APIs receive signed residuals for
+constrained sampling. Optuna 5+ exposes Trial.set_constraint(key, value). Earlier
+versions use the sampler constraints_func callback.
+[Optuna Trial](https://optuna.readthedocs.io/en/stable/reference/generated/optuna.trial.Trial.html)
+
+## Estimator compatibility
+
+| Model | pandas | Spark |
+| --- | --- | --- |
+| [logistic_regression](models.md#logistic-regression) | sklearn, C/max_iter | Spark ML, regParam/maxIter |
+| [decision_tree](models.md#decision-tree) | DecisionTreeClassifier, max_depth | DecisionTreeClassifier, maxDepth |
+| [random_forest](models.md#random-forest) | RandomForestClassifier, n_estimators | RandomForestClassifier, numTrees |
+| [gradient_boosting](models.md#gradient-boosting) | GradientBoostingClassifier, learning_rate | GBTClassifier, stepSize |
+| [lightgbm](models.md#lightgbm) | native LGBMClassifier | SparkLightGBM or SynapseML, also accepts lgbm |
+| [Custom object](models.md#custom-classifiers-and-pipelines) | cloneable classifier or sklearn Pipeline with classes_ and predict_proba. Use step__parameter for pipelines. XGBClassifier and CatBoostClassifier use this object route. | Copyable Spark classifier exposing featuresCol, labelCol, probabilityCol, predictionCol and rawPredictionCol. |
+
+Feature missing-value handling depends on the estimator and library version.
+Use fold-fitted imputation when needed. Spark's default VectorAssembler rejects
+null/NaN scalar inputs. Infinite values can fail during fitting or scoring.
+Consult [model parameter examples](models.md) for backend-specific options.
+
+## Search spaces
+
+See [models and hyperparameters](models.md) for each supported model,
+including SparkLightGBM, SynapseML, and pandas parameter names.
+
+Use `[minimum, maximum]` intervals in `search_space`:
+
+```python
+search_space = {"min_data_in_leaf": [200, 1000], "num_leaves": [15, 63]}
+```
+
+Two integer bounds sample integers throughout the inclusive interval, so
+`[200, 1000]` can produce 537. If either bound is a float, the optimizer samples
+a float, for example `"learning_rate": [0.01, 0.1]`. Bounds must be finite,
+numeric, and ordered. Use `{"maxIter": [100]}` to explicitly fix the Spark logistic regression iteration limit. This setting belongs to the estimator. Single-value lists also
+accept strings, booleans, or `None`, for example `["gini"]`, `[True]`, or
+`[None]`. Empty lists, lists with more than two elements, non-finite numbers,
+and non-numeric interval bounds are rejected, except for two boolean choices.
+Use `[False, True]` (or `[True, False]`) to sample a boolean categorically on
+both backends. Mixed boolean/numeric pairs such as `[False, 1]` are rejected. Equal numeric bounds remain
+accepted for compatibility; prefer `[value]` for fixed settings. This replaces the earlier candidate-list interpretation.
+
+A callable that uses Optuna suggestion methods exposes those choices to the sampler. A callable that chooses a value independently bypasses sampler guidance for that parameter. Sampling is linear by default. A callable such as `{"max_depth": lambda trial: trial.number + 1}` returns the actual estimator value. Dictionary ranges remain
+supported: use `{"type": "float", "low": 0.001, "high": 10.0, "log": True}`
+for logarithmic sampling. For discrete choices, use an explicit dictionary such
+as `{"type": "categorical", "choices": ["gini", "entropy"]}`.
+Optuna samples within the trial budget; it does not guarantee every value or
+combination is tested. `best_params` contains chosen scalar values for refitting.
+
+## Installation and backend requirements
+
 Both backends use Optuna on the driver. Install the extra for the backend you use. For notebooks, run the command with
 the kernel interpreter (or use %pip in the active kernel).
 
@@ -25,217 +323,6 @@ lacks the optimization namespace entirely. On a clean bare wheel, both optimizer
 entry points import without the backend or Optuna installed. Calling either
 entry point then names the matching installation command. If Optuna itself
 imports a missing dependency, its original exception identifies that dependency.
-
-## Minimal search
-
-Use development training and a separate tuning validation frame. Reserve a later
-temporal holdout for final evaluation. Use predetermined features in this example.
-
-```python
-from brainmodelkit.optimization.pandas import optimize
-
-space = {"C": [0.01, 1.0]}
-# For Spark use the following two lines instead:
-# from brainmodelkit.optimization.pyspark import optimize
-# space = {"regParam": [0.01, 1.0]}
-args = (df_train, validation_df, "target", features, "logistic_regression", space)
-result = optimize(*args, n_trials=3, cv=2)
-print(result.best_params, result.best_objective_value)
-```
-
-## Optional constraint
-
-```python
-result = optimize(
-    *args,
-    objective_metric="auc_oot",
-    target_metric="abs_shift_ks_train_oot",
-    target_limit=0.05,
-    target_operator="<=",
-    n_trials=20,
-    cv=3,
-)
-```
-
-## Advanced configuration
-
-```python
-result = optimize(
-    *args,
-    objective_metric="abs_shift_auc_cv_oot",
-    direction="minimize",
-    metrics=("auc",),
-    target_metric="auc_oot",
-    target_operator=">=",
-    target_limit=0.75,
-    n_trials=20,
-    cv=3,
-    random_state=7,
-    study_name="stability",
-    save_trials_path="reports/trials.csv",
-)
-```
-
-## Save and compare trials
-
-```python
-row = result.selected_record
-print(row["trial"], row["objective_metric"], row["objective_value"], row["direction"])
-if result.constraint_satisfied is False:
-    fallback_model = result.best_model  # Available for inspection or explicit use.
-    print(
-        "No feasible trial.",
-        row["constraint_metric"],
-        row["constraint_operator"],
-        row["constraint_limit"],
-        "observed",
-        row["constraint_observed"],
-        "violation",
-        row["constraint_violation"],
-    )
-else:
-    print("Unconstrained" if result.constraint_satisfied is None else "Target met")
-    accepted_model = result.best_model
-```
-
-Each trial fits one model per CV fold and one on all training rows to score
-training and validation. After selection, one final fit on **train_df alone**
-produces best_model. An OOT objective or constraint uses oot_df for selection.
-Fit learned preprocessing and feature selection inside each CV training fold.
-Optimization always uses stratified CV. Standalone pandas temporal CV uses
-expanding splits. Spark time_series uses complementary date blocks, which can
-include future training rows. Optimize exposes no arbitrary temporal, group or
-fold callbacks. [Cross-validation](model_selection.md)
-
-## Parameters
-
-| Parameter | Required or default | Type, interpretation, cost and example |
-| --- | --- | --- |
-| train_df | Required | Backend DataFrame with binary 0/1 target and both classes. Used for every fit, e.g. April accounts. |
-| oot_df | Required | Same backend, features and binary target, both classes. Scored each trial, e.g. May accounts. |
-| target_col | Required | String naming the label, e.g. "target". |
-| feature_cols | Required | Nonempty sequence of distinct column names excluding target, e.g. ["income"]. Wider inputs increase fit cost. |
-| model | Required | Registered string or compatible estimator object, e.g. "logistic_regression". See matrix below. |
-| search_space | Required | Nonempty dict of estimator parameters, e.g. {"C": [0.1, 1.0]}. See search spaces below. |
-| objective_metric | "ks" | String, canonical default ks_cv. objective_value equals this metric, e.g. auc_oot. |
-| direction | "maximize" | "maximize" or "minimize", e.g. minimize an absolute shift. |
-| target_metric | None | Optional metric name, e.g. abs_shift_ks_train_oot. Supply the three target settings together. |
-| target_operator | None | "<=" or ">=", inclusive. Equality is feasible. |
-| target_limit | None | Finite decimal number. 0.05 for an absolute KS gap means five percentage points. Relative change, PSI and VDI are different measures. Impossible finite limits are evaluated literally and can leave every candidate infeasible. |
-| n_trials | 50 | Positive integer trial budget, e.g. 20. Sampling need not exhaust the space or reach feasibility. |
-| cv | 5 | Integer >=2, e.g. 3. Each class needs enough training rows for every validation fold. |
-| metrics | ("ks", "auc", "gini") | Sequence of base metric names including those needed for objective and constraint, e.g. ("auc",). Extra metrics can add scoring and Spark aggregation work. |
-| random_state | 42 | Integer seed, e.g. 7, for sampling and fold assignment and supported estimator defaults. |
-| study_name | None | Optional string, e.g. "stability". Optuna otherwise generates a name. |
-| save_trials_path | None | Local driver CSV path, e.g. "reports/trials.csv". Creates parents and overwrites after selection. |
-| save_as | None | "folder", "mlflow" or "none". Defaults to folder when save_path is supplied, otherwise none. Persistence adds I/O and MLflow requires its runtime. |
-| save_path | None | Optional model destination string, e.g. "model.pkl" for pandas folder persistence. Uses training persistence semantics. |
-| n_tiles | 10 | Spark only, integer >=2, e.g. 20 score buckets for approximate metrics. Affects aggregation and resolution. |
-| lgbm_backend | "default" | Spark LightGBM selector, "default" or "synapseml". Example and resource requirements below. |
-
-Objective, direction, seed, study name and constraint settings do not add fits.
-They control sampling, ranking or metadata. Saving adds driver or model I/O.
-
-Approximate fit count for a completed search is `n_trials * (cv + 1) + 1`.
-Twenty trials with three folds require 81 fits plus predictions and aggregation.
-A constrained search uses one random startup trial. With a budget of one, only
-that trial runs. From the second proposal, constrained TPE builds its preferred
-sample group from feasible trials ranked by requested objective, filling any
-remaining places with the smallest violations. Until the first feasible result,
-only violation determines that ordering. Once feasible, a smaller already-acceptable
-gap gives no advantage over a better objective. TPE can still explore infeasible
-configurations. A callable that chooses its own values bypasses sampler guidance
-unless it calls Optuna's suggestion methods.
-
-The report labels each constrained proposal with its phase at sampling time:
-`startup`, `feasibility`, or `constrained_objective`. One study retains every
-observation and uses exactly the requested trial budget on a successful run;
-the first feasible observation does not trigger a restart or early stop.
-Unconstrained searches report `objective` and keep TPE's ten startup trials.
-All trial values are the requested objective throughout.
-[Optuna TPE sampler](https://optuna.readthedocs.io/en/stable/reference/samplers/generated/optuna.samplers.TPESampler.html)
-More iterations or trees generally increase training time. Deeper trees and
-larger ensembles increase memory use. Worker count changes concurrency, memory
-per worker and coordination costs.
-
-## Metrics, selection and migration
-
-For m in ks, auc and gini, m_train, m_cv and m_oot denote in-sample, mean
-held-out fold, and tuning validation performance. KS and AUC range from 0 to 1,
-Gini from -1 to 1. shift_ks_train_oot = ks_oot - ks_train and
-abs_shift_ks_train_oot = abs(ks_oot - ks_train). Substitute cv for train or
-auc/gini for ks. Signed shifts range from -1 to 1 for KS/AUC and -2 to 2
-for Gini. Absolute shifts range from zero to the corresponding maximum.
-
-Historical inputs still work. For report or CSV lookup use
-`row[resolve_metric(old_name)]` with `from brainmodelkit.optimization import resolve_metric`.
-Bare metric names mean CV. Old train_m/cv_m/oot_m map to m_train/m_cv/m_oot.
-m_shift and cv_oot_m_shift mean shift_m_cv_oot. Old reference_oot_m_abs_shift
-and reference_oot_m_shift map to abs_shift_m_reference_oot and shift_m_reference_oot.
-value maps to objective_value. Optuna trial.value retains its meaning.
-best_value and best_objective_value both report the selected objective.
-Reports contain one canonical column per metric and one selected row.
-Pandas returns a DataFrame, Spark a list of dicts. CSV params is JSON.
-
-A residual is observed minus limit for <= and limit minus observed for >=.
-Violation is max(0, residual). Both Optuna APIs receive signed residuals for
-constrained sampling. Optuna 5+ exposes Trial.set_constraint(key, value). Earlier
-versions use the sampler constraints_func callback.
-[Optuna Trial](https://optuna.readthedocs.io/en/stable/reference/generated/optuna.trial.Trial.html)
-
-Without a constraint, the report uses zero residual and violation and marks every
-completed candidate feasible. The result-level constraint_satisfied is None.
-Feasible trials rank first, then objective in the requested
-direction. If none qualify, a warning identifies the least violation, with
-objective then earliest trial breaking ties. The selected row, parameters, model,
-saved model and objective all follow this ranking. The fallback remains infeasible.
-For example, a KS gap of 0.06639637218453487 exceeds 0.05 by
-0.016396372184534866 even if validation AUC is 0.7745803357314148. Trial 1 in the reported run
-is the fallback: a 6.64 percentage-point gap against a 5-point limit, leaving
-1.64 percentage points of violation.
-
-## Estimator compatibility
-
-| Model | pandas | Spark |
-| --- | --- | --- |
-| logistic_regression | sklearn, C/max_iter | Spark ML, regParam/maxIter |
-| decision_tree, random_forest, gradient_boosting | sklearn tree/ensemble | Spark ML tree/RF/GBT |
-| lightgbm | native LGBMClassifier | SparkLightGBM or SynapseML, also accepts lgbm |
-| Custom object | cloneable classifier or sklearn Pipeline with classes_ and predict_proba. Use step__parameter for pipelines. XGBClassifier and CatBoostClassifier use this object route. | Copyable Spark classifier exposing featuresCol, labelCol, probabilityCol, predictionCol and rawPredictionCol. |
-
-Feature missing-value handling depends on the estimator and library version.
-Use fold-fitted imputation when needed. Spark's default VectorAssembler rejects
-null/NaN scalar inputs. Infinite values can fail during fitting or scoring.
-Consult [model parameter examples](models.md) for backend-specific options.
-
-## Search spaces
-
-See [models and hyperparameters](models.md) for each supported model,
-including SparkLightGBM, SynapseML, and pandas parameter names.
-
-Use `[minimum, maximum]` intervals in `search_space`:
-
-```python
-search_space = {"min_data_in_leaf": [200, 1000], "num_leaves": [15, 63]}
-```
-
-Two integer bounds sample integers throughout the inclusive interval, so
-`[200, 1000]` can produce 537. If either bound is a float, the optimizer samples
-a float, for example `"learning_rate": [0.01, 0.1]`. Bounds must be finite,
-numeric, and ordered. Use `[100]` to fix a parameter. Single-value lists also
-accept strings, booleans, or `None`, for example `["gini"]`, `[True]`, or
-`[None]`. Empty lists, lists with more than two elements, non-finite numbers,
-and non-numeric interval bounds are rejected, except for two boolean choices.
-Use `[False, True]` (or `[True, False]`) to sample a boolean categorically on
-both backends. Mixed boolean/numeric pairs such as `[False, 1]` are rejected. Equal numeric bounds remain
-accepted for compatibility; prefer `[value]` for fixed settings. This replaces the earlier candidate-list interpretation.
-
-Sampling is linear by default. A callable such as `{"max_depth": lambda trial: trial.number + 1}` returns the actual estimator value. Dictionary ranges remain
-supported: use `{"type": "float", "low": 0.001, "high": 10.0, "log": True}`
-for logarithmic sampling. For discrete choices, use an explicit dictionary such
-as `{"type": "categorical", "choices": ["gini", "entropy"]}`.
-Optuna samples within the trial budget; it does not guarantee every value or
-combination is tested. `best_params` contains chosen scalar values for refitting.
 
 ## Spark LightGBM
 

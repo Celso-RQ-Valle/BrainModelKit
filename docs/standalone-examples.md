@@ -321,29 +321,35 @@ for fold semantics, bootstrap differences, model schemas, and compute costs.
 
 ## Spark optimize hyperparameters
 
-Supply a development training frame and a separate validation period. Reserve a
-later temporal holdout for the frozen model.
+Run the self-contained [Spark example](../examples/optimization/tune.py) or continue from the [Spark journey](../README.md#spark-prepare-data) through feature preparation. Install `brainmodelkit[pyspark,optimization]`.
+
+Maximize validation AUC with logistic regression. Pass development validation as `oot_df` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable.
 
 ```python
-# python -m pip install "brainmodelkit[pyspark,optimization]"
-# python -m pip install "brainmodelkit[pyspark,optimization] @ git+https://github.com/Celso-RQ-Valle/BrainModelKit.git@main"
 from brainmodelkit.optimization.pyspark import optimize
 
-result = optimize(
-    df_train,
-    validation_df,
-    "target",
-    features,
-    "logistic_regression",
-    {"regParam": [0.01, 1.0]},
-    n_trials=3,
-    cv=2,
+tuning_features = ["feature_01", "feature_02"]
+search_space = {"regParam": [0.01, 1.0]}  # Spark ML regularization strength.
+tuning = optimize(
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=tuning_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
+    direction="maximize",  # Optional: maximize/minimize; default="maximize".
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
 )
-print(result.best_params, result.best_objective_value)
+best_params = tuning.best_params
+row = tuning.selected_record
+print(best_params, row["objective_metric"], row["objective_value"])
+# print(tuning.trials)  # Optional trial table.
 ```
 
-For standalone CV, see [fold strategies](model_selection.md).
-For constraints and result interpretation, see [Optimize hyperparameters](optimization.md).
+[Parameters and defaults](optimization.md#parameters) | [Accepted metrics](optimization.md#metrics-selection-and-migration) | [Models and hyperparameters](optimization.md#estimator-compatibility) | [Search spaces](optimization.md#search-spaces) | [Constrained examples](optimization.md#optional-constraint)
 
 ## Pandas simulated data
 
@@ -595,70 +601,35 @@ stratification, groups, time ordering, Spark folds, and leakage guidance.
 
 ## Optimize hyperparameters
 
-Optuna optimization uses CV on `train_df`; OOT is reported separately and never
-drives the default objective. Supply a separate development validation frame and reserve final OOT for evaluation.
+Run the self-contained [pandas example](../examples/optimization/tune.py) or continue from the [pandas journey](../README.md#pandas-prepare-data) through feature preparation. Install `brainmodelkit[pandas,optimization]`.
+
+Maximize validation AUC with logistic regression. Pass development validation as `oot_df` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable.
 
 ```python
-# python -m pip install "brainmodelkit[pandas,optimization]"
-# python -m pip install "brainmodelkit[pandas,optimization] @ git+https://github.com/Celso-RQ-Valle/BrainModelKit.git@main"
 from brainmodelkit.optimization.pandas import optimize
 
-result = optimize(
-    df_train,
-    validation_df,
-    "target",
-    features,
-    "logistic_regression",
-    {"C": {"type": "float", "low": 0.01, "high": 10.0, "log": True}},
-    n_trials=10,
+tuning_features = ["feature_01", "feature_02"]
+search_space = {"C": [0.1, 10.0]}  # sklearn inverse regularization strength.
+tuning = optimize(
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=tuning_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
+    direction="maximize",  # Optional: maximize/minimize; default="maximize".
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
 )
-print(result.best_params, result.best_value)
-print(result.trials)
+best_params = tuning.best_params
+row = tuning.selected_record
+print(best_params, row["objective_metric"], row["objective_value"])
+# print(tuning.trials)  # Optional trial table.
 ```
 
-
-Constraints are optional. TPE uses the recorded residuals for guided sampling after startup exploration.
-
-```python
-result = optimize(
-    df_train,
-    validation_df,
-    "target",
-    features,
-    "logistic_regression",
-    {"C": {"type": "float", "low": 0.01, "high": 10.0, "log": True}},
-    objective_metric="ks_oot",
-    direction="maximize",
-    target_metric="abs_shift_ks_train_oot",
-    target_limit=0.05,
-    target_operator="<=",
-)
-if result.constraint_satisfied is False:
-    fallback_model = result.best_model  # Available for inspection or explicit use.
-    row = result.selected_record
-    print(
-        "No feasible trial. Requested",
-        row["constraint_metric"],
-        row["constraint_operator"],
-        row["constraint_limit"],
-        "observed",
-        row["constraint_observed"],
-        "violation",
-        row["constraint_violation"],
-    )
-```
-
-To minimize instability subject to OOT KS >= 40%, use
-`objective_metric="abs_shift_ks_train_oot", direction="minimize",
- target_metric="ks_oot", target_limit=0.40, target_operator=">="`.
-All metrics use decimal units. Feasible trials outrank infeasible trials;
-if no trial qualifies, the result reports the unmet constraint and selects the
-least-violating trial. Train, CV, OOT, and signed/absolute shift metrics are
-available for AUC, Gini, and KS; unqualified names remain CV aliases.
-
-**OOT used for optimization is a tuning validation set. Keep a separate untouched
-temporal holdout for final evaluation.** See the [optimization guide](../docs/optimization.md)
-for metric names, selection semantics, diagnostics, and Spark backend setup.
+[Parameters and defaults](optimization.md#parameters) | [Accepted metrics](optimization.md#metrics-selection-and-migration) | [Models and hyperparameters](optimization.md#estimator-compatibility) | [Search spaces](optimization.md#search-spaces) | [Constrained examples](optimization.md#optional-constraint)
 
 ## Simulate data
 

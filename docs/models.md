@@ -69,37 +69,22 @@ After choosing the import for your backend, run the same call with its DataFrame
 ```python
 # Define model and search_space using one backend-specific example below.
 tuning = optimize(
-    train_df=df_train,
-    oot_df=validation_df,
-    target_col="target",
-    feature_cols=["feature_01", "feature_02"],
-    model=model,
-    search_space=search_space,
-    objective_metric="auc_oot",
-    direction="maximize",
-    target_metric="abs_shift_ks_train_oot",
-    target_limit=0.05,
-    target_operator="<=",
-    n_trials=20,
-    cv=3,
-    save_trials_path="optimization_trials.csv",
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=["feature_01", "feature_02"],  # Required: predictor columns; no default.
+    model=model,  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
+    direction="maximize",  # Optional: maximize/minimize; default="maximize".
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
 )
-if tuning.constraint_satisfied is False:
-    fallback_model = tuning.best_model  # Available for inspection or explicit use.
-    row = tuning.selected_record
-    print(
-        "No feasible trial.",
-        row["constraint_metric"],
-        row["constraint_operator"],
-        row["constraint_limit"],
-        "observed",
-        row["constraint_observed"],
-        "violation",
-        row["constraint_violation"],
-    )
-else:
-    print(tuning.best_params)
-print(tuning.trials_path)  # CSV with each trial's parameters and metrics.
+best_params = tuning.best_params
+row = tuning.selected_record
+print(best_params, row["objective_metric"], row["objective_value"])
+# print(tuning.trials)  # Optional trial table.
 ```
 
 Install `brainmodelkit[pandas,optimization]` or

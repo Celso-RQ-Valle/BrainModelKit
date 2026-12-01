@@ -42,19 +42,16 @@ print(cv_result.fold_metrics)
 print(cv_result.summary)
 
 tuned = optimize(
-    df_train,
-    validation_df,
-    "target",
-    fixed_features,
-    "logistic_regression",
-    {
-        "regParam": {"type": "float", "low": 0.01, "high": 0.1, "log": True},
-        "maxIter": {"type": "int", "low": 10, "high": 10},
-    },
-    objective_metric="auc_cv",
-    n_trials=2,
-    cv=2,
-    metrics=["auc"],
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=fixed_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space={"regParam": [0.01, 0.1]},  # Required: estimator parameter specifications; no default.
+    objective_metric="auc_cv",  # Optional: selection metric; default="ks" (ks_cv).
+    n_trials=2,  # Optional: trial budget; default=50.
+    cv=2,  # Optional: folds per trial; default=5.
+    metrics=["auc"],  # Optional: base metrics; default=("ks", "auc", "gini").
 )
 print(tuned.best_params, tuned.best_value)
 print(tuned.trials)
@@ -107,19 +104,16 @@ print(cv_result.fold_metrics)
 print(cv_result.summary)
 
 tuned = optimize(
-    df_train,
-    validation_df,
-    "target",
-    fixed_features,
-    "logistic_regression",
-    {
-        "C": {"type": "float", "low": 0.1, "high": 1.0, "log": True},
-        "max_iter": {"type": "int", "low": 1000, "high": 1000},
-    },
-    objective_metric="auc_cv",
-    n_trials=2,
-    cv=2,
-    metrics=["auc"],
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=fixed_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space={"C": [0.1, 1.0]},  # Required: estimator parameter specifications; no default.
+    objective_metric="auc_cv",  # Optional: selection metric; default="ks" (ks_cv).
+    n_trials=2,  # Optional: trial budget; default=50.
+    cv=2,  # Optional: folds per trial; default=5.
+    metrics=["auc"],  # Optional: base metrics; default=("ks", "auc", "gini").
 )
 print(tuned.best_params, tuned.best_value)
 print(tuned.trials)

@@ -652,66 +652,37 @@ See [cost evidence and backend differences](docs/selection-costs.md) and
 
 ### Spark optimize hyperparameters
 
-Tune logistic regression on April training and May validation, keeping June OOT
-untouched. Install `brainmodelkit[pyspark,optimization]` for this step.
-This example **maximizes validation AUC while limiting the training-to-validation KS
-gap to five percentage points**. The API calls validation `oot_df`, so its
-metrics have the `_oot` suffix. Hyperparameter lists specify `[minimum, maximum]` search
-intervals or `[value]` for fixed settings. Omit an entry to keep its default.
-See [models and search spaces](docs/models.md#spark-parameters) for every supported
-model and its backend-specific parameters.
+Use the April training and May validation frames from the [Spark preparation](#spark-prepare-data) and feature steps. Install `brainmodelkit[pyspark,optimization]`.
+
+Maximize validation AUC with logistic regression. Pass development validation as `oot_df` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable.
 
 ```python
-# python -m pip install "brainmodelkit[pyspark,optimization]"
-# python -m pip install "brainmodelkit[pyspark,optimization] @ git+https://github.com/Celso-RQ-Valle/BrainModelKit.git@main"
 from brainmodelkit.optimization.pyspark import optimize
 
 tuning_features = ["feature_01", "feature_02"]
-search_space = {
-    "regParam": [0.001, 1.0],  # Default if omitted: 0.0
-    "maxIter": [100],  # Default if omitted: 100
-}
+search_space = {"regParam": [0.01, 1.0]}  # Spark ML regularization strength.
 tuning = optimize(
-    train_df=df_train,
-    oot_df=validation_df,
-    target_col="target",
-    feature_cols=tuning_features,
-    model="logistic_regression",
-    search_space=search_space,
-    objective_metric="auc_oot",
-    direction="maximize",
-    target_metric="abs_shift_ks_train_oot",
-    target_limit=0.05,
-    target_operator="<=",
-    n_trials=20,
-    cv=3,
-    save_trials_path="optimization_trials.csv",  # Optional parameters/metrics export.
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=tuning_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
+    direction="maximize",  # Optional: maximize/minimize; default="maximize".
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
 )
-print(tuning.trials)  # Parameters, train/CV/validation metrics, and feasibility.
-if tuning.constraint_satisfied is False:
-    fallback_model = tuning.best_model  # Available for inspection or explicit use.
-    row = tuning.selected_record
-    print(
-        "No feasible trial.",
-        row["constraint_metric"],
-        row["constraint_operator"],
-        row["constraint_limit"],
-        "observed",
-        row["constraint_observed"],
-        "violation",
-        row["constraint_violation"],
-    )
-else:
-    best_params = tuning.best_params
-    print(best_params)
+best_params = tuning.best_params
+row = tuning.selected_record
+print(best_params, row["objective_metric"], row["objective_value"])
+# print(tuning.trials)  # Optional trial table.
 ```
 
-After one startup trial, TPE favors lower violations until it finds a feasible trial.
-It then favors higher AUC among feasible trials throughout the remaining budget. To instead require KS of at least 0.40 while
-improving AUC, use `target_metric="ks_oot"`, `target_limit=0.40`, and
-`target_operator=">="`. Neither setting guarantees a feasible result or stops
-at the first feasible trial. See [optimization](docs/optimization.md) for trial
-fields, constraints, and the least-violating fallback.
+[Parameters and defaults](docs/optimization.md#parameters) | [Accepted metrics](docs/optimization.md#metrics-selection-and-migration) | [Models and hyperparameters](docs/optimization.md#estimator-compatibility) | [Search spaces](docs/optimization.md#search-spaces) | [Constrained examples](docs/optimization.md#optional-constraint)
+
+For feasibility-first tuning, choose the threshold that matches the decision: [cap the KS gap and maximize validation KS](docs/optimization.md#a-limit-shift-maximize-ks), or [require a validation KS floor and minimize the gap](docs/optimization.md#b-require-ks-minimize-shift).
 
 The optimizer also computes stratified CV diagnostics on April; these are not
 forward temporal validation. These two features are fixed before looking at any fold. Learned preprocessing and supervised selection must be fitted
@@ -720,7 +691,6 @@ See [validation alternatives](docs/journey-validation.md#spark-api-alternatives)
 
 ### Spark train
 
-Continue with training and the remaining evaluation/persistence examples only if the constraint was met.
 Freeze the selected features and parameters, then refit on April + May.
 June OOT is evaluated once, after tuning. Targets must be binary 0/1; `score`
 is the fitted model's class-1 probability.
@@ -728,19 +698,18 @@ is the fitted model's class-1 probability.
 ```python
 from brainmodelkit.training.pyspark import train_model
 
-if tuning.constraint_satisfied is not False:
-    development_df = df_train.unionByName(validation_df)
-    result = train_model(
-        "final",
-        "target",
-        tuning_features,
-        development_df,
-        df_oot,
-        model="logistic_regression",
-        model_params=tuning.best_params,
-        save_model_to="none",
-    )
-    print(result.metrics)
+development_df = df_train.unionByName(validation_df)
+result = train_model(
+    "final",
+    "target",
+    tuning_features,
+    development_df,
+    df_oot,
+    model="logistic_regression",
+    model_params=tuning.best_params,
+    save_model_to="none",
+)
+print(result.metrics)
 ```
 
 `TrainingResult` contains the fitted model, metrics, feature importance,
@@ -1171,71 +1140,37 @@ See [cost evidence and backend differences](docs/selection-costs.md) and
 
 ### pandas optimize hyperparameters
 
-Tune logistic regression on April training and May validation, keeping June OOT
-untouched. Install `brainmodelkit[pandas,optimization]` for this step.
-This example **maximizes validation AUC while limiting the training-to-validation KS
-gap to five percentage points**. The API calls validation `oot_df`, so its
-metrics have the `_oot` suffix. Hyperparameter lists specify `[minimum, maximum]` search
-intervals or `[value]` for fixed settings. Omit an entry to keep its default.
-See [models and search spaces](docs/models.md#pandas-parameters) for every supported
-model and its backend-specific parameters.
+Use the April training and May validation frames from the [pandas preparation](#pandas-prepare-data) and feature steps. Install `brainmodelkit[pandas,optimization]`.
+
+Maximize validation AUC with logistic regression. Pass development validation as `oot_df` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable.
 
 ```python
-# python -m pip install "brainmodelkit[pandas,optimization]"
-# python -m pip install "brainmodelkit[pandas,optimization] @ git+https://github.com/Celso-RQ-Valle/BrainModelKit.git@main"
 from brainmodelkit.optimization.pandas import optimize
-from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-
-# Scaling is learned separately inside each fit, including CV folds.
-classifier = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
 
 tuning_features = ["feature_01", "feature_02"]
-search_space = {
-    "logisticregression__C": [0.001, 10.0],  # Default if omitted: 1.0
-}
+search_space = {"C": [0.1, 10.0]}  # sklearn inverse regularization strength.
 tuning = optimize(
-    train_df=df_train,
-    oot_df=validation_df,
-    target_col="target",
-    feature_cols=tuning_features,
-    model=classifier,
-    search_space=search_space,
-    objective_metric="auc_oot",
-    direction="maximize",
-    target_metric="abs_shift_ks_train_oot",
-    target_limit=0.05,
-    target_operator="<=",
-    n_trials=20,
-    cv=3,
-    save_trials_path="optimization_trials.csv",  # Optional parameters/metrics export.
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=tuning_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
+    direction="maximize",  # Optional: maximize/minimize; default="maximize".
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
 )
-print(tuning.trials)  # Parameters, train/CV/validation metrics, and feasibility.
-if tuning.constraint_satisfied is False:
-    fallback_model = tuning.best_model  # Available for inspection or explicit use.
-    row = tuning.selected_record
-    print(
-        "No feasible trial.",
-        row["constraint_metric"],
-        row["constraint_operator"],
-        row["constraint_limit"],
-        "observed",
-        row["constraint_observed"],
-        "violation",
-        row["constraint_violation"],
-    )
-else:
-    best_params = tuning.best_params
-    print(best_params)
+best_params = tuning.best_params
+row = tuning.selected_record
+print(best_params, row["objective_metric"], row["objective_value"])
+# print(tuning.trials)  # Optional trial table.
 ```
 
-After one startup trial, TPE favors lower violations until it finds a feasible trial.
-It then favors higher AUC among feasible trials throughout the remaining budget. To instead require KS of at least 0.40 while
-improving AUC, use `target_metric="ks_oot"`, `target_limit=0.40`, and
-`target_operator=">="`. Neither setting guarantees a feasible result or stops
-at the first feasible trial. See [optimization](docs/optimization.md) for trial
-fields, constraints, and the least-violating fallback.
+[Parameters and defaults](docs/optimization.md#parameters) | [Accepted metrics](docs/optimization.md#metrics-selection-and-migration) | [Models and hyperparameters](docs/optimization.md#estimator-compatibility) | [Search spaces](docs/optimization.md#search-spaces) | [Constrained examples](docs/optimization.md#optional-constraint)
+
+For feasibility-first tuning, choose the threshold that matches the decision: [cap the KS gap and maximize validation KS](docs/optimization.md#a-limit-shift-maximize-ks), or [require a validation KS floor and minimize the gap](docs/optimization.md#b-require-ks-minimize-shift).
 
 The optimizer also computes stratified CV diagnostics on April; these are not
 forward temporal validation. These two features are fixed before looking at any fold. Learned preprocessing and supervised selection must be fitted
@@ -1244,7 +1179,6 @@ See [validation alternatives](docs/journey-validation.md#pandas-api-alternatives
 
 ### pandas train
 
-Continue with training and the remaining evaluation/persistence examples only if the constraint was met.
 Freeze the selected features and parameters, then refit on April + May.
 June OOT is evaluated once, after tuning. Targets must be binary 0/1; `score`
 is the fitted model's class-1 probability.
@@ -1252,19 +1186,18 @@ is the fitted model's class-1 probability.
 ```python
 from brainmodelkit.training.pandas import train_model
 
-if tuning.constraint_satisfied is not False:
-    development_df = pd.concat([df_train, validation_df], ignore_index=True)
-    result = train_model(
-        "final",
-        "target",
-        tuning_features,
-        development_df,
-        df_oot,
-        model=classifier,
-        model_params=tuning.best_params,
-        save_model_to="none",
-    )
-    print(result.metrics)
+development_df = pd.concat([df_train, validation_df], ignore_index=True)
+result = train_model(
+    "final",
+    "target",
+    tuning_features,
+    development_df,
+    df_oot,
+    model="logistic_regression",
+    model_params=tuning.best_params,
+    save_model_to="none",
+)
+print(result.metrics)
 ```
 
 `TrainingResult` contains the fitted model, metrics, feature importance,
@@ -1407,7 +1340,7 @@ saved_result = train_model(
     tuning_features,
     development_df,
     df_oot,
-    model=classifier,
+    model="logistic_regression",
     model_params=best_params,
     save_model_to="folder",
     model_format="pickle",
