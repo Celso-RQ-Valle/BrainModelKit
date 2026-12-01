@@ -85,6 +85,7 @@ tuning = optimize(
     save_trials_path="optimization_trials.csv",
 )
 if tuning.constraint_satisfied is False:
+    fallback_model = tuning.best_model  # Available for inspection or explicit use.
     row = tuning.selected_record
     print(
         "No feasible trial.",
@@ -92,7 +93,7 @@ if tuning.constraint_satisfied is False:
         row["constraint_operator"],
         row["constraint_limit"],
         "observed",
-        row[row["constraint_metric"]],
+        row["constraint_observed"],
         "violation",
         row["constraint_violation"],
     )

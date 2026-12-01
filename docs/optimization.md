@@ -82,13 +82,14 @@ result = optimize(
 row = result.selected_record
 print(row["trial"], row["objective_metric"], row["objective_value"], row["direction"])
 if result.constraint_satisfied is False:
+    fallback_model = result.best_model  # Available for inspection or explicit use.
     print(
         "No feasible trial.",
         row["constraint_metric"],
         row["constraint_operator"],
         row["constraint_limit"],
         "observed",
-        row[row["constraint_metric"]],
+        row["constraint_observed"],
         "violation",
         row["constraint_violation"],
     )
@@ -137,7 +138,21 @@ They control sampling, ranking or metadata. Saving adds driver or model I/O.
 
 Approximate fit count for a completed search is `n_trials * (cv + 1) + 1`.
 Twenty trials with three folds require 81 fits plus predictions and aggregation.
-TPE defaults to ten startup trials, so a five-trial run stays in random exploration.
+A constrained search uses one random startup trial. With a budget of one, only
+that trial runs. From the second proposal, constrained TPE builds its preferred
+sample group from feasible trials ranked by requested objective, filling any
+remaining places with the smallest violations. Until the first feasible result,
+only violation determines that ordering. Once feasible, a smaller already-acceptable
+gap gives no advantage over a better objective. TPE can still explore infeasible
+configurations. A callable that chooses its own values bypasses sampler guidance
+unless it calls Optuna's suggestion methods.
+
+The report labels each constrained proposal with its phase at sampling time:
+`startup`, `feasibility`, or `constrained_objective`. One study retains every
+observation and uses exactly the requested trial budget on a successful run;
+the first feasible observation does not trigger a restart or early stop.
+Unconstrained searches report `objective` and keep TPE's ten startup trials.
+All trial values are the requested objective throughout.
 [Optuna TPE sampler](https://optuna.readthedocs.io/en/stable/reference/samplers/generated/optuna.samplers.TPESampler.html)
 More iterations or trees generally increase training time. Deeper trees and
 larger ensembles increase memory use. Worker count changes concurrency, memory
@@ -175,7 +190,9 @@ direction. If none qualify, a warning identifies the least violation, with
 objective then earliest trial breaking ties. The selected row, parameters, model,
 saved model and objective all follow this ranking. The fallback remains infeasible.
 For example, a KS gap of 0.06639637218453487 exceeds 0.05 by
-0.016396372184534866 even if validation AUC is 0.7745803357314148.
+0.016396372184534866 even if validation AUC is 0.7745803357314148. Trial 1 in the reported run
+is the fallback: a 6.64 percentage-point gap against a 5-point limit, leaving
+1.64 percentage points of violation.
 
 ## Estimator compatibility
 

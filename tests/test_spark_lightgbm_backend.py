@@ -240,6 +240,7 @@ def test_optimizer_propagates_backend_and_refits_selected_trial(
     saved = pd.read_csv(result.trials_path)
     assert len(saved) == 2
     assert saved.param_num_leaves.tolist() == [2, 3]
+    assert saved.search_phase.tolist() == ["startup", "feasibility"]
     assert saved.ks_oot.tolist() == [0.8, 0.4]
     assert saved.selected.tolist() == [False, True]
     assert json.loads(saved.iloc[1].params) == result.best_params
@@ -401,6 +402,9 @@ def test_real_optimizer_constraint_and_ties(spark, tmp_path, limit, expected):
     from brainmodelkit.optimization.pyspark import optimize
 
     data = spark.range(16).selectExpr("cast(id as double) x", "cast(id % 2 as int) y")
+    save_path = None
+    if os.name != "nt" or os.environ.get("HADOOP_HOME"):
+        save_path = str(tmp_path / "selected")
     context = (
         nullcontext()
         if expected
@@ -423,6 +427,7 @@ def test_real_optimizer_constraint_and_ties(spark, tmp_path, limit, expected):
             cv=2,
             n_tiles=2,
             n_trials=2,
+            save_path=save_path,
             save_trials_path=tmp_path / "tied.csv",
         )
     row = result.selected_record
@@ -430,5 +435,20 @@ def test_real_optimizer_constraint_and_ties(spark, tmp_path, limit, expected):
     assert row["feasible"] is result.constraint_satisfied is expected
     assert row["abs_shift_ks_train_oot"] == 0
     assert row["constraint_violation"] == -limit
+    assert row["constraint_observed"] == 0
+    assert result.trials[1]["search_phase"] == (
+        "constrained_objective" if expected else "feasibility"
+    )
     assert row["objective_value"] == result.best_objective_value
     assert pd.read_csv(result.trials_path).selected.tolist() == [True, False]
+    if save_path:
+        from pyspark.ml import PipelineModel
+
+        loaded = PipelineModel.load(save_path)
+        assert loaded.stages[-1].getMaxDepth() == result.best_params["maxDepth"]
+        assert loaded.transform(data).orderBy("x").select("probability").collect() == (
+            result.best_model.transform(data)
+            .orderBy("x")
+            .select("probability")
+            .collect()
+        )

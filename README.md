@@ -689,6 +689,7 @@ tuning = optimize(
 )
 print(tuning.trials)  # Parameters, train/CV/validation metrics, and feasibility.
 if tuning.constraint_satisfied is False:
+    fallback_model = tuning.best_model  # Available for inspection or explicit use.
     row = tuning.selected_record
     print(
         "No feasible trial.",
@@ -696,7 +697,7 @@ if tuning.constraint_satisfied is False:
         row["constraint_operator"],
         row["constraint_limit"],
         "observed",
-        row[row["constraint_metric"]],
+        row["constraint_observed"],
         "violation",
         row["constraint_violation"],
     )
@@ -705,8 +706,8 @@ else:
     print(best_params)
 ```
 
-The limit is a feasibility condition; AUC continues to improve among feasible
-trials within the trial budget. To instead require KS of at least 0.40 while
+After one startup trial, TPE favors lower violations until it finds a feasible trial.
+It then favors higher AUC among feasible trials throughout the remaining budget. To instead require KS of at least 0.40 while
 improving AUC, use `target_metric="ks_oot"`, `target_limit=0.40`, and
 `target_operator=">="`. Neither setting guarantees a feasible result or stops
 at the first feasible trial. See [optimization](docs/optimization.md) for trial
@@ -1212,6 +1213,7 @@ tuning = optimize(
 )
 print(tuning.trials)  # Parameters, train/CV/validation metrics, and feasibility.
 if tuning.constraint_satisfied is False:
+    fallback_model = tuning.best_model  # Available for inspection or explicit use.
     row = tuning.selected_record
     print(
         "No feasible trial.",
@@ -1219,7 +1221,7 @@ if tuning.constraint_satisfied is False:
         row["constraint_operator"],
         row["constraint_limit"],
         "observed",
-        row[row["constraint_metric"]],
+        row["constraint_observed"],
         "violation",
         row["constraint_violation"],
     )
@@ -1228,8 +1230,8 @@ else:
     print(best_params)
 ```
 
-The limit is a feasibility condition; AUC continues to improve among feasible
-trials within the trial budget. To instead require KS of at least 0.40 while
+After one startup trial, TPE favors lower violations until it finds a feasible trial.
+It then favors higher AUC among feasible trials throughout the remaining budget. To instead require KS of at least 0.40 while
 improving AUC, use `target_metric="ks_oot"`, `target_limit=0.40`, and
 `target_operator=">="`. Neither setting guarantees a feasible result or stops
 at the first feasible trial. See [optimization](docs/optimization.md) for trial

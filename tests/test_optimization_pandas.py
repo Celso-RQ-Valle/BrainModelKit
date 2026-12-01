@@ -68,6 +68,8 @@ def test_optimization_uses_cv_and_returns_diagnostics(frames, space):
         study_name="test-study",
     )
     assert result.trials_path is None
+    assert result.constraint_satisfied is None
+    assert set(result.trials.search_phase) == {"objective"}
     assert result.best_model is not None
     assert len(result.trials) == 2
     assert {"ks_cv", "ks_oot", "shift_ks_cv_oot", "params"}.issubset(result.trials)
@@ -337,6 +339,8 @@ def test_real_estimator_lifecycle(frames, tmp_path, model, parameter, value):
     assert "ks" not in row and "value" not in row
     saved = pd.read_csv(result.trials_path)
     selected = saved.loc[saved.selected].iloc[0]
+    assert saved.search_phase.tolist() == ["startup", "feasibility"]
+    assert selected.constraint_observed == pytest.approx(row["abs_shift_ks_train_oot"])
     assert selected.trial == result.selected_trial_number
     assert selected.objective_value == pytest.approx(result.best_objective_value)
     assert json.loads(selected.params) == result.best_params

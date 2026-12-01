@@ -112,12 +112,23 @@ def record_trial(trial, values, params, target_metric, limit, operator):
     for name, value in values.items():
         trial.set_user_attr(name, value)
     residual = 0.0
+    phase = "objective"
+    observed = None
     if target_metric is not None:
-        residual = values[target_metric] - limit
+        observed = values[target_metric]
+        residual = observed - limit
         if operator == ">=":
             residual = -residual
         if hasattr(trial, "set_constraint"):
             trial.set_constraint(resolve_metric(target_metric), residual)
+        if "first_feasible_trial_number" not in trial.study.user_attrs:
+            phase = "startup" if trial.number == 0 else "feasibility"
+            if residual <= 0:
+                trial.study.set_user_attr("first_feasible_trial_number", trial.number)
+        else:
+            phase = "constrained_objective"
+    trial.set_user_attr("search_phase", phase)
+    trial.set_user_attr("constraint_observed", observed)
     trial.set_user_attr(
         "constraint_metric", resolve_metric(target_metric) if target_metric else None
     )
@@ -135,6 +146,8 @@ def constraint_values(trial):
 
 def make_study(optuna, name, direction, seed, constrained):
     options = {"seed": seed}
+    if constrained:
+        options["n_startup_trials"] = 1
     if constrained and not hasattr(optuna.trial.Trial, "set_constraint"):
         options["constraints_func"] = constraint_values
     return optuna.create_study(
@@ -165,12 +178,19 @@ def select_trial(study, direction, constrained):
     if constrained and not feasible:
         attrs = selected.user_attrs
         metric = attrs["constraint_metric"]
+        gap = ""
+        if metric.startswith("abs_shift_") and attrs["constraint_operator"] == "<=":
+            gap = (
+                f" Observed gap {100 * attrs[metric]:.2f} percentage points, "
+                f"limit {100 * attrs['constraint_limit']:.2f}, remaining violation "
+                f"{100 * attrs['constraint_violation']:.2f} percentage points."
+            )
         warnings.warn(
             f"No feasible trial: target was not achieved. Selecting least-violating "
             f"trial {selected.number} ({metric} "
             f"{attrs['constraint_operator']} {attrs['constraint_limit']}, "
             f"observed={attrs[metric]:.6g}, violation="
-            f"{attrs['constraint_violation']:.6g}).",
+            f"{attrs['constraint_violation']:.6g}).{gap}",
             RuntimeWarning,
             stacklevel=2,
         )

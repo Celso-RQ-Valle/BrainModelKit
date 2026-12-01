@@ -82,37 +82,50 @@ def test_no_feasible_trial_prefers_violation_over_objective():
     assert study.user_attrs["constraint_satisfied"] is False
 
 
-def test_constraints_affect_sampling_after_startup():
-    studies = []
-    for constrained in (False, True):
-        study = make_study(optuna, None, "minimize", 42, constrained)
-        for _ in range(16):
+def test_feasibility_first_sampling_changes_actual_third_proposal():
+    def proposal(residuals, objectives):
+        study = make_study(optuna, None, "maximize", 42, True)
+        for x, residual, objective in zip(
+            (0.1, 0.9), residuals, objectives, strict=True
+        ):
+            study.enqueue_trial({"x": x})
             trial = study.ask()
-            score = trial.suggest_float("score", 0.0, 1.0)
-            values = metric_values({"ks": score}, {"ks": score}, {"ks": score})
+            trial.suggest_float("x", 0, 1)
             record_trial(
-                trial,
-                values,
-                {"score": score},
-                "oot_ks" if constrained else None,
-                0.8 if constrained else None,
-                ">=" if constrained else None,
+                trial, {"ks_cv": residual + 0.5}, trial.params, "ks_cv", 0.5, "<="
             )
-            study.tell(trial, score)
-        studies.append(study)
-    plain, constrained = studies
-    assert [t.params for t in plain.trials[:10]] == [
-        t.params for t in constrained.trials[:10]
-    ]
-    assert [t.params for t in plain.trials[10:]] != [
-        t.params for t in constrained.trials[10:]
-    ]
-    assert all(
-        t.constraints
-        if hasattr(trial, "set_constraint")
-        else "constraints" in t.system_attrs
-        for t in constrained.trials
-    )
+            study.tell(trial, objective)
+        return study.ask().suggest_float("x", 0, 1)
+
+    left = proposal([0.1, 0.4], [0, 1])
+    right = proposal([0.4, 0.1], [0, 1])
+    assert left < right
+    assert proposal([0.1, 0.4], [1, 0]) == left
+    assert proposal([-0.1, 0.1], [0, 1]) == left
+    assert proposal([-0.1, -0.4], [1, 0]) == left
+    assert proposal([-0.1, -0.4], [0, 1]) == right
+
+
+@pytest.mark.parametrize(
+    "observations,phases",
+    [
+        ([0.5], ["startup"]),
+        ([0.5, 0.4], ["startup", "constrained_objective"]),
+        ([0.4, 0.5, 0.1], ["startup", "feasibility", "constrained_objective"]),
+        ([0.4, 0.3], ["startup", "feasibility"]),
+    ],
+)
+def test_phase_describes_history_before_proposal(observations, phases):
+    study = make_study(optuna, None, "minimize", 42, True)
+
+    def objective(trial):
+        value = observations[trial.number]
+        record_trial(trial, {"ks_cv": value}, {}, "ks_cv", 0.5, ">=")
+        return 1 - value
+
+    study.optimize(objective, n_trials=len(observations))
+    assert [t.user_attrs["search_phase"] for t in study.trials] == phases
+    assert [t.value for t in study.trials] == [1 - x for x in observations]
 
 
 @pytest.mark.parametrize("metric", ["auc", "gini", "ks"])
@@ -160,6 +173,31 @@ def test_invalid_options(kwargs):
 def test_nonfinite_metrics():
     with pytest.raises(ValueError, match=r"non-finite.*train_ks"):
         metric_values({"ks": float("nan")}, {"ks": 0.4}, {"ks": 0.4})
+
+
+def test_reported_fallback_and_ties():
+    study = make_study(optuna, None, "maximize", 42, True)
+    gap = 0.06639637218453487
+    auc = 0.7745803357314148
+    for shift, score in [(0.1, 0.99), (gap, auc), (gap, 0.6), (gap, auc), (0.2, 1)]:
+        trial = study.ask()
+        values = {"abs_shift_ks_train_oot": shift, "auc_oot": score}
+        record_trial(trial, values, {}, "abs_shift_ks_train_oot", 0.05, "<=")
+        study.tell(trial, score)
+    with pytest.warns(RuntimeWarning, match=r"trial 1 .*6\.64 percentage.*1\.64"):
+        selected = select_trial(study, "maximize", True)
+    assert selected.number == 1
+    assert selected.value == auc
+    assert selected.user_attrs["constraint_observed"] == gap
+    assert selected.user_attrs["constraint_violation"] == pytest.approx(gap - 0.05)
+    assert study.user_attrs["constraint_satisfied"] is False
+
+
+def test_failed_trial_cannot_be_a_fallback():
+    study = make_study(optuna, None, "maximize", 42, True)
+    study.tell(study.ask(), state=optuna.trial.TrialState.FAIL)
+    with pytest.raises(ValueError, match="no completed trials with finite metrics"):
+        select_trial(study, "maximize", True)
 
 
 def test_selected_parameters_refit_and_artifact_match(monkeypatch, tmp_path):

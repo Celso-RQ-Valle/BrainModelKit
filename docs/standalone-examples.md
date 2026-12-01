@@ -634,6 +634,7 @@ result = optimize(
     target_operator="<=",
 )
 if result.constraint_satisfied is False:
+    fallback_model = result.best_model  # Available for inspection or explicit use.
     row = result.selected_record
     print(
         "No feasible trial. Requested",
@@ -641,7 +642,7 @@ if result.constraint_satisfied is False:
         row["constraint_operator"],
         row["constraint_limit"],
         "observed",
-        row[row["constraint_metric"]],
+        row["constraint_observed"],
         "violation",
         row["constraint_violation"],
     )
