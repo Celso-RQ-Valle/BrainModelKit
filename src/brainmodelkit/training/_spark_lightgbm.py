@@ -13,6 +13,8 @@ from pyspark.ml.functions import array_to_vector
 from pyspark.ml.param import Param, Params, TypeConverters
 from pyspark.ml.util import DefaultParamsReadable, DefaultParamsWritable
 
+from ._common import require_lightgbm
+
 
 def require_sparklightgbm():
     try:
@@ -50,6 +52,7 @@ class SparkLightGBMEstimator(Estimator, DefaultParamsReadable, DefaultParamsWrit
                 "SparkLightGBM requires classic Spark with RDD/barrier access; "
                 "Spark Connect is unsupported"
             )
+        require_lightgbm()
         fitted = (
             require_sparklightgbm()
             .LightGBMClassifier(**self.getOrDefault(self.options))

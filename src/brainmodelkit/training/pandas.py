@@ -15,6 +15,7 @@ from ._common import (
     TrainingResult,
     finalize_run,
     importance_records,
+    require_lightgbm,
     resolve_execution,
     validate_columns,
 )
@@ -85,15 +86,7 @@ def train_model(
             "gradient_boosting": GradientBoostingClassifier,
         }
         if model == "lightgbm":
-            try:
-                from lightgbm import LGBMClassifier
-            except ImportError as exc:
-                raise ImportError(
-                    "Pandas LightGBM support requires LightGBM. Install "
-                    "BrainModelKit with: pip install 'brainmodelkit[pandas]'"
-                ) from exc
-
-            choices[model] = LGBMClassifier
+            choices[model] = require_lightgbm().LGBMClassifier
         if model not in choices:
             raise ValueError(f"Unknown model: {model}")
         estimator = choices[model](**(model_params or {}))

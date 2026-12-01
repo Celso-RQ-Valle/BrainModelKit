@@ -355,8 +355,10 @@ def auc_gini(
         StructField("gini", DoubleType(), False),
     ]
     if group_by is None:
-        metrics = _calculate_auc_gini(df, score_column, target_column, n_tiles)
-        return df.sparkSession.createDataFrame([metrics], StructType(metric_fields))
+        auc, gini = _calculate_auc_gini(df, score_column, target_column, n_tiles)
+        return df.sparkSession.range(1).select(
+            F.lit(auc).alias("auc"), F.lit(gini).alias("gini")
+        )
 
     group_values = (
         df.select(*[df[column] for column in group_columns]).distinct().collect()

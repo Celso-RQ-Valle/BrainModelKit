@@ -47,10 +47,35 @@ def main():
                 "for m in ('pandas', 'pyspark', 'mlflow', 'optuna', 'boruta'))",
             )
             extra = "pandas" if backend == "pandas" else "pyspark"
+            install_command = (
+                f'python -m pip install "brainmodelkit[{extra},optimization]"'
+            )
+            run(
+                "-c",
+                f"from brainmodelkit.optimization.{extra} import optimize\n"
+                "try:\n"
+                "    optimize(None, None, 'y', ['x'], 'decision_tree', {})\n"
+                "except ImportError as exc:\n"
+                f"    assert {install_command!r} in str(exc), exc\n"
+                "else:\n"
+                "    raise AssertionError('expected missing Optuna')",
+            )
             dependencies = (
                 [] if backend == "pandas" else [f"pyspark=={args.spark_version}"]
             )
             run("-m", "pip", "install", f"{wheels[0]}[{extra}]", *dependencies)
+            run(
+                "-c",
+                f"from brainmodelkit.optimization.{extra} import optimize; "
+                "import importlib.util; "
+                "assert importlib.util.find_spec('optuna') is None",
+            )
+            run("-m", "pip", "install", f"{wheels[0]}[{extra},optimization]")
+            run(
+                "-c",
+                "from brainmodelkit.optimization import require_optuna; "
+                "require_optuna()",
+            )
             run("-m", "pip", "check")
             run("-m", "pip", "freeze")
             run(str(root / "scripts" / "wheel_smoke.py"), backend)

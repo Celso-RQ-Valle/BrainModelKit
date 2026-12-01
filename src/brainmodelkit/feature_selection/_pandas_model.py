@@ -15,7 +15,7 @@ from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 
-from brainmodelkit.training._common import importance_records
+from brainmodelkit.training._common import importance_records, require_lightgbm
 from brainmodelkit.training.pandas import train_model
 
 from ._evaluation import finalize_selection, validate_scoring_frame
@@ -36,11 +36,7 @@ def estimator(
         "gradient_boosting": GradientBoostingClassifier,
     }
     if model == "lightgbm":
-        try:
-            from lightgbm import LGBMClassifier
-        except ImportError as exc:
-            raise ImportError("Install BrainModelKit[pandas,lightgbm]") from exc
-        choices[model] = LGBMClassifier
+        choices[model] = require_lightgbm().LGBMClassifier
     if model not in choices:
         raise ValueError(f"Unknown model: {model}")
     return choices[model](**{"random_state": random_state, **(model_params or {})})

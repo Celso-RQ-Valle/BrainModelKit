@@ -6,7 +6,7 @@ import math
 import warnings
 from pathlib import Path
 
-from . import normalize_search_space
+from . import _ALIASES, normalize_search_space, resolve_metric
 
 
 def metric_values(train, cv, oot):
@@ -26,14 +26,32 @@ def metric_values(train, cv, oot):
                 ) from exc
             if not math.isfinite(value):
                 raise ValueError(f"Missing or non-finite metric: {prefix}_{metric}")
-            values[f"{prefix}_{metric}"] = value
-        values[metric] = values[f"cv_{metric}"]
-        values[f"{metric}_shift"] = values[f"oot_{metric}"] - values[f"cv_{metric}"]
+            values[f"{metric}_{prefix}"] = value
         for reference in ("train", "cv"):
-            shift = values[f"oot_{metric}"] - values[f"{reference}_{metric}"]
-            values[f"{reference}_oot_{metric}_shift"] = shift
-            values[f"{reference}_oot_{metric}_abs_shift"] = abs(shift)
+            shift = values[f"{metric}_oot"] - values[f"{metric}_{reference}"]
+            values[f"shift_{metric}_{reference}_oot"] = shift
+            values[f"abs_shift_{metric}_{reference}_oot"] = abs(shift)
+    # Preserve direct access to historical Optuna trial.user_attrs keys.
+    values.update({old: values[new] for old, new in _ALIASES.items() if new in values})
     return values
+
+
+def validate_features(feature_cols, target_col, cv):
+    if not isinstance(cv, int) or isinstance(cv, bool) or cv < 2:
+        raise ValueError("cv must be an integer >= 2")
+    if isinstance(feature_cols, (str, bytes)) or feature_cols is None:
+        raise ValueError("feature_cols must be a sequence of column names")
+    try:
+        features = list(feature_cols)
+    except TypeError as exc:
+        raise ValueError("feature_cols must be a sequence of column names") from exc
+    if any(not isinstance(name, str) or not name for name in features):
+        raise ValueError("feature_cols must contain non-empty column names")
+    if not features or len(set(features)) != len(features) or target_col in features:
+        raise ValueError(
+            "feature_cols must be unique, non-empty, and exclude target_col"
+        )
+    return features
 
 
 def validate_options(
@@ -52,7 +70,7 @@ def validate_options(
     available = metric_values(*[{m: 0.0 for m in requested}] * 3)
     if not isinstance(objective_metric, str):
         raise ValueError("objective_metric must be a metric name")
-    objective_metric = objective_metric.lower()
+    objective_metric = resolve_metric(objective_metric)
     if objective_metric not in available:
         raise ValueError("objective_metric must name a metric included in metrics")
     supplied = (
@@ -67,7 +85,7 @@ def validate_options(
     if target_metric is not None:
         if not isinstance(target_metric, str):
             raise ValueError("target_metric must be a metric name")
-        target_metric = target_metric.lower()
+        target_metric = resolve_metric(target_metric)
         if target_metric not in available:
             raise ValueError("target_metric must name a metric included in metrics")
         if target_operator not in {"<=", ">="}:
@@ -98,6 +116,13 @@ def record_trial(trial, values, params, target_metric, limit, operator):
         residual = values[target_metric] - limit
         if operator == ">=":
             residual = -residual
+        if hasattr(trial, "set_constraint"):
+            trial.set_constraint(resolve_metric(target_metric), residual)
+    trial.set_user_attr(
+        "constraint_metric", resolve_metric(target_metric) if target_metric else None
+    )
+    trial.set_user_attr("constraint_operator", operator)
+    trial.set_user_attr("constraint_limit", limit)
     trial.set_user_attr("constraint_residual", residual)
     trial.set_user_attr("constraint_violation", max(0.0, residual))
     trial.set_user_attr("feasible", residual <= 0)
@@ -110,7 +135,7 @@ def constraint_values(trial):
 
 def make_study(optuna, name, direction, seed, constrained):
     options = {"seed": seed}
-    if constrained:
+    if constrained and not hasattr(optuna.trial.Trial, "set_constraint"):
         options["constraints_func"] = constraint_values
     return optuna.create_study(
         study_name=name,
@@ -138,10 +163,14 @@ def select_trial(study, direction, constrained):
     selected = min(completed, key=rank)
     feasible = selected.user_attrs["feasible"]
     if constrained and not feasible:
+        attrs = selected.user_attrs
+        metric = attrs["constraint_metric"]
         warnings.warn(
             f"No feasible trial: target was not achieved. Selecting least-violating "
-            f"trial {selected.number} (violation="
-            f"{selected.user_attrs['constraint_violation']:.6g}).",
+            f"trial {selected.number} ({metric} "
+            f"{attrs['constraint_operator']} {attrs['constraint_limit']}, "
+            f"observed={attrs[metric]:.6g}, violation="
+            f"{attrs['constraint_violation']:.6g}).",
             RuntimeWarning,
             stacklevel=2,
         )
@@ -155,9 +184,11 @@ def trial_records(study):
         dict(
             trial=t.number,
             params=t.user_attrs.get("parameters", t.params),
-            value=t.value,
+            objective_value=t.value,
+            objective_metric=study.user_attrs["objective_metric"],
+            direction=study.direction.name.lower(),
             status=t.state.name,
-            **t.user_attrs,
+            **{k: v for k, v in t.user_attrs.items() if resolve_metric(k) == k},
             **{
                 f"param_{name}": value
                 for name, value in t.user_attrs.get("parameters", t.params).items()

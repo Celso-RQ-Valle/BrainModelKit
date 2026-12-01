@@ -22,6 +22,9 @@ Continue only the Spark data preparation/building cells, which define `df_train`
 
 ```python
 from brainmodelkit.model_selection.pyspark import cross_validate
+
+# python -m pip install "brainmodelkit[pyspark,optimization]"
+# python -m pip install "brainmodelkit[pyspark,optimization] @ git+https://github.com/Celso-RQ-Valle/BrainModelKit.git@main"
 from brainmodelkit.optimization.pyspark import optimize
 from brainmodelkit.training.pyspark import train_model
 
@@ -38,7 +41,6 @@ cv_result = cross_validate(
 print(cv_result.fold_metrics)
 print(cv_result.summary)
 
-# Requires: python -m pip install "brainmodelkit[optimization]"
 tuned = optimize(
     df_train,
     validation_df,
@@ -49,7 +51,7 @@ tuned = optimize(
         "regParam": {"type": "float", "low": 0.01, "high": 0.1, "log": True},
         "maxIter": {"type": "int", "low": 10, "high": 10},
     },
-    objective_metric="auc",
+    objective_metric="auc_cv",
     n_trials=2,
     cv=2,
     metrics=["auc"],
@@ -85,6 +87,9 @@ its feature recipe before CV and does not reuse globally selected features.
 ```python
 import pandas as pd
 from brainmodelkit.model_selection.pandas import cross_validate
+
+# python -m pip install "brainmodelkit[pandas,optimization]"
+# python -m pip install "brainmodelkit[pandas,optimization] @ git+https://github.com/Celso-RQ-Valle/BrainModelKit.git@main"
 from brainmodelkit.optimization.pandas import optimize
 from brainmodelkit.training.pandas import train_model
 
@@ -111,7 +116,7 @@ tuned = optimize(
         "C": {"type": "float", "low": 0.1, "high": 1.0, "log": True},
         "max_iter": {"type": "int", "low": 1000, "high": 1000},
     },
-    objective_metric="auc",
+    objective_metric="auc_cv",
     n_trials=2,
     cv=2,
     metrics=["auc"],
@@ -176,8 +181,9 @@ and optional models. No model persistence occurs.
 selected trial number, and optional feasibility result. `best_model` is refitted
 on `df_train`, not train + validation; the explicit final call above defines that
 refit policy. `oot_df=validation_df` supplies development diagnostics to trials.
-The default/unqualified objective (`auc` here) uses CV; never pass final OOT even
-if its metrics would be diagnostic. If an objective/constraint names `oot_*`,
+The default objective is `ks_cv`. These examples explicitly choose `auc_cv`.
+Keep final OOT separate even
+if its metrics would be diagnostic. If an objective/constraint names `*_oot`,
 that frame is actively used for tuning and must be treated as validation.
 
 Optimization currently uses stratified CV and exposes no strategy/group/date/fold

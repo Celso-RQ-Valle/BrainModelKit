@@ -62,7 +62,7 @@ Historical examples remain labeled as standalone and may use different variables
 | `create-features-with-pyspark` | [Reference](../docs/standalone-examples.md#create-features-with-pyspark) |
 | `generate-sample-data-then-create-features` | [Reference](../docs/standalone-examples.md#generate-sample-data-then-create-features) |
 | `spark-feature-selection-quickstart` | [Reference](../docs/standalone-examples.md#spark-feature-selection-quickstart) |
-| `spark-validation-and-optimization` | [Reference](../docs/standalone-examples.md#spark-validation-and-optimization) |
+| `spark-validation-and-optimization` | [Reference](../docs/standalone-examples.md#spark-optimize-hyperparameters) |
 | `pandas-simulated-data` | [Reference](../docs/standalone-examples.md#pandas-simulated-data) |
 | `pandas-history-simulation` | [Reference](../docs/standalone-examples.md#pandas-history-simulation) |
 | `pandas-features-module` | [Reference](../docs/standalone-examples.md#pandas-features-module) |
@@ -70,7 +70,7 @@ Historical examples remain labeled as standalone and may use different variables
 | `feature-output-summary` | [Reference](../docs/standalone-examples.md#feature-output-summary) |
 | `pandas-feature-selection-quickstart` | [Reference](../docs/standalone-examples.md#pandas-feature-selection-quickstart) |
 | `cross-validation` | [Reference](../docs/standalone-examples.md#cross-validation) |
-| `optimization` | [Reference](../docs/standalone-examples.md#optimization) |
+| `optimization` | [Reference](../docs/standalone-examples.md#optimize-hyperparameters) |
 | `simulate-data` | [Reference](../docs/standalone-examples.md#simulate-data) |
 | `feature-selection` | [Reference](../docs/standalone-examples.md#feature-selection) |
 | `choose-a-method-and-read-its-algorithm` | [Reference](../docs/standalone-examples.md#choose-a-method-and-read-its-algorithm) |

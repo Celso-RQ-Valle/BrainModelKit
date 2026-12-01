@@ -9,11 +9,11 @@ final OOT period to select features or tune configurations.
 
 - [Spark simulated data](#spark-simulated-data)
 - [Spark features module](#spark-features-module)
-- [Spark validation and optimization](#spark-validation-and-optimization)
+- [Spark optimize hyperparameters](#spark-optimize-hyperparameters)
 - [Pandas simulated data](#pandas-simulated-data)
 - [Pandas features module](#pandas-features-module)
 - [Cross-validation](#cross-validation)
-- [Optimization](#optimization)
+- [Optimize hyperparameters](#optimize-hyperparameters)
 - [Simulate data](#simulate-data)
 - [Feature selection](#feature-selection)
 - [Numeric time-series features](#numeric-time-series-features)
@@ -317,13 +317,33 @@ uses sklearn estimation. Read the
 [Spark algorithm and execution guide](https://github.com/Celso-RQ-Valle/BrainModelKit/blob/main/docs/feature_selection/spark.md)
 for fold semantics, bootstrap differences, model schemas, and compute costs.
 
-## Spark validation and optimization
+<a id="spark-validation-and-optimization"></a>
 
-Use the Spark namespaces `brainmodelkit.model_selection.pyspark` and
-`brainmodelkit.optimization.pyspark` for CV and Optuna workflows. Their backend
-parameters and fold requirements are described in the [CV guide](../docs/model_selection.md)
-and [optimization guide](../docs/optimization.md). Keep final OOT evaluation separate
-from model selection; read the [shared optimization guidance](../docs/standalone-examples.md#optimization).
+## Spark optimize hyperparameters
+
+Supply a development training frame and a separate validation period. Reserve a
+later temporal holdout for the frozen model.
+
+```python
+# python -m pip install "brainmodelkit[pyspark,optimization]"
+# python -m pip install "brainmodelkit[pyspark,optimization] @ git+https://github.com/Celso-RQ-Valle/BrainModelKit.git@main"
+from brainmodelkit.optimization.pyspark import optimize
+
+result = optimize(
+    df_train,
+    validation_df,
+    "target",
+    features,
+    "logistic_regression",
+    {"regParam": [0.01, 1.0]},
+    n_trials=3,
+    cv=2,
+)
+print(result.best_params, result.best_objective_value)
+```
+
+For standalone CV, see [fold strategies](model_selection.md).
+For constraints and result interpretation, see [Optimize hyperparameters](optimization.md).
 
 ## Pandas simulated data
 
@@ -571,18 +591,21 @@ print(result.summary)
 See the [cross-validation guide](../docs/model_selection.md) for K-Fold,
 stratification, groups, time ordering, Spark folds, and leakage guidance.
 
-## Optimization
+<a id="optimization"></a>
+
+## Optimize hyperparameters
 
 Optuna optimization uses CV on `train_df`; OOT is reported separately and never
-drives the default objective. Install the optional dependency with
-`pip install "BrainModelKit[optimization]"`.
+drives the default objective. Supply a separate development validation frame and reserve final OOT for evaluation.
 
 ```python
+# python -m pip install "brainmodelkit[pandas,optimization]"
+# python -m pip install "brainmodelkit[pandas,optimization] @ git+https://github.com/Celso-RQ-Valle/BrainModelKit.git@main"
 from brainmodelkit.optimization.pandas import optimize
 
 result = optimize(
     df_train,
-    df_oot,
+    validation_df,
     "target",
     features,
     "logistic_regression",
@@ -594,29 +617,41 @@ print(result.trials)
 ```
 
 
-Constraints are optional and guide Optuna sampling throughout optimization:
+Constraints are optional. TPE uses the recorded residuals for guided sampling after startup exploration.
 
 ```python
 result = optimize(
     df_train,
-    df_oot,
+    validation_df,
     "target",
     features,
     "logistic_regression",
     {"C": {"type": "float", "low": 0.01, "high": 10.0, "log": True}},
-    objective_metric="oot_ks",
+    objective_metric="ks_oot",
     direction="maximize",
-    target_metric="train_oot_ks_abs_shift",
+    target_metric="abs_shift_ks_train_oot",
     target_limit=0.05,
     target_operator="<=",
 )
+if result.constraint_satisfied is False:
+    row = result.selected_record
+    print(
+        "No feasible trial. Requested",
+        row["constraint_metric"],
+        row["constraint_operator"],
+        row["constraint_limit"],
+        "observed",
+        row[row["constraint_metric"]],
+        "violation",
+        row["constraint_violation"],
+    )
 ```
 
 To minimize instability subject to OOT KS >= 40%, use
-`objective_metric="train_oot_ks_abs_shift", direction="minimize",
- target_metric="oot_ks", target_limit=0.40, target_operator=">="`.
+`objective_metric="abs_shift_ks_train_oot", direction="minimize",
+ target_metric="ks_oot", target_limit=0.40, target_operator=">="`.
 All metrics use decimal units. Feasible trials outrank infeasible trials;
-if no trial qualifies, the result explicitly reports failure and selects the
+if no trial qualifies, the result reports the unmet constraint and selects the
 least-violating trial. Train, CV, OOT, and signed/absolute shift metrics are
 available for AUC, Gini, and KS; unqualified names remain CV aliases.
 
@@ -726,7 +761,7 @@ and its [feature output summary](../docs/standalone-examples.md#feature-output-s
 | 2. Build features | [Numeric time-series features](../docs/standalone-examples.md#numeric-time-series-features) | Create current values, lags, rolling statistics, and differences from numeric history. |
 | 3. Select features | [Feature selection](../docs/standalone-examples.md#feature-selection) | Choose useful inputs with Spark or pandas. |
 | 4. Train models | [Model Training](../docs/training.md#model-training) | Fit models, configure backends, and save or load fitted models. |
-| 5. Validate and tune | [Cross-validation](../docs/standalone-examples.md#cross-validation) and [Optimization](../docs/standalone-examples.md#optimization) | Compare models and search hyperparameters. |
+| 5. Optimize hyperparameters | [Cross-validation](../docs/standalone-examples.md#cross-validation) and [Optimization](../docs/standalone-examples.md#optimize-hyperparameters) | Compare models and search hyperparameters. |
 | 6. Evaluate results | [Metrics](../docs/evaluation.md#metrics) and [Cube analysis](../docs/evaluation.md#cube-analysis) | Evaluate discrimination, risk tables, and performance across segments. |
 
 For implementation details, see [Usage](../docs/setup.md#usage),

@@ -18,15 +18,48 @@ class OptimizationResult:
     constraint_satisfied: bool | None = None
     trials_path: str | None = None
 
+    @property
+    def best_objective_value(self) -> float:
+        """Objective value of the selected (possibly least-violating) trial."""
+        return self.best_value
 
-def require_optuna():
+    @property
+    def selected_record(self) -> dict:
+        """Canonical report for the selected trial, on either backend."""
+        if isinstance(self.trials, list):
+            return next(row for row in self.trials if row["selected"])
+        return self.trials.loc[self.trials["selected"]].iloc[0].to_dict()
+
+
+def resolve_metric(name: str) -> str:
+    """Resolve a historical optimization report column to its current name."""
+    return _ALIASES.get(name.lower(), name.lower())
+
+
+_ALIASES = {"value": "objective_value", "parameters": "params"}
+for _metric in ("auc", "gini", "ks"):
+    _ALIASES[_metric] = f"{_metric}_cv"
+    _ALIASES[f"{_metric}_shift"] = f"shift_{_metric}_cv_oot"
+    for _source in ("cv", "train", "oot"):
+        _ALIASES[f"{_source}_{_metric}"] = f"{_metric}_{_source}"
+    for _reference in ("cv", "train"):
+        for _shift in ("shift", "abs_shift"):
+            _ALIASES[f"{_reference}_oot_{_metric}_{_shift}"] = (
+                f"{_shift}_{_metric}_{_reference}_oot"
+            )
+
+
+def require_optuna(backend=None):
     """Import Optuna only when optimization is requested."""
     try:
         import optuna
-    except ImportError as error:
+    except ModuleNotFoundError as error:
+        if error.name != "optuna":
+            raise
+        extra = f"{backend},optimization" if backend else "optimization"
         raise ImportError(
             "Optuna is required for optimization. Install "
-            "`brainmodelkit[optimization]`."
+            f'python -m pip install "brainmodelkit[{extra}]".'
         ) from error
     return optuna
 
@@ -113,6 +146,8 @@ def suggest_parameters(trial, search_space: dict[str, Any]) -> dict[str, Any]:
                 step=specification.get("step"),
             )
         elif kind == "int":
+            if "low" not in specification or "high" not in specification:
+                raise ValueError(f"Int parameter {name!r} requires low and high")
             values[name] = trial.suggest_int(
                 name,
                 specification["low"],
@@ -141,4 +176,9 @@ def destination(save_as, save_path):
     return save_as
 
 
-__all__ = ["OptimizationResult", "require_optuna", "suggest_parameters"]
+__all__ = [
+    "OptimizationResult",
+    "require_optuna",
+    "resolve_metric",
+    "suggest_parameters",
+]

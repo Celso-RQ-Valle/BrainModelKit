@@ -18,6 +18,24 @@ from brainmodelkit.optimization._common import (
 optuna = pytest.importorskip("optuna")
 
 
+def test_optuna_dependency_error_keeps_missing_module_name():
+    import subprocess
+    import sys
+
+    code = """
+import sys
+sys.modules["colorlog"] = None
+from brainmodelkit.optimization import require_optuna
+try:
+    require_optuna("pandas")
+except ModuleNotFoundError as exc:
+    assert exc.name == "colorlog", exc
+else:
+    raise AssertionError("Expected missing Optuna logging dependency")
+"""
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
 @pytest.mark.parametrize(
     "objective,direction,target,limit,operator,expected",
     [
@@ -43,7 +61,11 @@ def test_both_constraint_examples(
     selected = select_trial(study, direction, True)
     assert selected.number == expected
     assert selected.user_attrs["feasible"]
-    assert study.trials[0].system_attrs["constraints"][0] > 0
+    assert (
+        next(iter(study.trials[0].constraints.values()))
+        if hasattr(trial, "set_constraint")
+        else study.trials[0].system_attrs["constraints"][0]
+    ) > 0
     assert constraint_values(study.trials[expected])[0] <= 0
 
 
@@ -68,7 +90,14 @@ def test_constraints_affect_sampling_after_startup():
             trial = study.ask()
             score = trial.suggest_float("score", 0.0, 1.0)
             values = metric_values({"ks": score}, {"ks": score}, {"ks": score})
-            record_trial(trial, values, {"score": score}, "oot_ks", 0.8, ">=")
+            record_trial(
+                trial,
+                values,
+                {"score": score},
+                "oot_ks" if constrained else None,
+                0.8 if constrained else None,
+                ">=" if constrained else None,
+            )
             study.tell(trial, score)
         studies.append(study)
     plain, constrained = studies
@@ -78,7 +107,12 @@ def test_constraints_affect_sampling_after_startup():
     assert [t.params for t in plain.trials[10:]] != [
         t.params for t in constrained.trials[10:]
     ]
-    assert all("constraints" in t.system_attrs for t in constrained.trials)
+    assert all(
+        t.constraints
+        if hasattr(trial, "set_constraint")
+        else "constraints" in t.system_attrs
+        for t in constrained.trials
+    )
 
 
 @pytest.mark.parametrize("metric", ["auc", "gini", "ks"])
@@ -138,10 +172,10 @@ def test_selected_parameters_refit_and_artifact_match(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     frame = pd.DataFrame({"x": np.arange(20), "y": [0, 1] * 10})
     monkeypatch.setattr(
-        module,
-        "cross_validate",
+        "brainmodelkit.model_selection.pandas.cross_validate",
         lambda *a, **k: SimpleNamespace(
-            summary=pd.DataFrame([{"metric": "ks", "mean": 0.3}])
+            fold_metrics=pd.DataFrame({"KS": [0.3] * 5}),
+            summary=pd.DataFrame([{"metric": "ks", "mean": 0.3}]),
         ),
     )
     # Calls alternate OOT and full-training metrics for each candidate.

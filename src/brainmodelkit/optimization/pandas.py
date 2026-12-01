@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import pandas as pd
-
-from brainmodelkit.metrics.pandas import _calculate_auc_gini, calculate_ks
-from brainmodelkit.model_selection.pandas import _estimator, cross_validate
-from brainmodelkit.training.pandas import train_model
+if TYPE_CHECKING:
+    import pandas as pd
 
 from . import OptimizationResult, destination, require_optuna, suggest_parameters
 from ._common import (
@@ -19,18 +16,30 @@ from ._common import (
     save_trial_records,
     select_trial,
     trial_records,
+    validate_features,
     validate_options,
     validate_trials_path,
 )
 
 
 def _metric_values(target, score, names):
-    auc, gini = _calculate_auc_gini(target, score)
-    values = {"ks": calculate_ks(target, score), "auc": auc, "gini": gini}
+    import numpy as np
+
+    from brainmodelkit.metrics.pandas import _calculate_auc_gini, calculate_ks
+
+    if not np.isfinite(score).all():
+        raise ValueError("Model returned non-finite class-1 probabilities")
+    values = {}
+    if "ks" in names:
+        values["ks"] = calculate_ks(target, score)
+    if "auc" in names or "gini" in names:
+        values["auc"], values["gini"] = _calculate_auc_gini(target, score)
     return {name: float(values[name]) for name in names}
 
 
 def _validate(df, target, features, label):
+    import pandas as pd
+
     if not isinstance(df, pd.DataFrame):
         raise TypeError(f"{label} must be a pandas DataFrame")
     missing = sorted(set([*features, target]) - set(df.columns))
@@ -38,6 +47,8 @@ def _validate(df, target, features, label):
         raise ValueError(f"Missing columns in {label}: {missing}")
     if df[target].isna().any() or not df[target].isin([0, 1]).all():
         raise ValueError(f"`{target}` must contain only binary values 0 and 1.")
+    if df[target].nunique() != 2:
+        raise ValueError(f"{label} must contain both target classes")
 
 
 def optimize(
@@ -69,14 +80,18 @@ def optimize(
     overwritten; the path is returned as result.trials_path.
     """
     trials_path = validate_trials_path(save_trials_path)
-    optuna = require_optuna()
+    optuna = require_optuna("pandas")
+    import numpy as np
+    import pandas as pd
+
+    from brainmodelkit.model_selection.pandas import _estimator, cross_validate
+    from brainmodelkit.training.pandas import train_model
+
     save_model_to = destination(save_as, save_path)
-    features = list(feature_cols)
-    if not features or len(set(features)) != len(features) or target_col in features:
-        raise ValueError(
-            "feature_cols must be unique, non-empty, and exclude target_col"
-        )
+    features = validate_features(feature_cols, target_col, cv)
     _validate(train_df, target_col, features, "train_df")
+    if train_df[target_col].value_counts().min() < cv:
+        raise ValueError("train_df requires at least cv samples of each class")
     _validate(oot_df, target_col, features, "oot_df")
     requested, objective_metric, target_metric = validate_options(
         metrics,
@@ -102,6 +117,12 @@ def optimize(
             metrics=requested,
             random_state=random_state,
         )
+        if (
+            not np.isfinite(cv_result.fold_metrics[[m.upper() for m in requested]])
+            .all()
+            .all()
+        ):
+            raise ValueError("Cross-validation returned non-finite fold metrics")
         cv_values = {
             row["metric"].lower(): float(row["mean"])
             for _, row in cv_result.summary.iterrows()

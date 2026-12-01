@@ -81,6 +81,9 @@ jobs:
           java-version: "17"
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev,pandas,optimization,mlflow,boruta,persistence,secure,onnx,xgboost,catboost]" "pyspark==${{ matrix.spark }}"
+      - name: Exercise legacy constrained TPE on Python 3.10
+        if: matrix.python == '3.10'
+        run: python -m pip install 'optuna>=3,<5'
       - run: python -m pip check
       - run: python -m pip freeze
       - name: Full suite (optional integrations required; no skips)

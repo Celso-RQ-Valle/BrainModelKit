@@ -8,7 +8,6 @@ from typing import Any
 from brainmodelkit.metrics.pyspark import auc_gini, ks_ntile
 from brainmodelkit.model_selection.pyspark import _pipeline, cross_validate
 from brainmodelkit.training._spark_estimators import validate_backend
-from brainmodelkit.training.pyspark import train_model
 
 from . import OptimizationResult, destination, require_optuna, suggest_parameters
 from ._common import (
@@ -18,6 +17,7 @@ from ._common import (
     save_trial_records,
     select_trial,
     trial_records,
+    validate_features,
     validate_options,
     validate_trials_path,
 )
@@ -29,8 +29,9 @@ def _validate(df, target, features, label):
         raise ValueError(f"Missing columns in {label}: {missing}")
     from pyspark.sql import functions as F
 
-    if df.filter(F.col(target).isNull() | ~F.col(target).isin(0, 1)).limit(1).count():
-        raise ValueError(f"`{target}` must contain only binary values 0 and 1.")
+    labels = {row[0] for row in df.select(F.col(target)).distinct().limit(3).collect()}
+    if labels != {0, 1}:
+        raise ValueError(f"{label}.{target} must contain both binary values 0 and 1.")
 
 
 def _metrics(scored, target, names, n_tiles):
@@ -80,13 +81,11 @@ def optimize(
     """
     trials_path = validate_trials_path(save_trials_path)
     validate_backend(lgbm_backend)
-    optuna = require_optuna()
+    optuna = require_optuna("pyspark")
+    from brainmodelkit.training.pyspark import train_model
+
     save_model_to = destination(save_as, save_path)
-    features = list(feature_cols)
-    if not features or len(set(features)) != len(features) or target_col in features:
-        raise ValueError(
-            "feature_cols must be unique, non-empty, and exclude target_col"
-        )
+    features = validate_features(feature_cols, target_col, cv)
     _validate(train_df, target_col, features, "train_df")
     _validate(oot_df, target_col, features, "oot_df")
     requested, objective_metric, target_metric = validate_options(

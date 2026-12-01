@@ -25,6 +25,24 @@ from brainmodelkit.persistence.python import _save_python_model
 from brainmodelkit.persistence.spark import _save_spark_model
 
 
+def require_lightgbm():
+    """Load the Python package and native runtime when a model needs them."""
+    try:
+        import lightgbm
+    except ModuleNotFoundError as exc:
+        if exc.name != "lightgbm":
+            raise
+        raise ImportError(
+            'Install LightGBM with python -m pip install "brainmodelkit[lightgbm]"'
+        ) from exc
+    except OSError as exc:
+        raise ImportError(
+            "Cannot load the native LightGBM library. Install a compatible "
+            "LightGBM binary and its platform runtime on every training host."
+        ) from exc
+    return lightgbm
+
+
 class _DefaultDestination(str):
     """Distinguish omitted destination from an explicitly supplied folder."""
 

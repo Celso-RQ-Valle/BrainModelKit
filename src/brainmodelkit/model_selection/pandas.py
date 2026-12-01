@@ -70,6 +70,7 @@ def cross_validate(
         raise ValueError(f"Missing columns: ['{date_col}']")
     if group_col and date_col:
         raise ValueError("group_col and date_col cannot be combined")
+    frame = df
     if strategy == "group" or group_col:
         if not group_col:
             raise ValueError("group_col is required for group strategy")
@@ -78,10 +79,9 @@ def cross_validate(
     elif strategy in {"time", "time_series", "ordered"} or date_col:
         if not date_col:
             raise ValueError("date_col is required for time strategy")
-        order = df[date_col].sort_values(kind="stable").index
-        ordered = df.loc[order]
+        frame = df.sort_values(date_col, kind="stable")
         splitter = TimeSeriesSplit(n_splits=cv)
-        split_args = (ordered[features], ordered[target_col])
+        split_args = (frame[features], frame[target_col])
     elif strategy == "kfold":
         splitter = KFold(n_splits=cv, shuffle=True, random_state=random_state)
         split_args = (df[features], df[target_col])
@@ -93,7 +93,6 @@ def cross_validate(
 
     records, models = [], [] if return_models else None
     for fold, (train_idx, valid_idx) in enumerate(splitter.split(*split_args), 1):
-        frame = df.loc[split_args[0].index]
         train = frame.iloc[train_idx]
         valid = frame.iloc[valid_idx]
         if train[target_col].nunique() < 2:

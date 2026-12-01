@@ -12,6 +12,13 @@ from pyspark.sql import SparkSession
 from brainmodelkit.metrics.pyspark import auc_gini, curve_roc, risk_table
 
 
+def test_overall_auc_on_native_frame_needs_no_python_workers(spark_session):
+    frame = spark_session.range(8).selectExpr("double(id) score", "int(id >= 4) target")
+    result = auc_gini(df=frame, n_tiles=2)
+    assert result.first().asDict() == {"auc": 1.0, "gini": 1.0}
+    assert "ExistingRDD" not in result._jdf.queryExecution().executedPlan().toString()
+
+
 @pytest.mark.parametrize("ascending", [False, True])
 def test_risk_table_matches_pandas(
     spark_session: SparkSession, ascending: bool

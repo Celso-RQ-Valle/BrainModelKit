@@ -49,12 +49,16 @@ Choose one model and its search space below, then pass them to `optimize`:
 ### Spark
 
 ```python
+# python -m pip install "brainmodelkit[pyspark,optimization]"
+# python -m pip install "brainmodelkit[pyspark,optimization] @ git+https://github.com/Celso-RQ-Valle/BrainModelKit.git@main"
 from brainmodelkit.optimization.pyspark import optimize
 ```
 
 ### Pandas
 
 ```python
+# python -m pip install "brainmodelkit[pandas,optimization]"
+# python -m pip install "brainmodelkit[pandas,optimization] @ git+https://github.com/Celso-RQ-Valle/BrainModelKit.git@main"
 from brainmodelkit.optimization.pandas import optimize
 ```
 
@@ -68,28 +72,39 @@ tuning = optimize(
     train_df=df_train,
     oot_df=validation_df,
     target_col="target",
-    feature_cols=selected_features,
+    feature_cols=["feature_01", "feature_02"],
     model=model,
     search_space=search_space,
-    objective_metric="oot_auc",
+    objective_metric="auc_oot",
     direction="maximize",
-    target_metric="train_oot_ks_abs_shift",
+    target_metric="abs_shift_ks_train_oot",
     target_limit=0.05,
     target_operator="<=",
     n_trials=20,
     cv=3,
     save_trials_path="optimization_trials.csv",
 )
-if not tuning.constraint_satisfied:
-    raise ValueError("No feasible trial; inspect tuning.trials before final training.")
-print(tuning.best_params)
+if tuning.constraint_satisfied is False:
+    row = tuning.selected_record
+    print(
+        "No feasible trial.",
+        row["constraint_metric"],
+        row["constraint_operator"],
+        row["constraint_limit"],
+        "observed",
+        row[row["constraint_metric"]],
+        "violation",
+        row["constraint_violation"],
+    )
+else:
+    print(tuning.best_params)
 print(tuning.trials_path)  # CSV with each trial's parameters and metrics.
 ```
 
 Install `brainmodelkit[pandas,optimization]` or
 `brainmodelkit[pyspark,optimization]`. Pass development validation as `oot_df`
 during optimization; keep final OOT untouched until the configuration is frozen.
-Refit with `train_model(..., model=model, model_params=tuning.best_params)` using
+When the search is unconstrained or feasible, refit with `train_model(..., model=model, model_params=tuning.best_params)` using
 the same model or pipeline and backend. See the main README for the full refit
 and [trial comparison](optimization.md#save-and-compare-trials) to choose a
 configuration yourself from the saved DataFrame.

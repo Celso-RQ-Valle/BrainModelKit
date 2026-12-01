@@ -44,3 +44,45 @@ def test_synapse_native_export():
         )
     finally:
         spark.stop()
+
+
+def test_synapse_constrained_optimizer(tmp_path):
+    from brainmodelkit.optimization.pyspark import optimize
+
+    spark = SparkSession.builder.appName("SynapseOptimization").getOrCreate()
+    try:
+        data = spark.range(120).selectExpr(
+            "id", "cast(id % 7 as double) x", "cast(id % 2 as int) y"
+        )
+        validation = data.where("id >= 80")
+        path = str(tmp_path / "model")
+        result = optimize(
+            data.where("id < 80"),
+            validation,
+            "y",
+            ["x"],
+            "lightgbm",
+            {"numIterations": [2]},
+            lgbm_backend="synapseml",
+            cv=2,
+            n_trials=1,
+            target_metric="auc_oot",
+            target_limit=0,
+            target_operator=">=",
+            save_path=path,
+            save_trials_path=tmp_path / "trials.csv",
+        )
+        row = pd.read_csv(result.trials_path).iloc[0]
+        assert row.selected and row.feasible and row.param_numIterations == 2
+
+        def probabilities(model):
+            return [
+                r.probability
+                for r in model.transform(validation).orderBy("id").collect()
+            ]
+
+        np.testing.assert_allclose(
+            probabilities(result.best_model), probabilities(PipelineModel.load(path))
+        )
+    finally:
+        spark.stop()

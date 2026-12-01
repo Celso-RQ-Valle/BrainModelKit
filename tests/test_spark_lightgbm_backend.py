@@ -204,7 +204,7 @@ def test_optimizer_propagates_backend_and_refits_selected_trial(
     final = Mock(return_value=SimpleNamespace(model="selected-model"))
     monkeypatch.setattr(module, "cross_validate", cv)
     monkeypatch.setattr(module, "_pipeline", pipeline)
-    monkeypatch.setattr(module, "train_model", final)
+    monkeypatch.setattr("brainmodelkit.training.pyspark.train_model", final)
     monkeypatch.setattr("pyspark.ml.functions.vector_to_array", MagicMock())
     metrics = iter([0.8, 1.0, 0.4, 0.43])
     monkeypatch.setattr(module, "_metrics", lambda *args: {"ks": next(metrics)})
@@ -240,7 +240,7 @@ def test_optimizer_propagates_backend_and_refits_selected_trial(
     saved = pd.read_csv(result.trials_path)
     assert len(saved) == 2
     assert saved.param_num_leaves.tolist() == [2, 3]
-    assert saved.oot_ks.tolist() == [0.8, 0.4]
+    assert saved.ks_oot.tolist() == [0.8, 0.4]
     assert saved.selected.tolist() == [False, True]
     assert json.loads(saved.iloc[1].params) == result.best_params
     assert result.selected_trial_number == 1
@@ -253,3 +253,182 @@ def test_optimizer_propagates_backend_and_refits_selected_trial(
     assert final.call_args.kwargs["lgbm_backend"] == backend
     assert final.call_args.kwargs["random_state"] == 7
     assert final.call_args.kwargs["model_params"] == result.best_params
+
+
+@pytest.mark.parametrize(
+    "model,param,value",
+    [
+        ("logistic_regression", "maxIter", 3),
+        ("decision_tree", "maxDepth", 2),
+        ("random_forest", "numTrees", 2),
+        ("gradient_boosting", "maxIter", 2),
+        ("lightgbm", "num_iterations", 2),
+        ("custom", "maxDepth", 2),
+    ],
+)
+def test_real_optimizer_prediction_and_export(spark, tmp_path, model, param, value):
+    import pandas as pd
+    from pyspark.ml.classification import DecisionTreeClassifier
+
+    from brainmodelkit.optimization.pyspark import optimize
+
+    data = spark.range(40).selectExpr("cast(id as double) x", "cast(id % 2 as int) y")
+    train = data.filter("x < 30")
+    validation = data.filter("x >= 30")
+    if model == "custom":
+        model = DecisionTreeClassifier()
+    space = {param: [value]}
+    if model == "lightgbm":
+        space["num_threads"] = [1]
+    save_path = None
+    if os.name != "nt" or os.environ.get("HADOOP_HOME"):
+        save_path = str(tmp_path / "selected-model")
+    result = optimize(
+        train,
+        validation,
+        "y",
+        ["x"],
+        model,
+        space,
+        cv=2,
+        n_trials=1,
+        n_tiles=3,
+        save_path=save_path,
+        save_trials_path=tmp_path / "trials.csv",
+    )
+    assert result.best_params[param] == value
+    fitted_stage = result.best_model.stages[-1]
+    if model == "lightgbm":
+        assert fitted_stage.getOrDefault("options")[param] == value
+    else:
+        assert fitted_stage.getOrDefault(param) == value
+    assert result.constraint_satisfied is None
+    assert (
+        result.best_model.transform(validation).select("probability").first()[0].size
+        == 2
+    )
+    row = pd.read_csv(result.trials_path).iloc[0]
+    assert row.selected and row.objective_value == pytest.approx(result.best_value)
+
+    if save_path:
+        from pyspark.ml import PipelineModel
+
+        def predictions(pipeline):
+            return (
+                pipeline.transform(validation)
+                .orderBy("x")
+                .select("probability")
+                .collect()
+            )
+
+        assert predictions(PipelineModel.load(save_path)) == predictions(
+            result.best_model
+        )
+
+
+@pytest.mark.parametrize(
+    "target_expr", ["0", "NULL", "CASE WHEN id=1 THEN 2 ELSE 1 END"]
+)
+def test_real_optimizer_rejects_bad_spark_labels(spark, target_expr):
+    from brainmodelkit.optimization.pyspark import optimize
+
+    data = spark.range(10).selectExpr("id as x", "cast(id % 2 as int) y")
+    invalid = spark.range(4).selectExpr("id as x", f"cast(({target_expr}) as int) y")
+    with pytest.raises(ValueError, match=r"oot_df\.y must contain both binary"):
+        optimize(data, invalid, "y", ["x"], "decision_tree", {"maxDepth": [1]}, cv=2)
+
+
+@pytest.mark.parametrize(
+    "rows,features,cv,error",
+    [
+        (0, ["x"], 2, "both binary"),
+        (6, ["missing"], 2, "Missing columns"),
+        (6, ["x", "x"], 2, "unique"),
+        (6, ["x"], 1, "cv"),
+        (6, ["x"], 4, "both target classes"),
+    ],
+)
+def test_spark_optimizer_invalid_training_input(spark, rows, features, cv, error):
+    from brainmodelkit.optimization.pyspark import optimize
+
+    data = spark.range(6).selectExpr("double(id) x", "int(id % 2) y")
+    with pytest.raises(ValueError, match=error):
+        optimize(
+            data.limit(rows),
+            data,
+            "y",
+            features,
+            "decision_tree",
+            {"maxDepth": [1]},
+            cv=cv,
+            n_trials=1,
+        )
+
+
+@pytest.mark.parametrize("invalid", ["NULL", "'NaN'", "'Infinity'"])
+def test_real_optimizer_spark_invalid_features(spark, invalid):
+    from py4j.protocol import Py4JJavaError
+    from pyspark.errors import PySparkException
+
+    from brainmodelkit.optimization.pyspark import optimize
+
+    data = spark.range(16).selectExpr("id as x", "cast(id % 2 as int) y")
+    bad = data.selectExpr(
+        f"case when x=0 then cast({invalid} as double) else x end as x", "y"
+    )
+    with pytest.raises(
+        (Py4JJavaError, PySparkException),
+        match=r"(?i)null|nan|infinity|infinite|finite",
+    ):
+        optimize(
+            bad,
+            data,
+            "y",
+            ["x"],
+            "logistic_regression",
+            {"maxIter": [2]},
+            cv=2,
+            n_trials=1,
+        )
+
+
+@pytest.mark.parametrize("limit,expected", [(0.0, True), (-0.1, False)])
+def test_real_optimizer_constraint_and_ties(spark, tmp_path, limit, expected):
+    from contextlib import nullcontext
+
+    import pandas as pd
+
+    from brainmodelkit.optimization.pyspark import optimize
+
+    data = spark.range(16).selectExpr("cast(id as double) x", "cast(id % 2 as int) y")
+    context = (
+        nullcontext()
+        if expected
+        else pytest.warns(RuntimeWarning, match="No feasible trial")
+    )
+    with context:
+        result = optimize(
+            data,
+            data,
+            "y",
+            ["x"],
+            "decision_tree",
+            {"maxDepth": [1]},
+            target_metric="train_oot_ks_abs_shift",
+            target_limit=limit,
+            target_operator="<=",
+            objective_metric="ks_cv",
+            direction="minimize",
+            metrics=["ks"],
+            cv=2,
+            n_tiles=2,
+            n_trials=2,
+            save_trials_path=tmp_path / "tied.csv",
+        )
+    row = result.selected_record
+    assert row["trial"] == result.selected_trial_number == 0
+    assert row["feasible"] is result.constraint_satisfied is expected
+    assert row["abs_shift_ks_train_oot"] == 0
+    assert row["constraint_violation"] == -limit
+    assert row["objective_value"] == result.best_objective_value
+    assert pd.read_csv(result.trials_path).selected.tolist() == [True, False]

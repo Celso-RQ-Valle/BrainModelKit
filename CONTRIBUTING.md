@@ -18,8 +18,11 @@ Activate it and install the project in editable mode:
 python -m pip install -e ".[dev]"
 ```
 
-All supported feature dependencies are installed automatically. The `dev`
-extra adds build, test, and lint tools.
+The `dev` extra includes build, test, and lint tools. For optimizer development,
+install the backend and Optuna together, for example
+`python -m pip install -e ".[dev,pandas,optimization]"` or
+`python -m pip install -e ".[dev,pyspark,optimization]"`.
+The CI workflow lists the additional extras used for the full suite.
 
 ## Quality checks
 
