@@ -6,7 +6,7 @@
 
 <a id="minimal-search"></a>
 
-## Quick start: traditional optimization
+## Example 1. Traditional hyperparameter optimization
 
 Maximize validation AUC with logistic regression. Pass development validation as `oot_df` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable. CSV export is optional. Install `brainmodelkit[pandas,optimization]` or `brainmodelkit[pyspark,optimization]` in the interpreter running the search.
 
@@ -25,7 +25,7 @@ Both backends accept each mode.
 
 ### Spark
 
-Continue from the [Spark journey](../README.md#spark-prepare-data) after preparing features and splitting development data.
+Use the prepared PySpark DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`. [Data preparation](../README.md#spark-prepare-data)
 
 ```python
 from brainmodelkit.optimization.pyspark import optimize
@@ -53,7 +53,7 @@ print(best_params, row["objective_metric"], row["objective_value"])
 
 ### pandas
 
-Continue from the [pandas journey](../README.md#pandas-prepare-data) after preparing features and splitting development data.
+Use the prepared pandas DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`. [Data preparation](../README.md#pandas-prepare-data)
 
 ```python
 from brainmodelkit.optimization.pandas import optimize
@@ -82,39 +82,15 @@ print(best_params, row["objective_metric"], row["objective_value"])
 <a id="optional-constraint"></a>
 <a id="advanced-configuration"></a>
 
-## Optional: feasibility-first constrained optimization
+## Example 2. Feasibility-first constrained optimization
 
 **Feasibility-first constrained hyperparameter optimization.** BrainModelKit records the requested objective and a separate threshold residual in one Optuna constrained TPE study. Before the first feasible result, smaller violations guide the sampler's preferred ordering. Afterward, the requested objective ranks feasible candidates. TPE can still explore infeasible configurations. The first feasible trial neither stops nor restarts the study. The total budget remains `n_trials`. Neither improvement at every trial nor feasibility is guaranteed.
 
-Choose either variation below with the backend import, data and search space from its quick start. `objective_metric` is what to optimize. `target_metric` is the measurement that must satisfy the condition defined by `target_operator` and `target_limit`.
+`objective_metric` is what to optimize. `target_metric` is the measurement that must satisfy the condition defined by `target_operator` and `target_limit`.
 
 [Parameters and defaults](#parameters) | [Accepted metrics](#metrics-selection-and-migration) | [Models and hyperparameters](#estimator-compatibility) | [Search spaces](#search-spaces)
 
-```python
-inputs = dict(
-    train_df=df_train,  # Required: training DataFrame; no default.
-    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
-    target_col="target",  # Required: binary label column; no default.
-    feature_cols=tuning_features,  # Required: predictor columns; no default.
-    model="logistic_regression",  # Required: classifier; no default.
-    search_space=search_space,  # Required: estimator parameter specifications; no default.
-    n_trials=20,  # Optional: trial budget; default=50.
-    cv=3,  # Optional: folds per trial; default=5.
-)
-```
-
 ### A. Limit shift, maximize KS
-
-```python
-tuning = optimize(
-    **inputs,  # Required inputs and optional budget defined above.
-    objective_metric='ks_oot',  # Optional: selection metric; default="ks" (ks_cv).
-    direction='maximize',  # Optional: maximize/minimize; default="maximize".
-    target_metric='abs_shift_ks_train_oot',  # Optional trio: threshold metric; default=None.
-    target_operator='<=',  # Optional trio: inclusive comparison; default=None.
-    target_limit=0.05,  # Optional trio: decimal threshold; default=None.
-)
-```
 
 Allow an absolute training-validation KS gap of at most five percentage points. Until a candidate qualifies, prefer a smaller excess over 0.05. Among feasible candidates, prefer higher validation KS. Reducing an acceptable gap further gives no ranking advantage unless the gap itself is the objective.
 
@@ -124,18 +100,79 @@ Allow an absolute training-validation KS gap of at most five percentage points. 
 | B | 0.55 | 0.01 | Feasible |
 | C | 0.60 | 0.04 | Selected for higher feasible KS |
 
-### B. Require KS, minimize shift
+#### Spark
+
+Use the prepared PySpark DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`.
 
 ```python
-tuning = optimize(
-    **inputs,  # Required inputs and optional budget defined above.
-    objective_metric='abs_shift_ks_train_oot',  # Optional: selection metric; default="ks" (ks_cv).
-    direction='minimize',  # Optional: maximize/minimize; default="maximize".
-    target_metric='ks_oot',  # Optional trio: threshold metric; default=None.
-    target_operator='>=',  # Optional trio: inclusive comparison; default=None.
-    target_limit=0.50,  # Optional trio: decimal threshold; default=None.
+from brainmodelkit.optimization.pyspark import optimize
+
+tuning_features = ["feature_01", "feature_02"]
+search_space = {"regParam": [0.01, 1.0]}  # Spark ML regularization strength.
+constrained = optimize(
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=tuning_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    objective_metric="ks_oot",  # Optional: selection metric; default="ks" (ks_cv).
+    direction="maximize",  # Optional: maximize/minimize; default="maximize".
+    target_metric="abs_shift_ks_train_oot",  # Optional trio: absolute KS gap; default=None.
+    target_limit=0.05,  # Optional trio: five percentage points; default=None.
+    target_operator="<=",  # Optional trio: inclusive upper bound; default=None.
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
 )
+row = constrained.selected_record
+if constrained.constraint_satisfied:
+    print("Target met")
+else:
+    print("Warning: target missed. Showing the least-violating fallback.")
+print(row["constraint_metric"], row["constraint_operator"], row["constraint_limit"],
+      "observed", row["constraint_observed"], "violation", row["constraint_violation"])
+print(row["objective_metric"], row["objective_value"], constrained.best_params)
+print(constrained.best_model)
 ```
+
+#### pandas
+
+Use the prepared pandas DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`.
+
+```python
+from brainmodelkit.optimization.pandas import optimize
+
+tuning_features = ["feature_01", "feature_02"]
+search_space = {"C": [0.1, 10.0]}  # sklearn inverse regularization strength.
+constrained = optimize(
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=tuning_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    objective_metric="ks_oot",  # Optional: selection metric; default="ks" (ks_cv).
+    direction="maximize",  # Optional: maximize/minimize; default="maximize".
+    target_metric="abs_shift_ks_train_oot",  # Optional trio: absolute KS gap; default=None.
+    target_limit=0.05,  # Optional trio: five percentage points; default=None.
+    target_operator="<=",  # Optional trio: inclusive upper bound; default=None.
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
+)
+row = constrained.selected_record
+if constrained.constraint_satisfied:
+    print("Target met")
+else:
+    print("Warning: target missed. Showing the least-violating fallback.")
+print(row["constraint_metric"], row["constraint_operator"], row["constraint_limit"],
+      "observed", row["constraint_observed"], "violation", row["constraint_violation"])
+print(row["objective_metric"], row["objective_value"], constrained.best_params)
+print(constrained.best_model)
+```
+
+### B. Require KS, minimize shift
+
+For the inverse configuration, use `target_metric="ks_oot"`, `target_operator=">="` and `target_limit=0.50`. Set `objective_metric="abs_shift_ks_train_oot"` and `direction="minimize"` to select the smallest gap among candidates meeting the validation KS floor.
 
 Require validation KS of at least 50%. Until a candidate qualifies, a smaller shortfall means higher KS toward 0.50. Once the floor is met, prefer the smallest absolute training-validation KS gap.
 
@@ -150,21 +187,6 @@ Require validation KS of at least 50%. Until a candidate qualifies, a smaller sh
 ## Reading results and fallback behavior
 
 For unconstrained optimization, the selected completed trial has the best requested objective and `constraint_satisfied` is `None`. For constrained optimization, a feasible candidate takes precedence over every infeasible candidate. If all completed candidates miss the threshold, BrainModelKit warns and returns the one with the smallest remaining violation. Ties go to the better objective, then the earlier trial number. The fallback remains infeasible. Its parameters, fitted model and objective all refer to that same trial.
-
-```python
-row = tuning.selected_record
-if tuning.constraint_satisfied is True:
-    print("Target met")
-elif tuning.constraint_satisfied is False:
-    print("Target missed. Showing the least-violating fallback.")
-else:
-    print("Unconstrained optimization")
-print(row["objective_metric"], row["objective_value"])
-print(row["constraint_metric"], row["constraint_operator"], row["constraint_limit"],
-      "observed", row["constraint_observed"], "violation", row["constraint_violation"])
-print(tuning.best_params)
-print(tuning.best_model)
-```
 
 Each trial fits one model per CV fold and one on all training rows to score
 training and validation. After selection, one final fit on **train_df alone**

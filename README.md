@@ -652,6 +652,10 @@ See [cost evidence and backend differences](docs/selection-costs.md) and
 
 ### Spark optimize hyperparameters
 
+#### Example 1. Traditional hyperparameter optimization
+
+Use the prepared PySpark DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`.
+
 Use the April training and May validation frames from the [Spark preparation](#spark-prepare-data) and feature steps. Install `brainmodelkit[pyspark,optimization]`.
 
 Maximize validation AUC with logistic regression. Pass development validation as `oot_df` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable.
@@ -682,7 +686,46 @@ print(best_params, row["objective_metric"], row["objective_value"])
 
 [Parameters and defaults](docs/optimization.md#parameters) | [Accepted metrics](docs/optimization.md#metrics-selection-and-migration) | [Models and hyperparameters](docs/optimization.md#estimator-compatibility) | [Search spaces](docs/optimization.md#search-spaces) | [Constrained examples](docs/optimization.md#optional-constraint)
 
-For feasibility-first tuning, choose the threshold that matches the decision: [cap the KS gap and maximize validation KS](docs/optimization.md#a-limit-shift-maximize-ks), or [require a validation KS floor and minimize the gap](docs/optimization.md#b-require-ks-minimize-shift).
+#### Example 2. Feasibility-first constrained optimization
+
+Use the prepared PySpark DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`.
+
+Require an absolute training-validation KS gap of at most five percentage points, then maximize validation KS among feasible candidates. Infeasible candidates rank by smallest violation. If all miss, the optimizer warns and returns the closest completed candidate, breaking ties by objective and then earliest trial. Sampling can still explore infeasible candidates, and individual trials can perform worse.
+
+```python
+from brainmodelkit.optimization.pyspark import optimize
+
+tuning_features = ["feature_01", "feature_02"]
+search_space = {"regParam": [0.01, 1.0]}  # Spark ML regularization strength.
+constrained = optimize(
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=tuning_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    objective_metric="ks_oot",  # Optional: selection metric; default="ks" (ks_cv).
+    direction="maximize",  # Optional: maximize/minimize; default="maximize".
+    target_metric="abs_shift_ks_train_oot",  # Optional trio: absolute KS gap; default=None.
+    target_limit=0.05,  # Optional trio: five percentage points; default=None.
+    target_operator="<=",  # Optional trio: inclusive upper bound; default=None.
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
+)
+row = constrained.selected_record
+if constrained.constraint_satisfied:
+    print("Target met")
+else:
+    print("Warning: target missed. Showing the least-violating fallback.")
+print(row["constraint_metric"], row["constraint_operator"], row["constraint_limit"],
+      "observed", row["constraint_observed"], "violation", row["constraint_violation"])
+print(row["objective_metric"], row["objective_value"], constrained.best_params)
+print(constrained.best_model)
+```
+
+For the inverse configuration, use `target_metric="ks_oot"`, `target_operator=">="` and `target_limit=0.50`. Set `objective_metric="abs_shift_ks_train_oot"` and `direction="minimize"` to select the smallest gap among candidates meeting the validation KS floor.
+
+[Parameters and defaults](docs/optimization.md#parameters) | [Accepted metrics](docs/optimization.md#metrics-selection-and-migration) | [Models and hyperparameters](docs/optimization.md#estimator-compatibility) | [Search spaces](docs/optimization.md#search-spaces)
 
 The optimizer also computes stratified CV diagnostics on April; these are not
 forward temporal validation. These two features are fixed before looking at any fold. Learned preprocessing and supervised selection must be fitted
@@ -1140,6 +1183,10 @@ See [cost evidence and backend differences](docs/selection-costs.md) and
 
 ### pandas optimize hyperparameters
 
+#### Example 1. Traditional hyperparameter optimization
+
+Use the prepared pandas DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`.
+
 Use the April training and May validation frames from the [pandas preparation](#pandas-prepare-data) and feature steps. Install `brainmodelkit[pandas,optimization]`.
 
 Maximize validation AUC with logistic regression. Pass development validation as `oot_df` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable.
@@ -1170,7 +1217,46 @@ print(best_params, row["objective_metric"], row["objective_value"])
 
 [Parameters and defaults](docs/optimization.md#parameters) | [Accepted metrics](docs/optimization.md#metrics-selection-and-migration) | [Models and hyperparameters](docs/optimization.md#estimator-compatibility) | [Search spaces](docs/optimization.md#search-spaces) | [Constrained examples](docs/optimization.md#optional-constraint)
 
-For feasibility-first tuning, choose the threshold that matches the decision: [cap the KS gap and maximize validation KS](docs/optimization.md#a-limit-shift-maximize-ks), or [require a validation KS floor and minimize the gap](docs/optimization.md#b-require-ks-minimize-shift).
+#### Example 2. Feasibility-first constrained optimization
+
+Use the prepared pandas DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`.
+
+Require an absolute training-validation KS gap of at most five percentage points, then maximize validation KS among feasible candidates. Infeasible candidates rank by smallest violation. If all miss, the optimizer warns and returns the closest completed candidate, breaking ties by objective and then earliest trial. Sampling can still explore infeasible candidates, and individual trials can perform worse.
+
+```python
+from brainmodelkit.optimization.pandas import optimize
+
+tuning_features = ["feature_01", "feature_02"]
+search_space = {"C": [0.1, 10.0]}  # sklearn inverse regularization strength.
+constrained = optimize(
+    train_df=df_train,  # Required: training DataFrame; no default.
+    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
+    target_col="target",  # Required: binary label column; no default.
+    feature_cols=tuning_features,  # Required: predictor columns; no default.
+    model="logistic_regression",  # Required: classifier; no default.
+    search_space=search_space,  # Required: estimator parameter specifications; no default.
+    objective_metric="ks_oot",  # Optional: selection metric; default="ks" (ks_cv).
+    direction="maximize",  # Optional: maximize/minimize; default="maximize".
+    target_metric="abs_shift_ks_train_oot",  # Optional trio: absolute KS gap; default=None.
+    target_limit=0.05,  # Optional trio: five percentage points; default=None.
+    target_operator="<=",  # Optional trio: inclusive upper bound; default=None.
+    n_trials=20,  # Optional: trial budget; default=50.
+    cv=3,  # Optional: folds per trial; default=5.
+)
+row = constrained.selected_record
+if constrained.constraint_satisfied:
+    print("Target met")
+else:
+    print("Warning: target missed. Showing the least-violating fallback.")
+print(row["constraint_metric"], row["constraint_operator"], row["constraint_limit"],
+      "observed", row["constraint_observed"], "violation", row["constraint_violation"])
+print(row["objective_metric"], row["objective_value"], constrained.best_params)
+print(constrained.best_model)
+```
+
+For the inverse configuration, use `target_metric="ks_oot"`, `target_operator=">="` and `target_limit=0.50`. Set `objective_metric="abs_shift_ks_train_oot"` and `direction="minimize"` to select the smallest gap among candidates meeting the validation KS floor.
+
+[Parameters and defaults](docs/optimization.md#parameters) | [Accepted metrics](docs/optimization.md#metrics-selection-and-migration) | [Models and hyperparameters](docs/optimization.md#estimator-compatibility) | [Search spaces](docs/optimization.md#search-spaces)
 
 The optimizer also computes stratified CV diagnostics on April; these are not
 forward temporal validation. These two features are fixed before looking at any fold. Learned preprocessing and supervised selection must be fitted
