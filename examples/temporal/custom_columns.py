@@ -40,42 +40,30 @@ create_cols = {
 # These options do not duplicate any explicitly passed keyword arguments.
 feature_options = dict(windows=[3], lags=[1], period_unit="months")
 enriched = build_features(
-    df_base=df_base,  # Required: dated measurement history (pd.DataFrame). No default.
-    # Entities and reference dates to enrich.
-    df_spine=df_spine,  # Required: pd.DataFrame. No default.
-    # Entity identifier column names. Type: str | Sequence[str].
-    key_cols=["customer_id", "account_id"],  # Required. No default.
-    # Numeric measurement names, including any requested computed columns. Type: str |
-    # Sequence[str].
+    df_base=df_base,  # Required (DataFrame): dated measurements.
+    df_spine=df_spine,  # Required (DataFrame): entities and reference dates.
+    key_cols=["customer_id", "account_id"],  # Required (list[str]): identifier columns.
     value_cols=[
         "used_balance",
         "credit_limit",
         "total_balance",
         "total_utilization",
-    ],  # Required. No default.
-    # Map a new measurement name to a row-level arithmetic expression over source
-    # columns.
-    create_cols=create_cols,  # Optional: dict | None. Default=None.
-    # Missing-value policy for temporal feature construction. See the temporal guide.
-    nullable=False,  # Optional: bool. Default=True.
-    # Include derived differences, ratios and other relationship features.
-    relative_historico=True,  # Optional: bool. Default=False.
+    ],  # Required (list[str]): measurements to summarize.
+    # Optional (dict): derived column expressions. Default=None.
+    create_cols=create_cols,
+    nullable=False,  # Optional (bool): preserve missing measurements. Default=True.
+    # Optional (bool): compare with past values. Default=False.
+    relative_historico=True,
     **feature_options,
 )
 default = build_features(
-    df_base=df_base,  # Required: dated measurement history (pd.DataFrame). No default.
-    # Entities and reference dates to enrich.
-    df_spine=df_spine,  # Required: pd.DataFrame. No default.
-    # Entity identifier column names. Type: str | Sequence[str].
-    key_cols=["customer_id", "account_id"],  # Required. No default.
-    # Numeric measurement names, including any requested computed columns. Type: str |
-    # Sequence[str].
-    value_cols=["used_balance", "credit_limit"],  # Required. No default.
-    # Map a new measurement name to a row-level arithmetic expression over source
-    # columns.
-    create_cols=None,  # Optional: dict | None. Default=None.
-    # Missing-value policy for temporal feature construction. See the temporal guide.
-    nullable=True,  # Optional: bool. Default=True.
+    df_base=df_base,  # Required (DataFrame): dated measurements.
+    df_spine=df_spine,  # Required (DataFrame): entities and reference dates.
+    key_cols=["customer_id", "account_id"],  # Required (list[str]): identifier columns.
+    # Required (list[str]): measurements to summarize.
+    value_cols=["used_balance", "credit_limit"],
+    create_cols=None,  # Optional (dict): derived column expressions. Default=None.
+    nullable=True,  # Optional (bool): preserve missing measurements. Default=True.
     **feature_options,
 )
 assert enriched.loc[0, "used_balance_mean_3_months"] == 10

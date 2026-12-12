@@ -76,11 +76,11 @@ denominator. Defaults are `min_unique=2`, `max_unique=None`, and
 from brainmodelkit.feature_selection.pyspark import cardinality
 
 result = cardinality(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_unique=2,  # Optional: inclusive lower bound on distinct nonmissing values (int). Default=2.
-    max_unique=None,  # Optional: inclusive upper bound on distinct nonmissing values (int | None). Default=None.
-    max_unique_ratio=None,  # Optional: maximum distinct count divided by total rows (float | None). Default=None.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_unique=2,  # Optional (int): inclusive lower bound on distinct nonmissing values. Default=2.
+    max_unique=None,  # Optional (int): inclusive upper bound on distinct nonmissing values. Default=None.
+    max_unique_ratio=None,  # Optional (float): maximum distinct count divided by total rows. Default=None.
 )
 print(result.selected_features)
 ```
@@ -91,11 +91,11 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import cardinality
 
 result = cardinality(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_unique=2,  # Optional: inclusive lower bound on distinct nonmissing values (int). Default=2.
-    max_unique=100,  # Optional: inclusive upper bound on distinct nonmissing values (int | None). Default=None.
-    max_unique_ratio=0.5,  # Optional: maximum distinct count divided by total rows (float | None). Default=None.
+    df=df,  # Required (DataFrame): input rows.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_unique=2,  # Optional (int): inclusive lower bound on distinct nonmissing values. Default=2.
+    max_unique=100,  # Optional (int): inclusive upper bound on distinct nonmissing values. Default=None.
+    max_unique_ratio=0.5,  # Optional (float): maximum distinct count divided by total rows. Default=None.
 )
 ```
 

@@ -104,20 +104,20 @@ and repeat until `n_feat_final` remain. The final subset is fitted and evaluated
 from brainmodelkit.feature_selection.pyspark import rfe
 
 result = rfe(
-    run_name="example",  # Required: name for this training or selection run (str). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    df_oot=df_validation,  # Required: held-out labeled evaluation rows (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Optional: unique predictor names in model input order (sequence[str]). Default=None.
-    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    step=1,  # Optional: number of predictors removed per elimination round (int). Default=1.
-    n_feat_final=1,  # Optional: number of predictors to retain (int). Default=1.
-    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
-    output_dir="feature_selection_runs",  # Optional: parent directory for saved run artifacts (str). Default='feature_selection_runs'.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (DataFrame). Default=None.
-    mlflow_logging=False,  # Optional: legacy MLflow logging switch (bool). Default=False.
-    signature=False,  # Optional: infer an MLflow model signature (bool). Default=False.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    run_name="example",  # Required (str): training run identifier.
+    target_col="target",  # Required (str): binary target column (0/1).
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    feature_cols=candidate_feature_cols,  # Optional (list[str]): candidate predictors. Default=None.
+    model="logistic_regression",  # Optional (str): classifier. Default="logistic_regression".
+    step=1,  # Optional (int): predictors removed per round. Default=1.
+    n_feat_final=1,  # Optional (int): predictors to retain. Default=1.
+    model_params=None,  # Optional (dict): estimator hyperparameters. Default=None.
+    output_dir="feature_selection_runs",  # Optional (str): artifact directory. Default="feature_selection_runs".
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    mlflow_logging=False,  # Optional (bool): legacy MLflow logging switch. Default=False.
+    signature=False,  # Optional (bool): infer an MLflow model signature. Default=False.
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 )
 print(result.selected_features)
 ```
@@ -128,22 +128,22 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import rfe
 
 result = rfe(
-    run_name="credit_rfe",  # Required: name for this training or selection run (str). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    df_oot=df_validation,  # Required: held-out labeled evaluation rows (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Optional: unique predictor names in model input order (sequence[str]). Default=None.
-    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    step=2,  # Optional: number of predictors removed per elimination round (int). Default=1.
-    n_feat_final=3,  # Optional: number of predictors to retain (int). Default=1.
+    run_name="credit_rfe",  # Required (str): training run identifier.
+    target_col="target",  # Required (str): binary target column (0/1).
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    feature_cols=candidate_feature_cols,  # Optional (list[str]): candidate predictors. Default=None.
+    model="random_forest",  # Optional (str): classifier. Default="logistic_regression".
+    step=2,  # Optional (int): predictors removed per round. Default=1.
+    n_feat_final=3,  # Optional (int): predictors to retain. Default=1.
     model_params={
         "n_estimators": 50,
         "random_state": 42,
-    },  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
-    output_dir="feature_selection_runs",  # Optional: parent directory for saved run artifacts (str). Default='feature_selection_runs'.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (DataFrame). Default=None.
-    mlflow_logging=False,  # Optional: legacy MLflow logging switch (bool). Default=False.
-    signature=False,  # Optional: infer an MLflow model signature (bool). Default=False.
+    },  # Optional (dict): estimator hyperparameters. Default=None.
+    output_dir="feature_selection_runs",  # Optional (str): artifact directory. Default="feature_selection_runs".
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    mlflow_logging=False,  # Optional (bool): legacy MLflow logging switch. Default=False.
+    signature=False,  # Optional (bool): infer an MLflow model signature. Default=False.
 )
 print(result.history)
 print(result.training_result.metrics)

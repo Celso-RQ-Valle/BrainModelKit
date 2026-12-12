@@ -43,13 +43,11 @@ def information_value(
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.information_value(
-            df=df,  # Required: input rows for this operation (DataFrame). No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Minimum information value for retention.
-            min_iv=0.02,  # Optional: float | None. Default=None.
+            df=df,  # Required (DataFrame): input rows.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            # Optional (float): minimum information value for retention. Default=None.
+            min_iv=0.02,
         )
         print(result.selected_features)
 

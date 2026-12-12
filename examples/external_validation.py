@@ -33,32 +33,26 @@ def main():
     df_received = df_received.unionByName(unexpected).unionByName(duplicates)
 
     report = validate_external_dataframe(
-        # Submitted rows with the matching keys.
-        df_sent=df_sent,  # Required: DataFrame. No default.
-        # Returned rows with matching keys, cohort date and numeric score.
-        df_received=df_received,  # Required: DataFrame. No default.
-        # Entity identifier column names.
-        key_cols=["customer_id", "reference_date"],  # Required: list[str]. No default.
-        # Name of the date column in the input frame.
-        date_col="reference_date",  # Required: str. No default.
-        # Numeric score column name.
-        score_col="bureau_score",  # Required: str. No default.
+        df_sent=df_sent,  # Required (DataFrame): submitted rows with the matching keys.
+        # Required (DataFrame): returned rows with matching keys, cohort date and
+        # numeric score.
+        df_received=df_received,
+        # Required (list[str]): identifier columns.
+        key_cols=["customer_id", "reference_date"],
+        date_col="reference_date",  # Required (str): date column.
+        score_col="bureau_score",  # Required (str): score column.
     )
     print(report["matching"])
     report = validate_external_dataframe(
-        # Submitted rows with the matching keys.
-        df_sent=df_sent,  # Required: DataFrame. No default.
-        # Returned rows with matching keys, cohort date and numeric score.
-        df_received=df_received,  # Required: DataFrame. No default.
-        # Entity identifier column names.
-        key_cols=["customer_id", "reference_date"],  # Required: list[str]. No default.
-        # Name of the date column in the input frame.
-        date_col="reference_date",  # Required: str. No default.
-        # Numeric score column name.
-        score_col="bureau_score",  # Required: str. No default.
-        # Reference cohort as YYYYMM; omission chooses the earliest valid received
-        # month.
-        baseline="202601",  # Optional: str | None. Default=None.
+        df_sent=df_sent,  # Required (DataFrame): submitted rows with the matching keys.
+        # Required (DataFrame): returned rows with matching keys, cohort date and
+        # numeric score.
+        df_received=df_received,
+        # Required (list[str]): identifier columns.
+        key_cols=["customer_id", "reference_date"],
+        date_col="reference_date",  # Required (str): date column.
+        score_col="bureau_score",  # Required (str): score column.
+        baseline="202601",  # Optional (str): baseline month (YYYYMM). Default=None.
     )
     print("Baseline:", report["baseline"], "Cutoffs:", report["cutoffs"])
     spark.stop()

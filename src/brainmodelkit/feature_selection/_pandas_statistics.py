@@ -58,12 +58,9 @@ def correlation_filter(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.correlation_filter(
-            # Input rows for this operation.
-            df=df,  # Required: pd.DataFrame. No default.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Selection cutoff for the method-specific statistic.
-            threshold=0.9,  # Optional: float. Default=0.9.
+            df=df,  # Required (DataFrame): input rows.
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            threshold=0.9,  # Optional (float): selection threshold. Default=0.9.
         )
         print(result.selected_features)
 
@@ -102,14 +99,10 @@ def mutual_information(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.mutual_information(
-            # Input rows for this operation.
-            df=df,  # Required: pd.DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Maximum number of highest-ranked features.
-            top_k=1,  # Optional: int | None. Default=None.
+            df=df,  # Required (DataFrame): input rows.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            top_k=1,  # Optional (int): feature limit. Default=None.
         )
         print(result.selected_features)
 
@@ -149,14 +142,12 @@ def chi_square(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.chi_square(
-            # Input rows for this operation.
-            df=df,  # Required: pd.DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["count", "indicator"],  # Required, default=None.
-            # Inclusive p-value cutoff.
-            max_p_value=0.05,  # Optional: float | None. Default=0.05.
+            df=df,  # Required (DataFrame): input rows.
+            target_col="target",  # Required (str): binary target column (0/1).
+            # Required (list[str]): ordered predictors.
+            feature_cols=["count", "indicator"],
+            # Optional (float): inclusive p-value cutoff. Default=0.05.
+            max_p_value=0.05,
         )
         print(result.selected_features)
 
@@ -222,14 +213,11 @@ def anova(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.anova(
-            # Input rows for this operation.
-            df=df,  # Required: pd.DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Inclusive p-value cutoff.
-            max_p_value=0.05,  # Optional: float | None. Default=0.05.
+            df=df,  # Required (DataFrame): input rows.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            # Optional (float): inclusive p-value cutoff. Default=0.05.
+            max_p_value=0.05,
         )
         print(result.selected_features)
 
@@ -264,14 +252,11 @@ def information_value(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.information_value(
-            # Input rows for this operation.
-            df=df,  # Required: pd.DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Minimum information value for retention.
-            min_iv=0.02,  # Optional: float | None. Default=None.
+            df=df,  # Required (DataFrame): input rows.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            # Optional (float): minimum information value for retention. Default=None.
+            min_iv=0.02,
         )
         print(result.selected_features)
 

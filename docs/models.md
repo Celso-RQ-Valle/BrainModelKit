@@ -64,25 +64,25 @@ from brainmodelkit.optimization.pandas import optimize
 
 ### Run the search
 
-Use the April training and May validation frames from [Spark preparation](modeling-journeys.md#spark-build-features) or [pandas preparation](modeling-journeys.md#pandas-build-features). Each needs the two ordered numeric predictors below and a binary 0/1 target with both classes. Choose the model and search dictionary for that backend before running this call. Reserve June for final evaluation.
+Use the April training and May validation frames from [Spark preparation](../README.md#spark-build-features) or [pandas preparation](../README.md#pandas-build-features). Each needs the two ordered numeric predictors below and a binary 0/1 target with both classes. Choose the model and search dictionary for that backend before running this call. Reserve June for final evaluation.
 
 ```python
 # Define model and search_space using one backend-specific example below.
 tuning = optimize(
-    df_train=df_train,  # Required: labeled rows used for fitting (backend DataFrame). No default.
-    df_oot=df_validation,  # Required: validation rows used to compare trials (backend DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    target_col="target",  # Required (str): binary target column (0/1).
     feature_cols=[
         "feature_01",
         "feature_02",
-    ],  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    model=model,  # Required: estimator or supported algorithm (str or estimator). No default.
-    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
-    objective_metric="auc_oot",  # Optional: objective metric (str). Default='ks'.
-    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
-    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
-    cv=3,  # Optional: number of validation folds (int). Default=5.
-    save_trials_path="optimization_trials.csv",  # Optional: save trials path (str | None). Default=None.
+    ],  # Required (list[str]): ordered predictors.
+    model=model,  # Required (estimator): estimator.
+    search_space=search_space,  # Required (dict): candidate hyperparameter specifications.
+    objective_metric="auc_oot",  # Optional (str): metric to optimize. Default="ks".
+    direction="maximize",  # Optional (str): optimization direction. Default="maximize".
+    n_trials=20,  # Optional (int): optimization trials. Default=50.
+    cv=3,  # Optional (int): cross-validation folds. Default=5.
+    save_trials_path="optimization_trials.csv",  # Optional (str): trial report destination. Default=None.
 )
 best_params = tuning.best_params
 row = tuning.selected_record

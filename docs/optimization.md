@@ -25,7 +25,7 @@ Both backends accept each mode.
 
 ### Spark
 
-Use the prepared PySpark DataFrames `df_train` (training) and `df_validation` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`. [Data preparation](modeling-journeys.md#spark-build-features)
+Use the prepared PySpark DataFrames `df_train` (training) and `df_validation` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`. [Data preparation](../README.md#spark-build-features)
 
 ```python
 from brainmodelkit.optimization.pyspark import optimize
@@ -33,17 +33,17 @@ from brainmodelkit.optimization.pyspark import optimize
 feature_cols = ["feature_01", "feature_02"]
 search_space = {"regParam": [0.01, 1.0]}  # Spark ML regularization strength.
 tuning = optimize(
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    df_oot=df_validation,  # Required: validation rows used to compare trials (DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
-    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
-    objective_metric="auc_oot",  # Optional: objective metric (str). Default='ks'.
-    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
-    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
-    cv=3,  # Optional: number of validation folds (int). Default=5.
-    save_trials_path="optimization_trials.csv",  # Optional: save trials path (str | None). Default=None.
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    model="logistic_regression",  # Required (str): classifier.
+    search_space=search_space,  # Required (dict): candidate hyperparameter specifications.
+    objective_metric="auc_oot",  # Optional (str): metric to optimize. Default="ks".
+    direction="maximize",  # Optional (str): optimization direction. Default="maximize".
+    n_trials=20,  # Optional (int): optimization trials. Default=50.
+    cv=3,  # Optional (int): cross-validation folds. Default=5.
+    save_trials_path="optimization_trials.csv",  # Optional (str): trial report destination. Default=None.
 )
 best_params = tuning.best_params
 row = tuning.selected_record
@@ -53,7 +53,7 @@ print(best_params, row["objective_metric"], row["objective_value"])
 
 ### pandas
 
-Use the prepared pandas DataFrames `df_train` (training) and `df_validation` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`. [Data preparation](modeling-journeys.md#pandas-build-features)
+Use the prepared pandas DataFrames `df_train` (training) and `df_validation` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`. [Data preparation](../README.md#pandas-build-features)
 
 ```python
 from brainmodelkit.optimization.pandas import optimize
@@ -61,17 +61,17 @@ from brainmodelkit.optimization.pandas import optimize
 feature_cols = ["feature_01", "feature_02"]
 search_space = {"C": [0.1, 10.0]}  # sklearn inverse regularization strength.
 tuning = optimize(
-    df_train=df_train,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    df_oot=df_validation,  # Required: validation rows used to compare trials (pd.DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
-    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
-    objective_metric="auc_oot",  # Optional: objective metric (str). Default='ks'.
-    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
-    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
-    cv=3,  # Optional: number of validation folds (int). Default=5.
-    save_trials_path="optimization_trials.csv",  # Optional: save trials path (str | None). Default=None.
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    model="logistic_regression",  # Required (str): classifier.
+    search_space=search_space,  # Required (dict): candidate hyperparameter specifications.
+    objective_metric="auc_oot",  # Optional (str): metric to optimize. Default="ks".
+    direction="maximize",  # Optional (str): optimization direction. Default="maximize".
+    n_trials=20,  # Optional (int): optimization trials. Default=50.
+    cv=3,  # Optional (int): cross-validation folds. Default=5.
+    save_trials_path="optimization_trials.csv",  # Optional (str): trial report destination. Default=None.
 )
 best_params = tuning.best_params
 row = tuning.selected_record
@@ -110,19 +110,19 @@ from brainmodelkit.optimization.pyspark import optimize
 feature_cols = ["feature_01", "feature_02"]
 search_space = {"regParam": [0.01, 1.0]}  # Spark ML regularization strength.
 constrained = optimize(
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    df_oot=df_validation,  # Required: validation rows used to compare trials (DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
-    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
-    objective_metric="ks_oot",  # Optional: objective metric (str). Default='ks'.
-    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
-    target_metric="abs_shift_ks_train_oot",  # Optional: metric constrained during trial selection (str | None). Default=None.
-    target_limit=0.05,  # Optional: constraint threshold in decimal units (float | None). Default=None.
-    target_operator="<=",  # Optional: inclusive constraint comparison (<= or >=) (str | None). Default=None.
-    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
-    cv=3,  # Optional: number of validation folds (int). Default=5.
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    model="logistic_regression",  # Required (str): classifier.
+    search_space=search_space,  # Required (dict): candidate hyperparameter specifications.
+    objective_metric="ks_oot",  # Optional (str): metric to optimize. Default="ks".
+    direction="maximize",  # Optional (str): optimization direction. Default="maximize".
+    target_metric="abs_shift_ks_train_oot",  # Optional (str): metric to constrain. Default=None.
+    target_limit=0.05,  # Optional (float): constraint threshold. Default=None.
+    target_operator="<=",  # Optional (str): constraint comparison (<= or >=). Default=None.
+    n_trials=20,  # Optional (int): optimization trials. Default=50.
+    cv=3,  # Optional (int): cross-validation folds. Default=5.
 )
 row = constrained.selected_record
 if constrained.constraint_satisfied:
@@ -152,19 +152,19 @@ from brainmodelkit.optimization.pandas import optimize
 feature_cols = ["feature_01", "feature_02"]
 search_space = {"C": [0.1, 10.0]}  # sklearn inverse regularization strength.
 constrained = optimize(
-    df_train=df_train,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    df_oot=df_validation,  # Required: validation rows used to compare trials (pd.DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
-    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
-    objective_metric="ks_oot",  # Optional: objective metric (str). Default='ks'.
-    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
-    target_metric="abs_shift_ks_train_oot",  # Optional: metric constrained during trial selection (str | None). Default=None.
-    target_limit=0.05,  # Optional: constraint threshold in decimal units (float | None). Default=None.
-    target_operator="<=",  # Optional: inclusive constraint comparison (<= or >=) (str | None). Default=None.
-    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
-    cv=3,  # Optional: number of validation folds (int). Default=5.
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    model="logistic_regression",  # Required (str): classifier.
+    search_space=search_space,  # Required (dict): candidate hyperparameter specifications.
+    objective_metric="ks_oot",  # Optional (str): metric to optimize. Default="ks".
+    direction="maximize",  # Optional (str): optimization direction. Default="maximize".
+    target_metric="abs_shift_ks_train_oot",  # Optional (str): metric to constrain. Default=None.
+    target_limit=0.05,  # Optional (float): constraint threshold. Default=None.
+    target_operator="<=",  # Optional (str): constraint comparison (<= or >=). Default=None.
+    n_trials=20,  # Optional (int): optimization trials. Default=50.
+    cv=3,  # Optional (int): cross-validation folds. Default=5.
 )
 row = constrained.selected_record
 if constrained.constraint_satisfied:

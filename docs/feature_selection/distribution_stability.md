@@ -76,18 +76,16 @@ df_validation = df_train.assign(
 )
 for strict in (False, True):
     result = distribution_stability(
-        df_train=df_train,  # Required: reference rows for deriving bins; label unnecessary (pd.DataFrame). No default.
-        df_oot=df_validation,  # Required: comparison rows; label unnecessary (pd.DataFrame). No default.
-        feature_cols=[
-            "balance"
-        ],  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-        max_psi=0.0,  # Optional: inclusive upper bound on feature PSI (float). Default=0.1.
+        df_train=df_train,  # Required (DataFrame): training population.
+        df_oot=df_validation,  # Required (DataFrame): development validation rows.
+        feature_cols=["balance"],  # Required (list[str]): ordered predictors.
+        max_psi=0.0,  # Optional (float): inclusive upper bound on feature PSI. Default=0.1.
         group_by=[
             "region",
             "channel",
             "month",
-        ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
-        require_all_groups=strict,  # Optional: require the cutoff in every observed group as well as overall (bool). Default=False.
+        ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
+        require_all_groups=strict,  # Optional (bool): require the cutoff in every observed group as well as overall. Default=False.
     )
     print(result.selected_features)
     print(result.grouped_table)
@@ -108,18 +106,16 @@ df_validation = spark.createDataFrame(
 )
 for strict in (False, True):
     result = distribution_stability(
-        df_train=df_train,  # Required: reference rows for deriving bins; label unnecessary (DataFrame). No default.
-        df_oot=df_validation,  # Required: comparison rows; label unnecessary (DataFrame). No default.
-        feature_cols=[
-            "balance"
-        ],  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-        max_psi=0.0,  # Optional: inclusive upper bound on feature PSI (float). Default=0.1.
+        df_train=df_train,  # Required (DataFrame): training population.
+        df_oot=df_validation,  # Required (DataFrame): development validation rows.
+        feature_cols=["balance"],  # Required (list[str]): ordered predictors.
+        max_psi=0.0,  # Optional (float): inclusive upper bound on feature PSI. Default=0.1.
         group_by=[
             "region",
             "channel",
             "month",
-        ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
-        require_all_groups=strict,  # Optional: require the cutoff in every observed group as well as overall (bool). Default=False.
+        ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
+        require_all_groups=strict,  # Optional (bool): require the cutoff in every observed group as well as overall. Default=False.
     )
     print(result.selected_features)
     result.grouped_table.show()

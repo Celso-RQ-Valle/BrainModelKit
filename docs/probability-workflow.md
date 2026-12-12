@@ -93,11 +93,11 @@ from brainmodelkit.calibration.pyspark import LogisticCalibrator
 spark = SparkSession.builder.getOrCreate()
 df_predictions = spark.createDataFrame([(0.15,), (0.75,)], "score double")
 calibrated = LogisticCalibrator(
-    intercept=-0.2,  # Optional: intercept of the logistic calibration equation (float | None). Default=None.
-    slope=1.1,  # Optional: multiplier applied to the transformed input in the calibration equation (float | None). Default=None.
+    intercept=-0.2,  # Optional (float): calibration intercept. Default=None.
+    slope=1.1,  # Optional (float): calibration slope. Default=None.
 ).transform(
-    df=df_predictions,  # Required: input rows for this operation (DataFrame). No default.
-    input_col="score",  # Optional: input score or probability column (str). Default='score'.
+    df=df_predictions,  # Required (DataFrame): scored observations.
+    input_col="score",  # Optional (str): input score column. Default="score".
 )
 ```
 
@@ -123,24 +123,24 @@ df_calibration = pd.DataFrame(
     }
 )
 manual = LogisticCalibrator(
-    intercept=-0.2,  # Optional: intercept of the logistic calibration equation (float | None). Default=None.
-    slope=1.1,  # Optional: multiplier applied to the transformed input in the calibration equation (float | None). Default=None.
+    intercept=-0.2,  # Optional (float): calibration intercept. Default=None.
+    slope=1.1,  # Optional (float): calibration slope. Default=None.
 )
 calibrated = manual.transform(
-    df=df_predictions,  # Required: input rows for this operation (pd.DataFrame). No default.
-    input_col="score",  # Optional: input score or probability column (str). Default='score'.
-    output_col="display_probability",  # Optional: destination column name (str). Default='calibrated_probability'.
-    event_col="event_probability",  # Optional: optional additional column for event probability (str | None). Default=None.
-    non_event_col="non_event_probability",  # Optional: optional additional column for complementary probability (str | None). Default=None.
+    df=df_predictions,  # Required (DataFrame): scored observations.
+    input_col="score",  # Optional (str): input score column. Default="score".
+    output_col="display_probability",  # Optional (str): output column. Default="calibrated_probability".
+    event_col="event_probability",  # Optional (str): additional column for event probability. Default=None.
+    non_event_col="non_event_probability",  # Optional (str): additional column for complementary probability. Default=None.
 )
 
 fitted = LogisticCalibrator(
-    event_label=1,  # Optional: class value treated as the event (Any). Default=1.
+    event_label=1,  # Optional (int): class value treated as the event. Default=1.
 ).fit(
-    df=df_calibration,  # Required: input rows for this operation (pd.DataFrame). No default.
-    input_col="score",  # Optional: input score or probability column (str). Default='score'.
-    target_col="default_flag",  # Optional: binary label column (0/1 in these examples) (str). Default='target'.
-    weight_col="sample_weight",  # Optional: optional numeric observation-weight column (str | None). Default=None.
+    df=df_calibration,  # Required (DataFrame): calibration population.
+    input_col="score",  # Optional (str): input score column. Default="score".
+    target_col="default_flag",  # Optional (str): binary target column (0/1). Default="target".
+    weight_col="sample_weight",  # Optional (str): numeric observation-weight column. Default=None.
 )
 print(fitted.intercept, fitted.slope, fitted.ranking, fitted.diagnostics_)
 ```
@@ -231,18 +231,18 @@ Event probabilities `0`, `0.2`, `1` map to `1000`, `800`, `0`. Non-event probabi
 from brainmodelkit.scoring.pandas import ScoreAligner
 
 aligner = ScoreAligner(
-    score_min=300,  # Optional: lower endpoint of score scale (float). Default=0.0.
-    score_max=850,  # Optional: upper endpoint of score scale (float). Default=1000.0.
-    decimals=0,  # Optional: number of decimal places for displayed scores (int | None). Default=None.
+    score_min=300,  # Optional (int): lower score bound. Default=0.0.
+    score_max=850,  # Optional (int): upper score bound. Default=1000.0.
+    decimals=0,  # Optional (int): number of decimal places for displayed scores. Default=None.
 )
 scored = aligner.transform(
-    df=calibrated,  # Required: input rows for this operation (pd.DataFrame). No default.
-    input_col="event_probability",  # Optional: input score or probability column (str). Default='score'.
+    df=calibrated,  # Required (DataFrame): input rows.
+    input_col="event_probability",  # Optional (str): input score column. Default="score".
 )
 recovered = aligner.inverse_transform(
-    df=scored,  # Required: input rows for this operation (pd.DataFrame). No default.
-    input_col="business_score_unrounded",  # Optional: input score or probability column (str). Default='business_score'.
-    output_col="recovered_event",  # Optional: destination column name (str). Default='event_probability'.
+    df=scored,  # Required (DataFrame): input rows.
+    input_col="business_score_unrounded",  # Optional (str): input score column. Default="business_score".
+    output_col="recovered_event",  # Optional (str): output column. Default="event_probability".
 )
 ```
 
@@ -278,51 +278,47 @@ from brainmodelkit.pandas import ModelExplainer, PredictionPipeline
 
 df_scoring = df_oot.assign(customer_id=range(len(df_oot)), month=6)
 workflow = PredictionPipeline(
-    model=result,  # Required: fitted predictor, TrainingResult or ArtifactSpec. No default.
-    feature_cols=feature_cols,  # Optional: unique predictor names in model input order (list[str] | None). Default=None.
-    event_label=1,  # Optional: class value treated as the event (int). Default=None.
-    calibrator=fitted,  # Optional: optional fitted or manually specified LogisticCalibrator (LogisticCalibrator | None). Default=None.
-    score_aligner=aligner,  # Optional: optional ScoreAligner defining the fixed display scale (ScoreAligner | None). Default=None.
+    model=result,  # Required (TrainingResult): trained model.
+    feature_cols=feature_cols,  # Optional (list[str]): ordered predictors. Default=None.
+    event_label=1,  # Optional (int): class value treated as the event. Default=None.
+    calibrator=fitted,  # Optional (LogisticCalibrator): fitted probability calibrator. Default=None.
+    score_aligner=aligner,  # Optional (ScoreAligner): business score mapping. Default=None.
 )
 df_predictions = workflow.transform(
-    df=df_scoring,  # Required: input rows for this operation (pd.DataFrame). No default.
+    df=df_scoring,  # Required (DataFrame): rows to score.
 )
 explainer = ModelExplainer(
-    model=workflow,  # Required: fitted predictor, TrainingResult or ArtifactSpec. No default.
-    df_reference=df_train[
-        feature_cols
-    ],  # Required: background (pd.DataFrame). No default.
+    model=workflow,  # Required (PredictionPipeline): pipeline to explain.
+    df_reference=df_train[feature_cols],  # Required (DataFrame): reference population.
     key_cols=[
         "customer_id",
         "month",
-    ],  # Optional: entity identifier column names (list[str] | None). Default=None.
-    target="business_score",  # Optional: target (str). Default='raw'.
-    method="permutation",  # Optional: method (str). Default='optimized'.
-    max_background=100,  # Optional: maximum number of sampled reference rows (int). Default=100.
-    max_rows=50,  # Optional: maximum number of rows permitted for the bounded operation (int). Default=1000.
-    max_evals=501,  # Optional: evaluation budget for permutation explanations (int). Default=501.
-    seed=42,  # Optional: seed for the randomized operation (int). Default=42.
-    reference_id="training-reference-v1",  # Optional: identifier recorded for the explanation reference dataset (str | None). Default=None.
+    ],  # Optional (list[str]): identifier columns. Default=None.
+    target="business_score",  # Optional (str): target. Default="raw".
+    method="permutation",  # Optional (str): method. Default="optimized".
+    max_background=100,  # Optional (int): reference sample limit. Default=100.
+    max_rows=50,  # Optional (int): local explanation row limit. Default=1000.
+    max_evals=501,  # Optional (int): explanation evaluation budget. Default=501.
+    seed=42,  # Optional (int): random seed. Default=42.
+    reference_id="training-reference-v1",  # Optional (str): identifier recorded for the explanation reference dataset. Default=None.
 )
 result = explainer.explain(
-    df=df_predictions.head(
-        10
-    ),  # Required: input rows for this operation (pd.DataFrame). No default.
+    df=df_predictions.head(10),  # Required (DataFrame): input rows.
 )
 print(
     result.summary(
-        observation=0,  # Optional: zero-based observation index within the local result (int). Default=0.
+        observation=0,  # Optional (int): zero-based observation index within the local result. Default=0.
     )
 )
 print(
     result.top_contributors(
-        observation=0,  # Optional: zero-based observation index within the local result (int). Default=0.
-        top_k=3,  # Optional: maximum number of highest-ranked features (int). Default=5.
+        observation=0,  # Optional (int): zero-based observation index within the local result. Default=0.
+        top_k=3,  # Optional (int): feature limit. Default=5.
     )
 )
 result.waterfall(
-    observation=0,  # Optional: zero-based observation index within the local result (int). Default=0.
-    top_k=5,  # Optional: maximum number of highest-ranked features (int). Default=10.
+    observation=0,  # Optional (int): zero-based observation index within the local result. Default=0.
+    top_k=5,  # Optional (int): feature limit. Default=10.
 )
 ```
 
@@ -466,10 +462,10 @@ from brainmodelkit.calibration.pyspark import LogisticCalibrator as SparkCalibra
 from brainmodelkit.scoring.pyspark import ScoreAligner as SparkAligner
 
 spark_calibrator = SparkCalibrator.load(
-    path="calibration.json",  # Required: path to the saved calibration JSON (str or Path). No default.
+    path="calibration.json",  # Required (str): artifact location.
 )
 spark_aligner = SparkAligner.from_dict(
-    data=aligner.to_dict(),  # Required: versioned ScoreAligner configuration (dict). No default.
+    data=aligner.to_dict(),  # Required (dict): versioned ScoreAligner configuration.
 )
 ```
 

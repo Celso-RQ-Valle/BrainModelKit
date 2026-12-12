@@ -56,11 +56,10 @@ def completeness(
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.completeness(
-            df=df,  # Required: input rows for this operation (DataFrame). No default.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Minimum fraction of nonmissing values.
-            min_completeness=0.7,  # Optional: float. Default=0.7.
+            df=df,  # Required (DataFrame): input rows.
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            # Optional (float): minimum nonmissing fraction. Default=0.7.
+            min_completeness=0.7,
         )
         print(result.selected_features)
 
@@ -153,9 +152,8 @@ def variance_filter(
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.variance_filter(
-            df=df,  # Required: input rows for this operation (DataFrame). No default.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
+            df=df,  # Required (DataFrame): input rows.
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
         )
         print(result.selected_features)
 
@@ -197,11 +195,11 @@ def cardinality(
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.cardinality(
-            df=df,  # Required: input rows for this operation (DataFrame). No default.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["category"],  # Required, default=None.
-            # Inclusive upper bound on distinct nonmissing values.
-            max_unique=100,  # Optional: int | None. Default=None.
+            df=df,  # Required (DataFrame): input rows.
+            feature_cols=["category"],  # Required (list[str]): ordered predictors.
+            # Optional (int): inclusive upper bound on distinct nonmissing values.
+            # Default=None.
+            max_unique=100,
         )
         print(result.selected_features)
 

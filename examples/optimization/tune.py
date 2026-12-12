@@ -36,27 +36,22 @@ def run(backend, path):
 
     feature_cols = columns[1:]
     inputs = dict(
-        # Labeled training rows.
-        df_train=df_train,  # Required: backend DataFrame. No default.
-        # Independent tuning validation rows.
-        df_oot=df_validation,  # Required: backend DataFrame. No default.
-        target_col="target",  # Required: 0/1 target column name (str). No default.
-        # Ordered predictor names.
-        feature_cols=feature_cols,  # Required: list[str]. No default.
-        # Classifier name.
-        model="logistic_regression",  # Required: str here. No default.
-        # Estimator search specifications (dict). Two numeric bounds define an interval.
-        search_space=search_space,  # Required, No default.
-        n_trials=2,  # Optional: maximum optimization trials (int). Default=50.
-        # Cross-validation folds per trial.
-        cv=2,  # Optional: int, at least 2. Default=5.
+        df_train=df_train,  # Required (DataFrame): training population.
+        df_oot=df_validation,  # Required (DataFrame): development validation rows.
+        target_col="target",  # Required (str): binary target column (0/1).
+        feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+        model="logistic_regression",  # Required (str): classifier.
+        # Required (dict): candidate hyperparameter specifications.
+        search_space=search_space,
+        n_trials=2,  # Optional (int): optimization trials. Default=50.
+        cv=2,  # Optional (int): cross-validation folds. Default=5.
     )
 
     if path == "traditional":
         tuning = optimize(
             **inputs,
-            # Objective metric.
-            objective_metric="auc_oot",  # Optional: str. Default='ks'.
+            # Optional (str): metric to optimize. Default="ks".
+            objective_metric="auc_oot",
         )
         row = tuning.selected_record
         print(tuning.best_params, row["objective_metric"], row["objective_value"])
@@ -64,30 +59,28 @@ def run(backend, path):
     if path == "limit-gap":
         tuning = optimize(
             **inputs,
-            # Objective metric.
-            objective_metric="ks_oot",  # Optional: str. Default='ks'.
-            # Maximize or minimize the objective.
-            direction="maximize",  # Optional: str. Default='maximize'.
-            # Metric constrained during trial selection. Type: str | None.
-            target_metric="abs_shift_ks_train_oot",  # Optional. Default=None.
-            # Inclusive constraint comparison (<= or >=).
-            target_operator="<=",  # Optional: str | None. Default=None.
-            # Constraint threshold in decimal units.
-            target_limit=0.05,  # Optional: float | None. Default=None.
+            # Optional (str): metric to optimize. Default="ks".
+            objective_metric="ks_oot",
+            # Optional (str): optimization direction. Default="maximize".
+            direction="maximize",
+            # Optional (str): metric to constrain. Default=None.
+            target_metric="abs_shift_ks_train_oot",
+            # Optional (str): constraint comparison (<= or >=). Default=None.
+            target_operator="<=",
+            target_limit=0.05,  # Optional (float): constraint threshold. Default=None.
         )
     else:
         tuning = optimize(
             **inputs,
-            # Objective metric.
-            objective_metric="abs_shift_ks_train_oot",  # Optional: str. Default='ks'.
-            # Maximize or minimize the objective.
-            direction="minimize",  # Optional: str. Default='maximize'.
-            # Metric constrained during trial selection.
-            target_metric="ks_oot",  # Optional: str | None. Default=None.
-            # Inclusive constraint comparison (<= or >=).
-            target_operator=">=",  # Optional: str | None. Default=None.
-            # Constraint threshold in decimal units.
-            target_limit=0.50,  # Optional: float | None. Default=None.
+            # Optional (str): metric to optimize. Default="ks".
+            objective_metric="abs_shift_ks_train_oot",
+            # Optional (str): optimization direction. Default="maximize".
+            direction="minimize",
+            # Optional (str): metric to constrain. Default=None.
+            target_metric="ks_oot",
+            # Optional (str): constraint comparison (<= or >=). Default=None.
+            target_operator=">=",
+            target_limit=0.50,  # Optional (float): constraint threshold. Default=None.
         )
     row = tuning.selected_record
     if tuning.constraint_satisfied is True:

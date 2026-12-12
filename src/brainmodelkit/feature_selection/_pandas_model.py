@@ -65,14 +65,10 @@ def feature_importance_selection(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.feature_importance_selection(
-            # Labeled rows used for fitting.
-            df_train=df_train,  # Required: pd.DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Maximum number of highest-ranked features.
-            top_k=1,  # Optional: int | None. Default=None.
+            df_train=df_train,  # Required (DataFrame): training population.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            top_k=1,  # Optional (int): feature limit. Default=None.
         )
         print(result.selected_features)
 
@@ -141,12 +137,9 @@ def l1_selection(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.l1_selection(
-            # Labeled rows used for fitting.
-            df_train=df_train,  # Required: pd.DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
+            df_train=df_train,  # Required (DataFrame): training population.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
         )
         print(result.selected_features)
 
@@ -212,14 +205,10 @@ def permutation_importance_selection(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.permutation_importance_selection(
-            # Fit on training rows using the same ordered predictors.
-            model=model,  # Required: fitted estimator. No default.
-            # Input rows for this operation.
-            df=df_validation,  # Required: pd.DataFrame. No default.
-            # Binary label column (0/1 in these examples).
-            target_col="target",  # Required: str. No default.
-            # Unique predictor names in model input order.
-            feature_cols=["income", "age"],  # Required: Sequence[str]. No default.
+            model=model,  # Required (fitted model): predictor to explain or score.
+            df=df_validation,  # Required (DataFrame): validation population.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
         )
         print(result.selected_features)
 

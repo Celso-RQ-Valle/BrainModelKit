@@ -49,14 +49,10 @@ def feature_importance_selection(
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.feature_importance_selection(
-            # Labeled rows used for fitting.
-            df_train=df_train,  # Required: DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Maximum number of highest-ranked features.
-            top_k=1,  # Optional: int | None. Default=None.
+            df_train=df_train,  # Required (DataFrame): training population.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            top_k=1,  # Optional (int): feature limit. Default=None.
         )
         print(result.selected_features)
 
@@ -151,12 +147,9 @@ def l1_selection(
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.l1_selection(
-            # Labeled rows used for fitting.
-            df_train=df_train,  # Required: DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
+            df_train=df_train,  # Required (DataFrame): training population.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
         )
         print(result.selected_features)
 

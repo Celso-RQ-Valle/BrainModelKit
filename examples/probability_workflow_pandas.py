@@ -50,89 +50,77 @@ def main(output: Path) -> None:
         for a, b in [(0, 1000), (1000, 1200), (1200, 1600), (1600, 2000)]
     )
     trained = train_model(
-        # Name for this training or selection run.
-        run_name="credit_probability",  # Required: str. No default.
-        # Binary label column (0/1 in these examples).
-        target_col="default_flag",  # Required: str. No default.
-        # Unique predictor names in model input order.
-        feature_cols=feature_cols,  # Required: sequence[str]. No default.
-        # Labeled rows used for fitting.
-        df_train=df_train,  # Required: DataFrame. No default.
-        # Held-out labeled evaluation rows.
-        df_oot=df_validation,  # Required: DataFrame. No default.
-        # Estimator or supported algorithm. Type: str or estimator.
+        run_name="credit_probability",  # Required (str): training run identifier.
+        target_col="default_flag",  # Required (str): binary target column (0/1).
+        feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+        df_train=df_train,  # Required (DataFrame): training population.
+        df_oot=df_validation,  # Required (DataFrame): development validation rows.
         model=make_pipeline(
             StandardScaler(), LogisticRegression()
-        ),  # Optional. Default='logistic_regression'.
-        # Artifact destination (folder, mlflow or none). Type: Literal['folder',
-        # 'mlflow', 'none'].
-        save_model_to="none",  # Optional. Default="folder".
+        ),  # Optional (estimator): estimator. Default="logistic_regression".
+        # Optional (str): folder, mlflow or none. Default="folder".
+        save_model_to="none",
     )
     # Fitting sees only held-out calibration predictions. OOF predictions could
     # replace this set; never fit calibration on in-sample training predictions.
     base = PredictionPipeline(
-        # Estimator or supported algorithm.
-        model=trained,  # Required: fitted model or artifact. No default.
-        # Unique predictor names in model input order.
-        feature_cols=feature_cols,  # Optional: list[str] | None. Default=None.
+        model=trained,  # Required (TrainingResult): trained model.
+        # Optional (list[str]): ordered predictors. Default=None.
+        feature_cols=feature_cols,
     )
     cal_predictions = base.transform(
-        # Input rows for this operation.
-        df=df_calibration,  # Required: pd.DataFrame. No default.
+        df=df_calibration,  # Required (DataFrame): calibration population.
     )
     fitted = LogisticCalibrator(
-        # Ordered feature names recorded with this configuration.
-        feature_order=feature_cols,  # Optional: list[str]. Default=[].
+        # Optional (list[str]): ordered feature names recorded with this configuration.
+        # Default=[].
+        feature_order=feature_cols,
     ).fit(
-        # Input rows for this operation.
-        df=cal_predictions,  # Required: pd.DataFrame. No default.
-        # Input score or probability column.
-        input_col="event_probability",  # Optional: str. Default='score'.
-        # Binary label column (0/1 in these examples).
-        target_col="default_flag",  # Optional: str. Default='target'.
+        df=cal_predictions,  # Required (DataFrame): input rows.
+        # Optional (str): input score column. Default="score".
+        input_col="event_probability",
+        # Optional (str): binary target column (0/1). Default="target".
+        target_col="default_flag",
     )
     manual = LogisticCalibrator(
-        # Intercept of the logistic calibration equation.
-        intercept=-0.1,  # Optional: float | None. Default=None.
-        # Multiplier applied to the transformed input in the calibration equation.
-        slope=0.9,  # Optional: float | None. Default=None.
-        # Ordered feature names recorded with this configuration.
-        feature_order=feature_cols,  # Optional: list[str]. Default=[].
+        intercept=-0.1,  # Optional (float): calibration intercept. Default=None.
+        slope=0.9,  # Optional (float): calibration slope. Default=None.
+        # Optional (list[str]): ordered feature names recorded with this configuration.
+        # Default=[].
+        feature_order=feature_cols,
     )
     print(
         "Manual parameters are a transformation, not proof of calibration:",
         manual.to_dict(),
     )
     aligner = ScoreAligner(
-        # Number of decimal places for displayed scores.
-        decimals=0,  # Optional: int | None. Default=None.
-        # Ordered feature names recorded with this configuration.
-        feature_order=feature_cols,  # Optional: list[str]. Default=[].
+        # Optional (int): number of decimal places for displayed scores. Default=None.
+        decimals=0,
+        # Optional (list[str]): ordered feature names recorded with this configuration.
+        # Default=[].
+        feature_order=feature_cols,
     )
     workflow = PredictionPipeline(
-        # Estimator or supported algorithm.
-        model=trained,  # Required: fitted model or artifact. No default.
-        # Unique predictor names in model input order.
-        feature_cols=feature_cols,  # Optional: list[str] | None. Default=None.
-        # Optional fitted or manually specified LogisticCalibrator.
-        calibrator=fitted,  # Optional: LogisticCalibrator | None. Default=None.
-        # Optional ScoreAligner defining the fixed display scale.
-        score_aligner=aligner,  # Optional: ScoreAligner | None. Default=None.
+        model=trained,  # Required (TrainingResult): trained model.
+        # Optional (list[str]): ordered predictors. Default=None.
+        feature_cols=feature_cols,
+        # Optional (LogisticCalibrator): fitted probability calibrator. Default=None.
+        calibrator=fitted,
+        # Optional (ScoreAligner): business score mapping. Default=None.
+        score_aligner=aligner,
     )
     # Final evaluation is used only after all choices above are frozen.
     df_predictions = workflow.transform(
-        # Input rows for this operation.
-        df=df_test,  # Required: pd.DataFrame. No default.
+        df=df_test,  # Required (DataFrame): input rows.
     )
     reports = compare_calibration(
-        # Input rows for this operation.
-        df=df_predictions,  # Required: pd.DataFrame. No default.
-        # Probability column before calibration.
-        before_col="event_probability",  # Required: str. No default.
-        # Probability column after calibration.
-        after_col="calibrated_event_probability",  # Required: str. No default.
-        # Binary label column (0/1 in these examples).
-        target_col="default_flag",  # Optional: str. Default='target'.
+        df=df_predictions,  # Required (DataFrame): scored observations.
+        # Required (str): probability column before calibration.
+        before_col="event_probability",
+        # Required (str): probability column after calibration.
+        after_col="calibrated_event_probability",
+        # Optional (str): binary target column (0/1). Default="target".
+        target_col="default_flag",
     )
     print(
         {
@@ -152,30 +140,27 @@ def main(output: Path) -> None:
     )
     # Complementary input produces the same business score; custom scale is fixed.
     complementary = ScoreAligner(
-        # Probability orientation: event or non_event.
-        input_probability="non_event",  # Optional: str. Default='event'.
+        # Optional (str): probability orientation: event or non_event. Default="event".
+        input_probability="non_event",
     ).transform(
-        # Input rows for this operation.
-        df=df_predictions,  # Required: pd.DataFrame. No default.
-        # Input score or probability column.
-        input_col="calibrated_non_event_probability",  # Optional: str. Default='score'.
-        # Destination column name.
-        output_col="complement_score",  # Optional: str. Default='business_score'.
+        df=df_predictions,  # Required (DataFrame): scored observations.
+        # Optional (str): input score column. Default="score".
+        input_col="calibrated_non_event_probability",
+        # Optional (str): output column. Default="business_score".
+        output_col="complement_score",
     )
     np.testing.assert_allclose(
         complementary.complement_score, df_predictions.business_score_unrounded
     )
     custom = ScoreAligner(
-        score_min=300,  # Optional: lower endpoint of score scale (float). Default=0.0.
-        # Upper endpoint of score scale.
-        score_max=850,  # Optional: float. Default=1000.0.
+        score_min=300,  # Optional (int): lower score bound. Default=0.0.
+        score_max=850,  # Optional (int): upper score bound. Default=1000.0.
     ).transform(
-        # Input rows for this operation.
-        df=df_predictions,  # Required: pd.DataFrame. No default.
-        # Input score or probability column.
-        input_col="calibrated_event_probability",  # Optional: str. Default='score'.
-        # Destination column name.
-        output_col="custom_score",  # Optional: str. Default='business_score'.
+        df=df_predictions,  # Required (DataFrame): scored observations.
+        # Optional (str): input score column. Default="score".
+        input_col="calibrated_event_probability",
+        # Optional (str): output column. Default="business_score".
+        output_col="custom_score",
     )
     print(custom[["business_score", "custom_score"]].head())
     df_reference = df_train[feature_cols].sample(20, random_state=42)
@@ -191,34 +176,31 @@ def main(output: Path) -> None:
     }
     for target in ("calibrated_event_probability", "business_score"):
         explainer = ModelExplainer(
-            # Estimator or supported algorithm.
-            model=workflow,  # Required: fitted model or artifact. No default.
-            # Background.
-            df_reference=df_reference,  # Required: pd.DataFrame. No default.
-            target=target,  # Optional: target (str). Default='raw'.
-            method="permutation",  # Optional: method (str). Default='optimized'.
-            # Entity identifier column names. Type: list[str] | None.
-            key_cols=["customer_id", "month"],  # Optional. Default=None.
-            # Maximum number of sampled reference rows.
-            max_background=20,  # Optional: int. Default=100.
-            # Evaluation budget for permutation explanations.
-            max_evals=35,  # Optional: int. Default=501.
-            # Identifier recorded for the explanation reference dataset. Type: str |
-            # None.
-            reference_id="synthetic-credit-training-v1",  # Optional. Default=None.
-            # Predictor metadata keyed by original column name.
-            feature_dictionary=dictionary,  # Optional: dict | None. Default=None.
+            model=workflow,  # Required (PredictionPipeline): pipeline to explain.
+            df_reference=df_reference,  # Required (DataFrame): reference population.
+            target=target,  # Optional (str): target. Default="raw".
+            method="permutation",  # Optional (str): method. Default="optimized".
+            # Optional (list[str]): identifier columns. Default=None.
+            key_cols=["customer_id", "month"],
+            max_background=20,  # Optional (int): reference sample limit. Default=100.
+            max_evals=35,  # Optional (int): explanation evaluation budget. Default=501.
+            # Optional (str): identifier recorded for the explanation reference dataset.
+            # Default=None.
+            reference_id="synthetic-credit-training-v1",
+            # Optional (dict): predictor metadata keyed by original column name.
+            # Default=None.
+            feature_dictionary=dictionary,
         )
         explanation = explainer.explain(
-            # Input rows for this operation. Type: pd.DataFrame.
             df=df_test[["customer_id", "month", *feature_cols]].head(
                 3
-            ),  # Required. No default.
+            ),  # Required (DataFrame): input rows.
         )
         print(
             explanation.summary(
-                # Zero-based observation index within the local result.
-                observation=0,  # Optional: int. Default=0.
+                # Optional (int): zero-based observation index within the local result.
+                # Default=0.
+                observation=0,
             )
         )
         explanation.to_frame().to_csv(
@@ -228,31 +210,27 @@ def main(output: Path) -> None:
             json.dumps(explanation.metadata, indent=2), encoding="utf-8"
         )
     fitted.save(
-        # Artifact location.
-        path=output / "calibration.json",  # Required: str | Path. No default.
+        path=output / "calibration.json",  # Required (str | Path): artifact location.
     )
     aligner.save(
-        # Artifact location.
-        path=output / "scoring.json",  # Required: str | Path. No default.
+        path=output / "scoring.json",  # Required (str | Path): artifact location.
     )
     restored = PredictionPipeline(
-        # Estimator or supported algorithm.
-        model=trained,  # Required: fitted model or artifact. No default.
-        # Unique predictor names in model input order.
-        feature_cols=feature_cols,  # Optional: list[str] | None. Default=None.
+        model=trained,  # Required (TrainingResult): trained model.
+        # Optional (list[str]): ordered predictors. Default=None.
+        feature_cols=feature_cols,
+        # Optional (LogisticCalibrator): fitted probability calibrator. Default=None.
         calibrator=LogisticCalibrator.load(
-            # Artifact location.
-            path=output / "calibration.json",  # Required: str | Path. No default.
-        ),  # Optional: calibrator (LogisticCalibrator | None). Default=None.
+            # Required (str | Path): artifact location.
+            path=output / "calibration.json",
+        ),
         score_aligner=ScoreAligner.load(
-            # Artifact location.
-            path=output / "scoring.json",  # Required: str | Path. No default.
-        ),  # Optional: score aligner (ScoreAligner | None). Default=None.
+            path=output / "scoring.json",  # Required (str | Path): artifact location.
+        ),  # Optional (ScoreAligner): business score mapping. Default=None.
     )
     np.testing.assert_allclose(
         restored.transform(
-            # Input rows for this operation.
-            df=df_test,  # Required: pd.DataFrame. No default.
+            df=df_test,  # Required (DataFrame): input rows.
         ).business_score,
         df_predictions.business_score,
     )

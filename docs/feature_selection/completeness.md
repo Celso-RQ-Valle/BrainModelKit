@@ -84,13 +84,13 @@ passes only at an explicitly chosen zero threshold.
 from brainmodelkit.feature_selection.pyspark import completeness
 
 result = completeness(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_completeness=0.95,  # Optional: minimum nonmissing fraction (float). Default=0.7.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_completeness=0.95,  # Optional (float): minimum nonmissing fraction. Default=0.7.
     group_by=[
         "fold"
-    ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
-    require_all_groups=False,  # Optional: require the cutoff in every observed group as well as overall (bool). Default=False.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
+    require_all_groups=False,  # Optional (bool): require the cutoff in every observed group as well as overall. Default=False.
 )
 print(result.selected_features)
 ```
@@ -101,13 +101,13 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import completeness
 
 result = completeness(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_completeness=0.7,  # Optional: minimum nonmissing fraction (float). Default=0.7.
+    df=df,  # Required (DataFrame): input rows.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_completeness=0.7,  # Optional (float): minimum nonmissing fraction. Default=0.7.
     group_by=[
         "reference_date"
-    ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
-    require_all_groups=False,  # Optional: require the cutoff in every observed group as well as overall (bool). Default=False.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
+    require_all_groups=False,  # Optional (bool): require the cutoff in every observed group as well as overall. Default=False.
 )
 print(result.selected_features)
 print(result.grouped_table)

@@ -50,141 +50,119 @@ def main(output: Path, execution="distributed", save_model=False) -> None:
         df_calibration = data.where("customer_id >= 500 AND customer_id < 650")
         df_test = data.where("customer_id >= 650")
         trained = train_model(
-            # Name for this training or selection run.
-            run_name="credit_calibration",  # Required: str. No default.
-            # Binary label column (0/1 in these examples).
-            target_col="target",  # Required: str. No default.
-            # Unique predictor names in model input order.
-            feature_cols=feature_cols,  # Required: sequence[str]. No default.
-            # Labeled rows used for fitting.
-            df_train=df_train,  # Required: DataFrame. No default.
-            # Held-out labeled evaluation rows.
-            df_oot=df_validation,  # Required: DataFrame. No default.
-            # Concrete estimator settings using backend-native names.
-            model_params={"maxIter": 100},  # Optional: dict. Default=None.
-            # Artifact destination (folder, mlflow or none). Type: Literal['folder',
-            # 'mlflow', 'none'].
+            run_name="credit_calibration",  # Required (str): training run identifier.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+            df_train=df_train,  # Required (DataFrame): training population.
+            df_oot=df_validation,  # Required (DataFrame): development validation rows.
+            # Optional (dict): estimator hyperparameters. Default=None.
+            model_params={"maxIter": 100},
             save_model_to="folder"
             if save_model
-            else "none",  # Optional. Default="folder".
-            # Parent directory for saved run artifacts.
-            output_dir=output,  # Optional: str. Default='training_runs'.
+            else "none",  # Optional (str): folder, mlflow or none. Default="folder".
+            # Optional (str): artifact directory. Default="training_runs".
+            output_dir=output,
         )
         source = (
             ArtifactSpec(
-                # Artifact location.
-                path=trained.model_uri,  # Required: str | Path. No default.
-                # Artifact serialization format.
-                format="spark",  # Required: str. No default.
-                # Native loader class for the stored model.
-                model_class=PipelineModel,  # Optional: type | None. Default=None.
+                path=trained.model_uri,  # Required (str | Path): artifact location.
+                format="spark",  # Required (str): artifact format.
+                # Optional (type): class used to load the model. Default=None.
+                model_class=PipelineModel,
             )
             if save_model
             else trained
         )
         base = PredictionPipeline(
-            # Estimator or supported algorithm.
-            model=source,  # Required: fitted model or artifact. No default.
-            # Unique predictor names in model input order.
-            feature_cols=feature_cols,  # Optional: list[str] | None. Default=None.
+            model=source,  # Required (fitted model): predictor to explain or score.
+            # Optional (list[str]): ordered predictors. Default=None.
+            feature_cols=feature_cols,
         )
         cal_predictions = base.transform(
-            # Input rows for this operation.
-            df=df_calibration,  # Required: DataFrame. No default.
+            df=df_calibration,  # Required (DataFrame): calibration population.
         )
         fitted = LogisticCalibrator(
-            # Ordered feature names recorded with this configuration.
-            feature_order=feature_cols,  # Optional: list[str]. Default=[].
+            # Optional (list[str]): ordered feature names recorded with this
+            # configuration. Default=[].
+            feature_order=feature_cols,
         ).fit(
-            # Input rows for this operation.
-            df=cal_predictions,  # Required: DataFrame. No default.
-            # Input score or probability column.
-            input_col="event_probability",  # Optional: str. Default='score'.
-            # Binary label column (0/1 in these examples).
-            target_col="target",  # Optional: str. Default='target'.
+            df=cal_predictions,  # Required (DataFrame): input rows.
+            # Optional (str): input score column. Default="score".
+            input_col="event_probability",
+            # Optional (str): binary target column (0/1). Default="target".
+            target_col="target",
         )
         # Independent manual transform; it does not certify empirical calibration.
         LogisticCalibrator(
-            # Intercept of the logistic calibration equation.
-            intercept=-0.1,  # Optional: float | None. Default=None.
-            # Multiplier applied to the transformed input in the calibration equation.
-            slope=0.9,  # Optional: float | None. Default=None.
+            intercept=-0.1,  # Optional (float): calibration intercept. Default=None.
+            slope=0.9,  # Optional (float): calibration slope. Default=None.
         ).transform(
-            # Input rows for this operation.
-            df=cal_predictions,  # Required: DataFrame. No default.
-            # Input score or probability column.
-            input_col="event_probability",  # Optional: str. Default='score'.
-            # Destination column name. Type: str.
-            # Default='calibrated_probability'.
-            output_col="manual_probability",  # Optional.
+            df=cal_predictions,  # Required (DataFrame): input rows.
+            # Optional (str): input score column. Default="score".
+            input_col="event_probability",
+            # Optional (str): output column. Default="calibrated_probability".
+            output_col="manual_probability",
         ).select("manual_probability").show(3)
         aligner = ScoreAligner(
-            # Number of decimal places for displayed scores.
-            decimals=0,  # Optional: int | None. Default=None.
-            # Ordered feature names recorded with this configuration.
-            feature_order=feature_cols,  # Optional: list[str]. Default=[].
+            # Optional (int): number of decimal places for displayed scores.
+            # Default=None.
+            decimals=0,
+            # Optional (list[str]): ordered feature names recorded with this
+            # configuration. Default=[].
+            feature_order=feature_cols,
         )
         workflow = PredictionPipeline(
-            # Estimator or supported algorithm.
-            model=base,  # Required: fitted model or artifact. No default.
-            # Optional fitted or manually specified LogisticCalibrator.
-            calibrator=fitted,  # Optional: LogisticCalibrator. Default=None.
-            # Optional ScoreAligner defining the fixed display scale.
-            score_aligner=aligner,  # Optional: ScoreAligner. Default=None.
+            model=base,  # Required (fitted model): predictor to explain or score.
+            # Optional (LogisticCalibrator): fitted probability calibrator.
+            # Default=None.
+            calibrator=fitted,
+            # Optional (ScoreAligner): business score mapping. Default=None.
+            score_aligner=aligner,
         )
         df_predictions = workflow.transform(
-            # Input rows for this operation.
-            df=df_test,  # Required: DataFrame. No default.
+            df=df_test,  # Required (DataFrame): input rows.
         ).cache()
         reports = compare_calibration(
-            # Input rows for this operation.
-            df=df_predictions,  # Required: DataFrame. No default.
-            # Probability column before calibration.
-            before_col="event_probability",  # Required: str. No default.
-            # Probability column after calibration.
-            after_col="calibrated_event_probability",  # Required: str. No default.
+            df=df_predictions,  # Required (DataFrame): scored observations.
+            # Required (str): probability column before calibration.
+            before_col="event_probability",
+            # Required (str): probability column after calibration.
+            after_col="calibrated_event_probability",
         )
         print({name: report["brier_score"] for name, report in reports.items()})
         reports["after"]["reliability"].show()
         ScoreAligner(
-            # Lower endpoint of score scale.
-            score_min=300,  # Optional: float. Default=0.0.
-            # Upper endpoint of score scale.
-            score_max=850,  # Optional: float. Default=1000.0.
-            # Probability orientation: event or non_event.
-            input_probability="non_event",  # Optional: str. Default='event'.
+            score_min=300,  # Optional (int): lower score bound. Default=0.0.
+            score_max=850,  # Optional (int): upper score bound. Default=1000.0.
+            # Optional (str): probability orientation: event or non_event.
+            # Default="event".
+            input_probability="non_event",
         ).transform(
-            # Input rows for this operation.
-            df=df_predictions,  # Required: DataFrame. No default.
-            # Input score or probability column. Type: str.
-            input_col="calibrated_non_event_probability",  # Optional. Default='score'.
-            # Destination column name.
-            output_col="custom_score",  # Optional: str. Default='business_score'.
+            df=df_predictions,  # Required (DataFrame): scored observations.
+            # Optional (str): input score column. Default="score".
+            input_col="calibrated_non_event_probability",
+            # Optional (str): output column. Default="business_score".
+            output_col="custom_score",
         ).select("business_score", "custom_score").show(3)
         explainer = ModelExplainer(
-            # Estimator or supported algorithm.
-            model=workflow,  # Required: fitted model or artifact. No default.
-            # Representative reference rows with ordered input features.
-            df_reference=df_train,  # Required: DataFrame. No default.
-            # Identifier columns used for joining or grouping.
-            key_cols=["customer_id", "month"],  # Required: list[str]. No default.
-            # Spark explanation mode: distributed or bounded local evaluation.
-            execution=execution,  # Optional: str. Default='distributed'.
-            # Maximum number of rows permitted for the bounded operation.
-            max_rows=3,  # Optional: int. Default=1000.
-            target="business_score",  # Optional: target (str). Default='raw'.
-            method="permutation",  # Optional: method (str). Default='optimized'.
-            # Maximum number of sampled reference rows.
-            max_background=10,  # Optional: int. Default=100.
-            # Evaluation budget for each explanation.
-            max_evals=15,  # Optional: int. Default=501.
-            # Identifier recorded for the explanation reference dataset. Type: str |
-            # None.
-            reference_id="synthetic-credit-training-v1",  # Optional. Default=None.
+            model=workflow,  # Required (PredictionPipeline): pipeline to explain.
+            df_reference=df_train,  # Required (DataFrame): reference population.
+            # Required (list[str]): identifier columns.
+            key_cols=["customer_id", "month"],
+            # Optional (str): local or distributed explanations. Default="distributed".
+            execution=execution,
+            max_rows=3,  # Optional (int): local explanation row limit. Default=1000.
+            target="business_score",  # Optional (str): target. Default="raw".
+            method="permutation",  # Optional (str): method. Default="optimized".
+            max_background=10,  # Optional (int): reference sample limit. Default=100.
+            max_evals=15,  # Optional (int): explanation evaluation budget. Default=501.
+            # Optional (str): identifier recorded for the explanation reference dataset.
+            # Default=None.
+            reference_id="synthetic-credit-training-v1",
         )
         explained = explainer.explain(
-            # Input rows for this operation. Type: DataFrame.
-            df=df_predictions.where("customer_id < 653"),  # Required. No default.
+            # Required (DataFrame): input rows.
+            df=df_predictions.where("customer_id < 653"),
         )
         if execution == "distributed":
             explained.to_frame().show(truncate=False)
@@ -192,50 +170,45 @@ def main(output: Path, execution="distributed", save_model=False) -> None:
             print(explained.to_frame().to_string(index=False))
         # Explicit bounded local diagnostics for one customer, using the same reference.
         local = ModelExplainer(
-            # Estimator or supported algorithm.
-            model=trained,  # Required: fitted model or artifact. No default.
-            # Representative reference rows with ordered input features. Type:
-            # DataFrame.
-            df_reference=df_train.select(*feature_cols),  # Required. No default.
-            # Unique predictor names in model input order.
-            feature_cols=feature_cols,  # Optional: list[str] | None. Default=None.
-            # Identifier columns used for joining or grouping.
-            key_cols=["customer_id", "month"],  # Required: list[str]. No default.
-            # Optional fitted or manually specified LogisticCalibrator.
-            calibrator=fitted,  # Optional: LogisticCalibrator. Default=None.
-            # Target.
-            target="calibrated_event_probability",  # Optional: str. Default='raw'.
-            method="permutation",  # Optional: method (str). Default='optimized'.
-            # Spark explanation mode: distributed or bounded local evaluation.
-            execution="local",  # Optional: str. Default='distributed'.
-            # Maximum number of rows permitted for the bounded operation.
-            max_rows=1,  # Optional: int. Default=1000.
-            # Maximum number of sampled reference rows.
-            max_background=10,  # Optional: int. Default=100.
-            # Evaluation budget for each explanation.
-            max_evals=15,  # Optional: int. Default=501.
-            # Identifier recorded for the explanation reference dataset. Type: str |
-            # None.
-            reference_id="synthetic-credit-training-v1",  # Optional. Default=None.
+            model=trained,  # Required (TrainingResult): trained model.
+            # Required (DataFrame): reference population.
+            df_reference=df_train.select(*feature_cols),
+            # Optional (list[str]): ordered predictors. Default=None.
+            feature_cols=feature_cols,
+            # Required (list[str]): identifier columns.
+            key_cols=["customer_id", "month"],
+            # Optional (LogisticCalibrator): fitted probability calibrator.
+            # Default=None.
+            calibrator=fitted,
+            # Optional (str): target. Default="raw".
+            target="calibrated_event_probability",
+            method="permutation",  # Optional (str): method. Default="optimized".
+            # Optional (str): local or distributed explanations. Default="distributed".
+            execution="local",
+            max_rows=1,  # Optional (int): local explanation row limit. Default=1000.
+            max_background=10,  # Optional (int): reference sample limit. Default=100.
+            max_evals=15,  # Optional (int): explanation evaluation budget. Default=501.
+            # Optional (str): identifier recorded for the explanation reference dataset.
+            # Default=None.
+            reference_id="synthetic-credit-training-v1",
         )
         print(
             local.explain(
                 df=df_test.select("customer_id", "month", *feature_cols).where(
                     "customer_id = 650"
-                ),  # Required: input rows for this operation (DataFrame). No default.
+                ),  # Required (DataFrame): input rows.
             ).summary()
         )
         fitted.save(
-            # Artifact location.
-            path=output / "calibration.json",  # Required: str | Path. No default.
+            # Required (str | Path): artifact location.
+            path=output / "calibration.json",
         )
         aligner.save(
-            # Artifact location.
-            path=output / "scoring.json",  # Required: str | Path. No default.
+            path=output / "scoring.json",  # Required (str | Path): artifact location.
         )
         restored = LogisticCalibrator.load(
-            # Artifact location.
-            path=output / "calibration.json",  # Required: str | Path. No default.
+            # Required (str | Path): artifact location.
+            path=output / "calibration.json",
         )
         assert restored.slope == fitted.slope
         df_predictions.unpersist()

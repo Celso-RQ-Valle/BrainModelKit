@@ -21,44 +21,39 @@ try:
     )
     candidate_feature_cols = ["signal", "noise", "constant"]
     candidate_feature_cols = completeness(
-        df=df,  # Required: input rows for this operation (DataFrame). No default.
-        # Ordered candidate predictor names. Type: Sequence[str] | None.
-        feature_cols=candidate_feature_cols,  # Required, default=None.
+        df=df,  # Required (DataFrame): input rows.
+        # Required (list[str]): candidate predictors.
+        feature_cols=candidate_feature_cols,
     ).selected_features
     candidate_feature_cols = variance_filter(
-        df=df,  # Required: input rows for this operation (DataFrame). No default.
-        # Ordered candidate predictor names. Type: Sequence[str] | None.
-        feature_cols=candidate_feature_cols,  # Required, default=None.
+        df=df,  # Required (DataFrame): input rows.
+        # Required (list[str]): candidate predictors.
+        feature_cols=candidate_feature_cols,
     ).selected_features
     candidate_feature_cols = correlation_filter(
-        df=df,  # Required: input rows for this operation (DataFrame). No default.
-        # Ordered candidate predictor names. Type: Sequence[str] | None.
-        feature_cols=candidate_feature_cols,  # Required, default=None.
+        df=df,  # Required (DataFrame): input rows.
+        # Required (list[str]): candidate predictors.
+        feature_cols=candidate_feature_cols,
     ).selected_features
     iv = information_value(
-        df=df,  # Required: input rows for this operation (DataFrame). No default.
-        # Label column. Type: str.
-        target_col="target",  # Required, default=None.
-        # Ordered candidate predictor names. Type: Sequence[str] | None.
-        feature_cols=candidate_feature_cols,  # Required, default=None.
-        # Minimum information value for retention.
-        min_iv=0.02,  # Optional: float | None. Default=None.
+        df=df,  # Required (DataFrame): input rows.
+        target_col="target",  # Required (str): binary target column (0/1).
+        # Required (list[str]): candidate predictors.
+        feature_cols=candidate_feature_cols,
+        # Optional (float): minimum information value for retention. Default=None.
+        min_iv=0.02,
     )
     iv.bin_details.show(truncate=False)
     if not iv.selected_features:
         raise ValueError("No features passed the screening thresholds")
     result = feature_importance_selection(
-        df_train=df,  # Required: labeled rows used for fitting (DataFrame). No default.
-        # Label column. Type: str.
-        target_col="target",  # Required, default=None.
-        # Ordered candidate predictor names. Type: Sequence[str] | None.
-        feature_cols=iv.selected_features,  # Required for this selector. Default=None.
-        # Estimator or supported algorithm.
-        model="random_forest",  # Optional: str or estimator. Default='random_forest'.
-        # Concrete estimator settings using backend-native names.
-        model_params={"numTrees": 10},  # Optional: dict | None. Default=None.
-        # Maximum number of highest-ranked predictors.
-        top_k=1,  # Optional: int | None. Default=None.
+        df_train=df,  # Required (DataFrame): training population.
+        target_col="target",  # Required (str): binary target column (0/1).
+        feature_cols=iv.selected_features,  # Required (list[str]): ordered predictors.
+        model="random_forest",  # Optional (str): classifier. Default="random_forest".
+        # Optional (dict): estimator hyperparameters. Default=None.
+        model_params={"numTrees": 10},
+        top_k=1,  # Optional (int): feature limit. Default=None.
     )
     print(result.selected_features)
 finally:

@@ -86,18 +86,13 @@ def rfe(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.rfe(
-            # Name for this training or selection run.
-            run_name="demo",  # Required: str. No default.
-            # Binary label column (0/1 in these examples).
-            target_col="target",  # Required: str. No default.
-            # Labeled rows used for fitting.
-            df_train=df_train,  # Required: DataFrame. No default.
-            # Held-out labeled evaluation rows.
-            df_oot=df_validation,  # Required: DataFrame. No default.
-            # Unique predictor names in model input order.
-            feature_cols=["income", "age"],  # Optional: sequence[str]. Default=None.
-            # Number of predictors to retain.
-            n_feat_final=1,  # Optional: int. Default=1.
+            run_name="demo",  # Required (str): training run identifier.
+            target_col="target",  # Required (str): binary target column (0/1).
+            df_train=df_train,  # Required (DataFrame): training population.
+            df_oot=df_validation,  # Required (DataFrame): tuning validation population.
+            # Optional (list[str]): ordered predictors. Default=None.
+            feature_cols=["income", "age"],
+            n_feat_final=1,  # Optional (int): predictors to retain. Default=1.
         )
         print(result.selected_features)
 

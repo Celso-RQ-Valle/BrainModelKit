@@ -19,45 +19,36 @@ df_train, df_validation = train_test_split(
 )
 
 candidate_feature_cols = completeness(
-    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
-    # Ordered candidate predictor names. Type: Sequence[str] | None.
-    feature_cols=candidate_feature_cols,  # Required for this selector. Default=None.
-    # Minimum nonmissing fraction.
-    min_completeness=0.70,  # Optional: float. Default=0.7.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    # Optional (float): minimum nonmissing fraction. Default=0.7.
+    min_completeness=0.70,
 ).selected_features
 candidate_feature_cols = correlation_filter(
-    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
-    # Ordered candidate predictor names. Type: Sequence[str] | None.
-    feature_cols=candidate_feature_cols,  # Required for this selector. Default=None.
-    # Selection cutoff for the method-specific statistic.
-    threshold=0.90,  # Optional: float. Default=0.9.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    threshold=0.90,  # Optional (float): selection threshold. Default=0.9.
 ).selected_features
 iv = information_value(
-    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
-    # Label column. Type: str.
-    target_col="target",  # Required for supervised selection. Signature default=None.
-    # Ordered candidate predictor names. Type: Sequence[str] | None.
-    feature_cols=candidate_feature_cols,  # Required for this selector. Default=None.
-    # Minimum information value for retention.
-    min_iv=0.02,  # Optional: float | None. Default=None.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    # Optional (float): minimum information value for retention. Default=None.
+    min_iv=0.02,
 )
 candidate_feature_cols = iv.selected_features
 print(iv.feature_table)
 if not candidate_feature_cols:
     raise ValueError("No features passed the screening thresholds")
 result = rfe(
-    # Name for this training or selection run.
-    run_name="pandas_screened_rfe",  # Required: str. No default.
-    # Binary label column (0/1 in these examples).
-    target_col="target",  # Required: str. No default.
-    # Labeled rows used for fitting.
-    df_train=df_train,  # Required: DataFrame. No default.
-    # Random validation holdout for selection.
-    df_oot=df_validation,  # Required: DataFrame. No default.
-    # Ordered candidate names; inferred from feat_ columns when omitted.
-    feature_cols=candidate_feature_cols,  # Optional: sequence[str]. Default=None.
-    # Final predictor count.
-    n_feat_final=min(2, len(candidate_feature_cols)),  # Optional: int. Default=1.
+    run_name="pandas_screened_rfe",  # Required (str): training run identifier.
+    target_col="target",  # Required (str): binary target column (0/1).
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    # Optional (list[str]): candidate predictors. Default=None.
+    feature_cols=candidate_feature_cols,
+    # Optional (int): final predictor count. Default=1.
+    n_feat_final=min(2, len(candidate_feature_cols)),
 )
 print(result.selected_features)
 print(result.training_result.metrics)

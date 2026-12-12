@@ -97,21 +97,21 @@ from brainmodelkit.feature_selection.pyspark import (
 )
 
 model = feature_importance_selection(
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    model="decision_tree",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
+    df_train=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    model="decision_tree",  # Optional (str): classifier. Default="random_forest".
 ).model
 result = permutation_importance_selection(
-    model=model,  # Required: fitted estimator expecting the supplied predictor order. No default.
-    df=df_validation,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=candidate_feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
-    scoring="roc_auc",  # Optional: scoring (str). Default='roc_auc'.
-    n_repeats=5,  # Optional: permutations per predictor (int). Default=5.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
-    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float or None). Default=None.
-    top_k=1,  # Optional: maximum number of highest-ranked predictors (int). Default=None.
+    model=model,  # Required (estimator): fitted estimator.
+    df=df_validation,  # Required (DataFrame): validation population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    scoring="roc_auc",  # Optional (str): ranking metric. Default="roc_auc".
+    n_repeats=5,  # Optional (int): permutations per predictor. Default=5.
+    random_state=42,  # Optional (int): random seed. Default=42.
+    threshold=None,  # Optional (float): selection threshold. Default=None.
+    top_k=1,  # Optional (int): feature limit. Default=None.
 )
 print(result.selected_features)
 ```
@@ -128,16 +128,16 @@ indicate stronger model reliance. This function does not refit the model.
 from brainmodelkit.feature_selection.pandas import permutation_importance_selection
 
 result = permutation_importance_selection(
-    model=fitted_model,  # Required: fitted estimator expecting the supplied predictor order. No default.
-    df=df_validation,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=candidate_feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    scoring="roc_auc",  # Optional: scoring (str). Default='roc_auc'.
-    n_repeats=5,  # Optional: permutations per predictor (int). Default=5.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
-    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float | None). Default=None.
-    top_k=5,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
-    n_jobs=None,  # Optional: parallel sklearn workers (int | None). Default=None.
+    model=fitted_model,  # Required (estimator): fitted estimator.
+    df=df_validation,  # Required (DataFrame): validation population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    scoring="roc_auc",  # Optional (str): ranking metric. Default="roc_auc".
+    n_repeats=5,  # Optional (int): permutations per predictor. Default=5.
+    random_state=42,  # Optional (int): random seed. Default=42.
+    threshold=None,  # Optional (float): selection threshold. Default=None.
+    top_k=5,  # Optional (int): feature limit. Default=None.
+    n_jobs=None,  # Optional (int): parallel workers. Default=None.
 )
 ```
 

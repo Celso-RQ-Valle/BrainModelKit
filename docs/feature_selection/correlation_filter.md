@@ -69,11 +69,11 @@ or `"spearman"`; both use absolute correlation for filtering.
 from brainmodelkit.feature_selection.pyspark import correlation_filter
 
 result = correlation_filter(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    threshold=0.9,  # Optional: selection cutoff for the method-specific statistic (float). Default=0.9.
-    method="pearson",  # Optional: method (str). Default='pearson'.
-    max_features=256,  # Optional: maximum candidate count allowed for the correlation matrix (int). Default=256.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    threshold=0.9,  # Optional (float): selection threshold. Default=0.9.
+    method="pearson",  # Optional (str): method. Default="pearson".
+    max_features=256,  # Optional (int): maximum candidate count allowed for the correlation matrix. Default=256.
 )
 print(result.selected_features)
 ```
@@ -84,10 +84,10 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import correlation_filter
 
 result = correlation_filter(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    threshold=0.9,  # Optional: selection cutoff for the method-specific statistic (float). Default=0.9.
-    method="spearman",  # Optional: method (str). Default='pearson'.
+    df=df,  # Required (DataFrame): input rows.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    threshold=0.9,  # Optional (float): selection threshold. Default=0.9.
+    method="spearman",  # Optional (str): method. Default="pearson".
 )
 print(result.correlation_pairs)
 ```

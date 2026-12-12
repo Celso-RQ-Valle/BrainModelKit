@@ -98,13 +98,13 @@ Basic usage follows the same pattern for all composable selectors:
 from brainmodelkit.feature_selection.pyspark import completeness
 
 result = completeness(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_completeness=0.95,  # Optional: minimum nonmissing fraction (float). Default=0.7.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_completeness=0.95,  # Optional (float): minimum nonmissing fraction. Default=0.7.
     group_by=[
         "fold"
-    ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
-    require_all_groups=False,  # Optional: require the cutoff in every observed group as well as overall (bool). Default=False.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
+    require_all_groups=False,  # Optional (bool): require the cutoff in every observed group as well as overall. Default=False.
 )
 print(result.selected_features)
 ```
@@ -115,13 +115,13 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import completeness
 
 result = completeness(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_completeness=0.7,  # Optional: minimum nonmissing fraction (float). Default=0.7.
+    df=df,  # Required (DataFrame): input rows.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_completeness=0.7,  # Optional (float): minimum nonmissing fraction. Default=0.7.
     group_by=[
         "reference_date"
-    ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
-    require_all_groups=False,  # Optional: require the cutoff in every observed group as well as overall (bool). Default=False.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
+    require_all_groups=False,  # Optional (bool): require the cutoff in every observed group as well as overall. Default=False.
 )
 selected_feature_cols = result.selected_features
 diagnostics = result.feature_table
@@ -183,13 +183,13 @@ passes only at an explicitly chosen zero threshold.
 from brainmodelkit.feature_selection.pyspark import completeness
 
 result = completeness(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_completeness=0.95,  # Optional: minimum nonmissing fraction (float). Default=0.7.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_completeness=0.95,  # Optional (float): minimum nonmissing fraction. Default=0.7.
     group_by=[
         "fold"
-    ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
-    require_all_groups=False,  # Optional: require the cutoff in every observed group as well as overall (bool). Default=False.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
+    require_all_groups=False,  # Optional (bool): require the cutoff in every observed group as well as overall. Default=False.
 )
 print(result.selected_features)
 ```
@@ -200,13 +200,13 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import completeness
 
 result = completeness(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_completeness=0.7,  # Optional: minimum nonmissing fraction (float). Default=0.7.
+    df=df,  # Required (DataFrame): input rows.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_completeness=0.7,  # Optional (float): minimum nonmissing fraction. Default=0.7.
     group_by=[
         "reference_date"
-    ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
-    require_all_groups=False,  # Optional: require the cutoff in every observed group as well as overall (bool). Default=False.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
+    require_all_groups=False,  # Optional (bool): require the cutoff in every observed group as well as overall. Default=False.
 )
 print(result.selected_features)
 print(result.grouped_table)
@@ -240,9 +240,9 @@ undefined variance and are rejected.
 from brainmodelkit.feature_selection.pyspark import variance_filter
 
 result = variance_filter(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_variance=0.0,  # Optional: strict lower bound for population variance (float). Default=0.0.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_variance=0.0,  # Optional (float): minimum variance (exclusive). Default=0.0.
 )
 print(result.selected_features)
 ```
@@ -253,9 +253,9 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import variance_filter
 
 result = variance_filter(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_variance=0.0,  # Optional: strict lower bound for population variance (float). Default=0.0.
+    df=df,  # Required (DataFrame): input rows.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_variance=0.0,  # Optional (float): minimum variance (exclusive). Default=0.0.
 )
 ```
 
@@ -279,11 +279,11 @@ denominator. Defaults are `min_unique=2`, `max_unique=None`, and
 from brainmodelkit.feature_selection.pyspark import cardinality
 
 result = cardinality(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_unique=2,  # Optional: inclusive lower bound on distinct nonmissing values (int). Default=2.
-    max_unique=None,  # Optional: inclusive upper bound on distinct nonmissing values (int | None). Default=None.
-    max_unique_ratio=None,  # Optional: maximum distinct count divided by total rows (float | None). Default=None.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_unique=2,  # Optional (int): inclusive lower bound on distinct nonmissing values. Default=2.
+    max_unique=None,  # Optional (int): inclusive upper bound on distinct nonmissing values. Default=None.
+    max_unique_ratio=None,  # Optional (float): maximum distinct count divided by total rows. Default=None.
 )
 print(result.selected_features)
 ```
@@ -294,11 +294,11 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import cardinality
 
 result = cardinality(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_unique=2,  # Optional: inclusive lower bound on distinct nonmissing values (int). Default=2.
-    max_unique=100,  # Optional: inclusive upper bound on distinct nonmissing values (int | None). Default=None.
-    max_unique_ratio=0.5,  # Optional: maximum distinct count divided by total rows (float | None). Default=None.
+    df=df,  # Required (DataFrame): input rows.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_unique=2,  # Optional (int): inclusive lower bound on distinct nonmissing values. Default=2.
+    max_unique=100,  # Optional (int): inclusive upper bound on distinct nonmissing values. Default=None.
+    max_unique_ratio=0.5,  # Optional (float): maximum distinct count divided by total rows. Default=None.
 )
 ```
 
@@ -324,11 +324,11 @@ or `"spearman"`; both use absolute correlation for filtering.
 from brainmodelkit.feature_selection.pyspark import correlation_filter
 
 result = correlation_filter(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    threshold=0.9,  # Optional: selection cutoff for the method-specific statistic (float). Default=0.9.
-    method="pearson",  # Optional: method (str). Default='pearson'.
-    max_features=256,  # Optional: maximum candidate count allowed for the correlation matrix (int). Default=256.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    threshold=0.9,  # Optional (float): selection threshold. Default=0.9.
+    method="pearson",  # Optional (str): method. Default="pearson".
+    max_features=256,  # Optional (int): maximum candidate count allowed for the correlation matrix. Default=256.
 )
 print(result.selected_features)
 ```
@@ -339,10 +339,10 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import correlation_filter
 
 result = correlation_filter(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    threshold=0.9,  # Optional: selection cutoff for the method-specific statistic (float). Default=0.9.
-    method="spearman",  # Optional: method (str). Default='pearson'.
+    df=df,  # Required (DataFrame): input rows.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    threshold=0.9,  # Optional (float): selection threshold. Default=0.9.
+    method="spearman",  # Optional (str): method. Default="pearson".
 )
 print(result.correlation_pairs)
 ```
@@ -376,15 +376,15 @@ univariate dependence, not proof of independence.
 from brainmodelkit.feature_selection.pyspark import mutual_information
 
 result = mutual_information(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
-    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float or None). Default=None.
-    top_k=1,  # Optional: maximum number of highest-ranked predictors (int). Default=None.
-    discrete_features=False,  # Optional: discrete status for all predictors or one flag per predictor (bool). Default=False.
-    n_bins=10,  # Optional: n bins (int). Default=10.
-    relative_error=0.001,  # Optional: allowed rank error for Spark approximate quantiles (float). Default=0.001.
-    max_categories=1000,  # Optional: upper bound on levels per categorical predictor (int). Default=1000.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    threshold=None,  # Optional (float): selection threshold. Default=None.
+    top_k=1,  # Optional (int): feature limit. Default=None.
+    discrete_features=False,  # Optional (bool): discrete status for all predictors or one flag per predictor. Default=False.
+    n_bins=10,  # Optional (int): n bins. Default=10.
+    relative_error=0.001,  # Optional (float): quantile rank tolerance. Default=0.001.
+    max_categories=1000,  # Optional (int): upper bound on levels per categorical predictor. Default=1000.
 )
 print(result.selected_features)
 ```
@@ -395,14 +395,14 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import mutual_information
 
 result = mutual_information(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float | None). Default=None.
-    top_k=5,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
-    discrete_features=False,  # Optional: discrete status for all predictors or one flag per predictor (bool | Sequence[bool]). Default=False.
-    n_neighbors=3,  # Optional: neighbors used for continuous MI estimation (int). Default=3.
+    df=df,  # Required (DataFrame): input rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    threshold=None,  # Optional (float): selection threshold. Default=None.
+    top_k=5,  # Optional (int): feature limit. Default=None.
+    random_state=42,  # Optional (int): random seed. Default=42.
+    discrete_features=False,  # Optional (bool): discrete status for all predictors or one flag per predictor. Default=False.
+    n_neighbors=3,  # Optional (int): neighbors used for continuous MI estimation. Default=3.
 )
 ```
 
@@ -436,12 +436,12 @@ counts = df_train.select(
     "target", *((F.col(c) > 0).cast("int").alias(c) for c in candidate_feature_cols)
 )
 result = chi_square(
-    df=counts,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    max_p_value=0.05,  # Optional: inclusive p-value cutoff (float | None). Default=0.05.
-    top_k=None,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
-    max_categories=1000,  # Optional: upper bound on levels per categorical predictor (int). Default=1000.
+    df=counts,  # Required (DataFrame): input rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    max_p_value=0.05,  # Optional (float): inclusive p-value cutoff. Default=0.05.
+    top_k=None,  # Optional (int): feature limit. Default=None.
+    max_categories=1000,  # Optional (int): upper bound on levels per categorical predictor. Default=1000.
 )
 print(result.selected_features)
 ```
@@ -452,11 +452,11 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import chi_square
 
 result = chi_square(
-    df=df_counts,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=count_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    max_p_value=0.05,  # Optional: inclusive p-value cutoff (float | None). Default=0.05.
-    top_k=None,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
+    df=df_counts,  # Required (DataFrame): input rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=count_feature_cols,  # Required (list[str]): ordered predictors.
+    max_p_value=0.05,  # Optional (float): inclusive p-value cutoff. Default=0.05.
+    top_k=None,  # Optional (int): feature limit. Default=None.
 )
 ```
 
@@ -489,11 +489,11 @@ comparable class variances.
 from brainmodelkit.feature_selection.pyspark import anova
 
 result = anova(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
-    max_p_value=0.05,  # Optional: inclusive p-value cutoff (float). Default=0.05.
-    top_k=None,  # Optional: maximum number of highest-ranked predictors (int or None). Default=None.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    max_p_value=0.05,  # Optional (float): inclusive p-value cutoff. Default=0.05.
+    top_k=None,  # Optional (int): feature limit. Default=None.
 )
 print(result.selected_features)
 ```
@@ -504,11 +504,11 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import anova
 
 result = anova(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    max_p_value=0.05,  # Optional: inclusive p-value cutoff (float | None). Default=0.05.
-    top_k=None,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
+    df=df,  # Required (DataFrame): input rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    max_p_value=0.05,  # Optional (float): inclusive p-value cutoff. Default=0.05.
+    top_k=None,  # Optional (int): feature limit. Default=None.
 )
 ```
 
@@ -541,14 +541,14 @@ IV = sum((de[b] - dn[b]) * WoE[b])
 from brainmodelkit.feature_selection.pyspark import information_value
 
 result = information_value(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    n_bins=10,  # Optional: n bins (int). Default=10.
-    min_iv=0.02,  # Optional: minimum information value for retention (float | None). Default=None.
-    smoothing=0.5,  # Optional: positive pseudocount per bin (float). Default=0.5.
-    binning="quantile",  # Optional: binning (str). Default='quantile'.
-    relative_error=0.001,  # Optional: allowed rank error for Spark approximate quantiles (float). Default=0.001.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    n_bins=10,  # Optional (int): n bins. Default=10.
+    min_iv=0.02,  # Optional (float): minimum information value for retention. Default=None.
+    smoothing=0.5,  # Optional (float): positive pseudocount per bin. Default=0.5.
+    binning="quantile",  # Optional (str): binning. Default="quantile".
+    relative_error=0.001,  # Optional (float): quantile rank tolerance. Default=0.001.
 )
 print(result.selected_features)
 ```
@@ -559,13 +559,13 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import information_value
 
 result = information_value(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    n_bins=10,  # Optional: n bins (int). Default=10.
-    min_iv=0.02,  # Optional: minimum information value for retention (float | None). Default=None.
-    smoothing=0.5,  # Optional: positive pseudocount per bin (float). Default=0.5.
-    binning="quantile",  # Optional: binning (str). Default='quantile'.
+    df=df,  # Required (DataFrame): input rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    n_bins=10,  # Optional (int): n bins. Default=10.
+    min_iv=0.02,  # Optional (float): minimum information value for retention. Default=None.
+    smoothing=0.5,  # Optional (float): positive pseudocount per bin. Default=0.5.
+    binning="quantile",  # Optional (str): binning. Default="quantile".
 )
 print(result.bin_details)
 ```
@@ -614,18 +614,18 @@ in diagnostics. Training/RFE's importance record convention is reused.
 from brainmodelkit.feature_selection.pyspark import feature_importance_selection
 
 result = feature_importance_selection(
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
-    model="decision_tree",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
-    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
-    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float | None). Default=None.
-    top_k=1,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df_train=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
+    model="decision_tree",  # Optional (str): classifier. Default="random_forest".
+    model_params=None,  # Optional (dict): estimator hyperparameters. Default=None.
+    threshold=None,  # Optional (float): selection threshold. Default=None.
+    top_k=1,  # Optional (int): feature limit. Default=None.
+    random_state=42,  # Optional (int): random seed. Default=42.
 )
 print(result.selected_features)
 ```
@@ -636,19 +636,19 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import feature_importance_selection
 
 result = feature_importance_selection(
-    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
+    df_train=df,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    model="random_forest",  # Optional (str): classifier. Default="random_forest".
     model_params={
         "n_estimators": 100
-    },  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
-    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float | None). Default=None.
-    top_k=5,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    },  # Optional (dict): estimator hyperparameters. Default=None.
+    threshold=None,  # Optional (float): selection threshold. Default=None.
+    top_k=5,  # Optional (int): feature limit. Default=None.
+    random_state=42,  # Optional (int): random seed. Default=42.
 )
 ```
 
@@ -685,16 +685,16 @@ requires `abs(coefficient) > coefficient_tolerance` (default `1e-8`).
 from brainmodelkit.feature_selection.pyspark import l1_selection
 
 result = l1_selection(
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
-    reg_param=0.1,  # Optional: l1 regularization strength (float). Default=0.1.
-    coefficient_tolerance=1e-08,  # Optional: strict cutoff on absolute fitted coefficient (float). Default=1e-08.
-    max_iter=100,  # Optional: optimizer iteration limit (int). Default=100.
+    df_train=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
+    reg_param=0.1,  # Optional (float): l1 regularization strength. Default=0.1.
+    coefficient_tolerance=1e-08,  # Optional (float): strict cutoff on absolute fitted coefficient. Default=1e-08.
+    max_iter=100,  # Optional (int): iteration limit. Default=100.
 )
 print(result.selected_features)
 ```
@@ -705,16 +705,16 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import l1_selection
 
 result = l1_selection(
-    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    C=1.0,  # Optional: positive inverse regularization strength (float). Default=1.0.
-    coefficient_tolerance=1e-08,  # Optional: strict cutoff on absolute fitted coefficient (float). Default=1e-08.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
-    max_iter=1000,  # Optional: optimizer iteration limit (int). Default=1000.
+    df_train=df,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    C=1.0,  # Optional (float): positive inverse regularization strength. Default=1.0.
+    coefficient_tolerance=1e-08,  # Optional (float): strict cutoff on absolute fitted coefficient. Default=1e-08.
+    random_state=42,  # Optional (int): random seed. Default=42.
+    max_iter=1000,  # Optional (int): iteration limit. Default=1000.
 )
 ```
 
@@ -743,21 +743,21 @@ from brainmodelkit.feature_selection.pyspark import (
 )
 
 model = feature_importance_selection(
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    model="decision_tree",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
+    df_train=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    model="decision_tree",  # Optional (str): classifier. Default="random_forest".
 ).model
 result = permutation_importance_selection(
-    model=model,  # Required: fitted estimator expecting the supplied predictor order. No default.
-    df=df_validation,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=candidate_feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
-    scoring="roc_auc",  # Optional: scoring (str). Default='roc_auc'.
-    n_repeats=5,  # Optional: permutations per predictor (int). Default=5.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
-    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float or None). Default=None.
-    top_k=1,  # Optional: maximum number of highest-ranked predictors (int). Default=None.
+    model=model,  # Required (estimator): fitted estimator.
+    df=df_validation,  # Required (DataFrame): validation population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    scoring="roc_auc",  # Optional (str): ranking metric. Default="roc_auc".
+    n_repeats=5,  # Optional (int): permutations per predictor. Default=5.
+    random_state=42,  # Optional (int): random seed. Default=42.
+    threshold=None,  # Optional (float): selection threshold. Default=None.
+    top_k=1,  # Optional (int): feature limit. Default=None.
 )
 print(result.selected_features)
 ```
@@ -768,16 +768,16 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import permutation_importance_selection
 
 result = permutation_importance_selection(
-    model=fitted_model,  # Required: fitted estimator expecting the supplied predictor order. No default.
-    df=df_validation,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=candidate_feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    scoring="roc_auc",  # Optional: scoring (str). Default='roc_auc'.
-    n_repeats=5,  # Optional: permutations per predictor (int). Default=5.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
-    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float | None). Default=None.
-    top_k=5,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
-    n_jobs=None,  # Optional: parallel sklearn workers (int | None). Default=None.
+    model=fitted_model,  # Required (estimator): fitted estimator.
+    df=df_validation,  # Required (DataFrame): validation population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    scoring="roc_auc",  # Optional (str): ranking metric. Default="roc_auc".
+    n_repeats=5,  # Optional (int): permutations per predictor. Default=5.
+    random_state=42,  # Optional (int): random seed. Default=42.
+    threshold=None,  # Optional (float): selection threshold. Default=None.
+    top_k=5,  # Optional (int): feature limit. Default=None.
+    n_jobs=None,  # Optional (int): parallel workers. Default=None.
 )
 ```
 
@@ -806,20 +806,20 @@ and repeat until `n_feat_final` remain. The final subset is fitted and evaluated
 from brainmodelkit.feature_selection.pyspark import rfe
 
 result = rfe(
-    run_name="example",  # Required: name for this training or selection run (str). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    df_oot=df_validation,  # Required: held-out labeled evaluation rows (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Optional: ordered candidate names; inferred from feat_ columns when omitted (sequence[str]). Default=None.
-    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    step=1,  # Optional: number of predictors removed per elimination round (int). Default=1.
-    n_feat_final=1,  # Optional: number of predictors to retain (int). Default=1.
-    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
-    output_dir="feature_selection_runs",  # Optional: parent directory for saved run artifacts (str). Default='feature_selection_runs'.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (DataFrame). Default=None.
-    mlflow_logging=False,  # Optional: legacy MLflow logging switch (bool). Default=False.
-    signature=False,  # Optional: infer an MLflow model signature (bool). Default=False.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    run_name="example",  # Required (str): training run identifier.
+    target_col="target",  # Required (str): binary target column (0/1).
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    feature_cols=candidate_feature_cols,  # Optional (list[str]): candidate predictors. Default=None.
+    model="logistic_regression",  # Optional (str): classifier. Default="logistic_regression".
+    step=1,  # Optional (int): predictors removed per round. Default=1.
+    n_feat_final=1,  # Optional (int): predictors to retain. Default=1.
+    model_params=None,  # Optional (dict): estimator hyperparameters. Default=None.
+    output_dir="feature_selection_runs",  # Optional (str): artifact directory. Default="feature_selection_runs".
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    mlflow_logging=False,  # Optional (bool): legacy MLflow logging switch. Default=False.
+    signature=False,  # Optional (bool): infer an MLflow model signature. Default=False.
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 )
 print(result.selected_features)
 ```
@@ -830,22 +830,22 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import rfe
 
 result = rfe(
-    run_name="credit_rfe",  # Required: name for this training or selection run (str). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    df_oot=df_validation,  # Required: held-out labeled evaluation rows (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Optional: ordered candidate names; inferred from feat_ columns when omitted (sequence[str]). Default=None.
-    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    step=2,  # Optional: number of predictors removed per elimination round (int). Default=1.
-    n_feat_final=3,  # Optional: number of predictors to retain (int). Default=1.
+    run_name="credit_rfe",  # Required (str): training run identifier.
+    target_col="target",  # Required (str): binary target column (0/1).
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    feature_cols=candidate_feature_cols,  # Optional (list[str]): candidate predictors. Default=None.
+    model="random_forest",  # Optional (str): classifier. Default="logistic_regression".
+    step=2,  # Optional (int): predictors removed per round. Default=1.
+    n_feat_final=3,  # Optional (int): predictors to retain. Default=1.
     model_params={
         "n_estimators": 50,
         "random_state": 42,
-    },  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
-    output_dir="feature_selection_runs",  # Optional: parent directory for saved run artifacts (str). Default='feature_selection_runs'.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (DataFrame). Default=None.
-    mlflow_logging=False,  # Optional: legacy MLflow logging switch (bool). Default=False.
-    signature=False,  # Optional: infer an MLflow model signature (bool). Default=False.
+    },  # Optional (dict): estimator hyperparameters. Default=None.
+    output_dir="feature_selection_runs",  # Optional (str): artifact directory. Default="feature_selection_runs".
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    mlflow_logging=False,  # Optional (bool): legacy MLflow logging switch. Default=False.
+    signature=False,  # Optional (bool): infer an MLflow model signature. Default=False.
 )
 print(result.history)
 print(result.training_result.metrics)
@@ -889,17 +889,17 @@ BrainModelKit's OOT RFE or its persistence contract.
 from brainmodelkit.feature_selection.pyspark import rfecv
 
 result = rfecv(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
-    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
-    scoring="roc_auc",  # Optional: scoring (str). Default='roc_auc'.
-    cv=3,  # Optional: number of validation folds (int). Default=5.
-    fold_col="fold",  # Optional: existing Spark integer fold assignment from zero through cv minus one (str). Default=None.
-    step=1,  # Optional: number of predictors removed per elimination round (int). Default=1.
-    min_features_to_select=1,  # Optional: smallest subset evaluated (int). Default=1.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    model="logistic_regression",  # Optional (str): classifier. Default="logistic_regression".
+    model_params=None,  # Optional (dict): estimator hyperparameters. Default=None.
+    scoring="roc_auc",  # Optional (str): ranking metric. Default="roc_auc".
+    cv=3,  # Optional (int): cross-validation folds. Default=5.
+    fold_col="fold",  # Optional (str): existing Spark integer fold assignment from zero through cv minus one. Default=None.
+    step=1,  # Optional (int): predictors removed per round. Default=1.
+    min_features_to_select=1,  # Optional (int): smallest subset evaluated. Default=1.
+    random_state=42,  # Optional (int): random seed. Default=42.
 )
 print(result.selected_features)
 ```
@@ -910,20 +910,20 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import rfecv
 
 result = rfecv(
-    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
-    scoring="roc_auc",  # Optional: scoring (Any). Default='roc_auc'.
-    cv=5,  # Optional: number of validation folds (Any). Default=5.
-    step=1,  # Optional: number of predictors removed per elimination round (int). Default=1.
-    min_features_to_select=2,  # Optional: smallest subset evaluated (int). Default=1.
-    n_jobs=None,  # Optional: parallel sklearn workers (int | None). Default=None.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df_train=df,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    model="logistic_regression",  # Optional (str): classifier. Default="logistic_regression".
+    model_params=None,  # Optional (dict): estimator hyperparameters. Default=None.
+    scoring="roc_auc",  # Optional (str): ranking metric. Default="roc_auc".
+    cv=5,  # Optional (int): cross-validation folds. Default=5.
+    step=1,  # Optional (int): predictors removed per round. Default=1.
+    min_features_to_select=2,  # Optional (int): smallest subset evaluated. Default=1.
+    n_jobs=None,  # Optional (int): parallel workers. Default=None.
+    random_state=42,  # Optional (int): random seed. Default=42.
 )
 print(result.optimal_feature_count, result.ranking)
 print(result.cv_results)
@@ -953,17 +953,17 @@ native importance attributes.
 from brainmodelkit.feature_selection.pyspark import sequential_selection
 
 result = sequential_selection(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
-    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
-    direction="forward",  # Optional: direction (str). Default='forward'.
-    n_features_to_select=1,  # Optional: requested subset size (int). Default=1.
-    scoring="roc_auc",  # Optional: scoring (str). Default='roc_auc'.
-    cv=3,  # Optional: number of validation folds (int). Default=5.
-    fold_col="fold",  # Optional: existing Spark integer fold assignment from zero through cv minus one (str). Default=None.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    model="logistic_regression",  # Optional (str): classifier. Default="logistic_regression".
+    model_params=None,  # Optional (dict): estimator hyperparameters. Default=None.
+    direction="forward",  # Optional (str): feature search direction. Default="forward".
+    n_features_to_select=1,  # Optional (int): requested subset size. Default=1.
+    scoring="roc_auc",  # Optional (str): ranking metric. Default="roc_auc".
+    cv=3,  # Optional (int): cross-validation folds. Default=5.
+    fold_col="fold",  # Optional (str): existing Spark integer fold assignment from zero through cv minus one. Default=None.
+    random_state=42,  # Optional (int): random seed. Default=42.
 )
 print(result.selected_features)
 ```
@@ -974,20 +974,20 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import sequential_selection
 
 result = sequential_selection(
-    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
-    direction="forward",  # Optional: direction (str). Default='forward'.
-    n_features_to_select=3,  # Optional: requested subset size (int). Default=1.
-    scoring="roc_auc",  # Optional: scoring (Any). Default='roc_auc'.
-    cv=5,  # Optional: number of validation folds (Any). Default=5.
-    n_jobs=None,  # Optional: parallel sklearn workers (int | None). Default=None.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df_train=df,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    model="logistic_regression",  # Optional (str): classifier. Default="logistic_regression".
+    model_params=None,  # Optional (dict): estimator hyperparameters. Default=None.
+    direction="forward",  # Optional (str): feature search direction. Default="forward".
+    n_features_to_select=3,  # Optional (int): requested subset size. Default=1.
+    scoring="roc_auc",  # Optional (str): ranking metric. Default="roc_auc".
+    cv=5,  # Optional (int): cross-validation folds. Default=5.
+    n_jobs=None,  # Optional (int): parallel workers. Default=None.
+    random_state=42,  # Optional (int): random seed. Default=42.
 )
 ```
 
@@ -1022,21 +1022,21 @@ does not claim the formal error bounds of specialized stability-selection method
 from brainmodelkit.feature_selection.pyspark import stability_selection
 
 result = stability_selection(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
-    method="feature_importance",  # Optional: method (str). Default='feature_importance'.
-    n_iterations=20,  # Optional: bootstrap iterations per group (int). Default=20.
-    sample_fraction=0.8,  # Optional: fraction of rows sampled per fit (float). Default=0.8.
-    min_frequency=0.8,  # Optional: minimum fraction of fits selecting the predictor (float). Default=0.8.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    method="feature_importance",  # Optional (str): method. Default="feature_importance".
+    n_iterations=20,  # Optional (int): bootstrap iterations per group. Default=20.
+    sample_fraction=0.8,  # Optional (float): fraction of rows sampled per fit. Default=0.8.
+    min_frequency=0.8,  # Optional (float): minimum fraction of fits selecting the predictor. Default=0.8.
+    random_state=42,  # Optional (int): random seed. Default=42.
     group_by=[
         "fold"
-    ],  # Optional: grouping column name or ordered list of keys (list). Default=None.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
     selector_kwargs={
         "top_k": 1
-    },  # Optional: parameter dictionary passed to the base selector (dict). Default=None.
-    max_groups=100,  # Optional: cap on distinct groups considered (int). Default=100.
+    },  # Optional (dict): parameter dictionary passed to the base selector. Default=None.
+    max_groups=100,  # Optional (int): cap on distinct groups considered. Default=100.
 )
 print(result.selected_features)
 ```
@@ -1047,24 +1047,24 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import stability_selection
 
 result = stability_selection(
-    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    method="feature_importance",  # Optional: method (str). Default='feature_importance'.
-    n_iterations=20,  # Optional: bootstrap iterations per group (int). Default=20.
-    sample_fraction=0.8,  # Optional: fraction of rows sampled per fit (float). Default=0.8.
-    min_frequency=0.8,  # Optional: minimum fraction of fits selecting the predictor (float). Default=0.8.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df_train=df,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    method="feature_importance",  # Optional (str): method. Default="feature_importance".
+    n_iterations=20,  # Optional (int): bootstrap iterations per group. Default=20.
+    sample_fraction=0.8,  # Optional (float): fraction of rows sampled per fit. Default=0.8.
+    min_frequency=0.8,  # Optional (float): minimum fraction of fits selecting the predictor. Default=0.8.
+    random_state=42,  # Optional (int): random seed. Default=42.
     group_by=[
         "reference_date"
-    ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
     selector_kwargs={
         "model": "random_forest",
         "top_k": 3,
-    },  # Optional: parameter dictionary passed to the base selector (dict | None). Default=None.
+    },  # Optional (dict): parameter dictionary passed to the base selector. Default=None.
 )
 ```
 
@@ -1104,17 +1104,17 @@ for the hypotheses, multiplicity rules, and backend differences.
 from brainmodelkit.feature_selection.pyspark import boruta
 
 result = boruta(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
-    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
-    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
-    n_estimators=100,  # Optional: number of trees or supported automatic tree-count setting (int). Default=100.
-    max_iter=30,  # Optional: optimizer iteration limit (int). Default=100.
-    perc=100,  # Optional: percentile of shadow importances used as the threshold (int). Default=100.
-    alpha=0.05,  # Optional: significance level for shadow-feature comparisons (float). Default=0.05.
-    two_step=True,  # Optional: apply two-stage multiple-testing correction (bool). Default=True.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    model="random_forest",  # Optional (str): classifier. Default="random_forest".
+    model_params=None,  # Optional (dict): estimator hyperparameters. Default=None.
+    n_estimators=100,  # Optional (int): number of trees or supported automatic tree-count setting. Default=100.
+    max_iter=30,  # Optional (int): iteration limit. Default=100.
+    perc=100,  # Optional (int): percentile of shadow importances used as the threshold. Default=100.
+    alpha=0.05,  # Optional (float): significance level for shadow-feature comparisons. Default=0.05.
+    two_step=True,  # Optional (bool): apply two-stage multiple-testing correction. Default=True.
+    random_state=42,  # Optional (int): random seed. Default=42.
 )
 print(result.selected_features)
 ```
@@ -1125,21 +1125,21 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import boruta
 
 result = boruta(
-    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
+    df_train=df,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    model="random_forest",  # Optional (str): classifier. Default="random_forest".
     model_params={
         "max_depth": 5
-    },  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
-    n_estimators="auto",  # Optional: number of trees or supported automatic tree-count setting (int | str). Default='auto'.
-    max_iter=100,  # Optional: optimizer iteration limit (int). Default=100.
-    perc=100,  # Optional: percentile of shadow importances used as the threshold (int). Default=100.
-    alpha=0.05,  # Optional: significance level for shadow-feature comparisons (float). Default=0.05.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    },  # Optional (dict): estimator hyperparameters. Default=None.
+    n_estimators="auto",  # Optional (str): number of trees or supported automatic tree-count setting. Default="auto".
+    max_iter=100,  # Optional (int): iteration limit. Default=100.
+    perc=100,  # Optional (int): percentile of shadow importances used as the threshold. Default=100.
+    alpha=0.05,  # Optional (float): significance level for shadow-feature comparisons. Default=0.05.
+    random_state=42,  # Optional (int): random seed. Default=42.
 )
 ```
 
@@ -1169,38 +1169,38 @@ from brainmodelkit.feature_selection.pandas import (
 )
 
 candidate_feature_cols = completeness(
-    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_completeness=0.70,  # Optional: minimum nonmissing fraction (float). Default=0.7.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_completeness=0.70,  # Optional (float): minimum nonmissing fraction. Default=0.7.
 ).selected_features
 # Encode and impute using training-fitted preprocessing before correlation/RFE.
 candidate_feature_cols = correlation_filter(
-    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    threshold=0.90,  # Optional: selection cutoff for the method-specific statistic (float). Default=0.9.
+    df=df_train,  # Required (DataFrame): training population.
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    threshold=0.90,  # Optional (float): selection threshold. Default=0.9.
 ).selected_features
 candidate_feature_cols = information_value(
-    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    min_iv=0.02,  # Optional: minimum information value for retention (float | None). Default=None.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    min_iv=0.02,  # Optional (float): minimum information value for retention. Default=None.
 ).selected_features
 if len(candidate_feature_cols) < 3:
     raise ValueError("Too few features remain for the requested RFE final count")
 result = rfe(
-    run_name="screened_rfe",  # Required: name for this training or selection run (str). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    df_oot=df_validation,  # Required: held-out labeled evaluation rows (DataFrame). No default.
-    feature_cols=candidate_feature_cols,  # Optional: ordered candidate names; inferred from feat_ columns when omitted (sequence[str]). Default=None.
-    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    step=1,  # Optional: number of predictors removed per elimination round (int). Default=1.
-    n_feat_final=3,  # Optional: number of predictors to retain (int). Default=1.
-    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
-    output_dir="feature_selection_runs",  # Optional: parent directory for saved run artifacts (str). Default='feature_selection_runs'.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (DataFrame). Default=None.
-    mlflow_logging=False,  # Optional: legacy MLflow logging switch (bool). Default=False.
-    signature=False,  # Optional: infer an MLflow model signature (bool). Default=False.
+    run_name="screened_rfe",  # Required (str): training run identifier.
+    target_col="target",  # Required (str): binary target column (0/1).
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    feature_cols=candidate_feature_cols,  # Optional (list[str]): candidate predictors. Default=None.
+    model="logistic_regression",  # Optional (str): classifier. Default="logistic_regression".
+    step=1,  # Optional (int): predictors removed per round. Default=1.
+    n_feat_final=3,  # Optional (int): predictors to retain. Default=1.
+    model_params=None,  # Optional (dict): estimator hyperparameters. Default=None.
+    output_dir="feature_selection_runs",  # Optional (str): artifact directory. Default="feature_selection_runs".
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    mlflow_logging=False,  # Optional (bool): legacy MLflow logging switch. Default=False.
+    signature=False,  # Optional (bool): infer an MLflow model signature. Default=False.
 )
 ```
 

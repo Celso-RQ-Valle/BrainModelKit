@@ -90,14 +90,14 @@ IV = sum((de[b] - dn[b]) * WoE[b])
 from brainmodelkit.feature_selection.pyspark import information_value
 
 result = information_value(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    n_bins=10,  # Optional: n bins (int). Default=10.
-    min_iv=0.02,  # Optional: minimum information value for retention (float | None). Default=None.
-    smoothing=0.5,  # Optional: positive pseudocount per bin (float). Default=0.5.
-    binning="quantile",  # Optional: binning (str). Default='quantile'.
-    relative_error=0.001,  # Optional: allowed rank error for Spark approximate quantiles (float). Default=0.001.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    n_bins=10,  # Optional (int): n bins. Default=10.
+    min_iv=0.02,  # Optional (float): minimum information value for retention. Default=None.
+    smoothing=0.5,  # Optional (float): positive pseudocount per bin. Default=0.5.
+    binning="quantile",  # Optional (str): binning. Default="quantile".
+    relative_error=0.001,  # Optional (float): quantile rank tolerance. Default=0.001.
 )
 print(result.selected_features)
 ```
@@ -108,13 +108,13 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import information_value
 
 result = information_value(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    n_bins=10,  # Optional: n bins (int). Default=10.
-    min_iv=0.02,  # Optional: minimum information value for retention (float | None). Default=None.
-    smoothing=0.5,  # Optional: positive pseudocount per bin (float). Default=0.5.
-    binning="quantile",  # Optional: binning (str). Default='quantile'.
+    df=df,  # Required (DataFrame): input rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    n_bins=10,  # Optional (int): n bins. Default=10.
+    min_iv=0.02,  # Optional (float): minimum information value for retention. Default=None.
+    smoothing=0.5,  # Optional (float): positive pseudocount per bin. Default=0.5.
+    binning="quantile",  # Optional (str): binning. Default="quantile".
 )
 print(result.bin_details)
 ```

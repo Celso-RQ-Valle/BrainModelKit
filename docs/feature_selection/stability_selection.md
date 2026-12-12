@@ -106,21 +106,21 @@ distributed algorithm, parameters, result fields, limits, and interpretation.
 from brainmodelkit.feature_selection.pyspark import stability_selection
 
 result = stability_selection(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
-    method="feature_importance",  # Optional: method (str). Default='feature_importance'.
-    n_iterations=20,  # Optional: bootstrap iterations per group (int). Default=20.
-    sample_fraction=0.8,  # Optional: fraction of rows sampled per fit (float). Default=0.8.
-    min_frequency=0.8,  # Optional: minimum fraction of fits selecting the predictor (float). Default=0.8.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    method="feature_importance",  # Optional (str): method. Default="feature_importance".
+    n_iterations=20,  # Optional (int): bootstrap iterations per group. Default=20.
+    sample_fraction=0.8,  # Optional (float): fraction of rows sampled per fit. Default=0.8.
+    min_frequency=0.8,  # Optional (float): minimum fraction of fits selecting the predictor. Default=0.8.
+    random_state=42,  # Optional (int): random seed. Default=42.
     group_by=[
         "fold"
-    ],  # Optional: grouping column name or ordered list of keys (list). Default=None.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
     selector_kwargs={
         "top_k": 1
-    },  # Optional: parameter dictionary passed to the base selector (dict). Default=None.
-    max_groups=100,  # Optional: cap on distinct groups considered (int). Default=100.
+    },  # Optional (dict): parameter dictionary passed to the base selector. Default=None.
+    max_groups=100,  # Optional (int): cap on distinct groups considered. Default=100.
 )
 print(result.selected_features)
 ```
@@ -138,24 +138,24 @@ does not claim the formal error bounds of specialized stability-selection method
 from brainmodelkit.feature_selection.pandas import stability_selection
 
 result = stability_selection(
-    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    method="feature_importance",  # Optional: method (str). Default='feature_importance'.
-    n_iterations=20,  # Optional: bootstrap iterations per group (int). Default=20.
-    sample_fraction=0.8,  # Optional: fraction of rows sampled per fit (float). Default=0.8.
-    min_frequency=0.8,  # Optional: minimum fraction of fits selecting the predictor (float). Default=0.8.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df_train=df,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    method="feature_importance",  # Optional (str): method. Default="feature_importance".
+    n_iterations=20,  # Optional (int): bootstrap iterations per group. Default=20.
+    sample_fraction=0.8,  # Optional (float): fraction of rows sampled per fit. Default=0.8.
+    min_frequency=0.8,  # Optional (float): minimum fraction of fits selecting the predictor. Default=0.8.
+    random_state=42,  # Optional (int): random seed. Default=42.
     group_by=[
         "reference_date"
-    ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
     selector_kwargs={
         "model": "random_forest",
         "top_k": 3,
-    },  # Optional: parameter dictionary passed to the base selector (dict | None). Default=None.
+    },  # Optional (dict): parameter dictionary passed to the base selector. Default=None.
 )
 ```
 

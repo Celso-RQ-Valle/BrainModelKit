@@ -13,27 +13,20 @@ df_train, df_validation = train_test_split(
     data, test_size=0.25, random_state=42, stratify=y
 )
 selection = rfe(
-    # Name for this training or selection run.
-    run_name="pandas_random_forest_rfe",  # Required: str. No default.
-    # Binary label column (0/1 in these examples).
-    target_col="target",  # Required: str. No default.
-    # Labeled rows used for fitting.
-    df_train=df_train,  # Required: DataFrame. No default.
-    # Random validation holdout for selection.
-    df_oot=df_validation,  # Required: DataFrame. No default.
-    # Unique predictor names in model input order.
-    feature_cols=candidate_feature_cols,  # Optional: sequence[str]. Default=None.
-    # Estimator or supported algorithm.
-    model="random_forest",  # Optional: str or estimator. Default='logistic_regression'.
-    # Concrete estimator settings using backend-native names. Type: dict.
+    run_name="pandas_random_forest_rfe",  # Required (str): training run identifier.
+    target_col="target",  # Required (str): binary target column (0/1).
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    # Optional (list[str]): candidate predictors. Default=None.
+    feature_cols=candidate_feature_cols,
+    model="random_forest",  # Optional (str): classifier. Default="logistic_regression".
     model_params={
         "n_estimators": 50,
         "max_depth": 5,
         "random_state": 42,
-    },  # Optional. Default=None.
-    # Number of predictors removed per elimination round.
-    step=2,  # Optional: int. Default=1.
-    n_feat_final=3,  # Optional: number of predictors to retain (int). Default=1.
+    },  # Optional (dict): estimator hyperparameters. Default=None.
+    step=2,  # Optional (int): predictors removed per round. Default=1.
+    n_feat_final=3,  # Optional (int): predictors to retain. Default=1.
 )
 print(selection.selected_features)
 print(selection.training_result.metrics)

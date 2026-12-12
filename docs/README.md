@@ -1,7 +1,7 @@
 # BrainModelKit documentation
 
-Start with the [Spark journey](modeling-journeys.md#spark-guide) or
-[pandas journey](modeling-journeys.md#pandas-guide). Both move from installation to model
+Start with the [Spark journey](../README.md#spark-guide) or
+[pandas journey](../README.md#pandas-guide). Both move from installation to model
 lifecycle; their parameters and algorithms are not interchangeable.
 
 Look up argument types, required inputs, defaults and result schemas in the [public API reference](api-inputs.md).

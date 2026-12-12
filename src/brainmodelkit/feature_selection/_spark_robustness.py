@@ -40,13 +40,11 @@ def stability_selection(
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.stability_selection(
-            df=df,  # Required: input rows for this operation (DataFrame). No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Bootstrap iterations per group.
-            n_iterations=5,  # Optional: int. Default=20.
+            df=df,  # Required (DataFrame): input rows.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            # Optional (int): bootstrap iterations per group. Default=20.
+            n_iterations=5,
         )
         print(result.selected_features)
 
@@ -199,14 +197,13 @@ def boruta(
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.boruta(
-            df=df,  # Required: input rows for this operation (DataFrame). No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Number of trees or supported automatic tree-count setting.
-            n_estimators=30,  # Optional: int. Default=100.
-            max_iter=30,  # Optional: optimizer iteration limit (int). Default=100.
+            df=df,  # Required (DataFrame): input rows.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            # Optional (int): number of trees or supported automatic tree-count setting.
+            # Default=100.
+            n_estimators=30,
+            max_iter=30,  # Optional (int): iteration limit. Default=100.
         )
         print(result.selected_features)
 

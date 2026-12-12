@@ -92,16 +92,16 @@ requires `abs(coefficient) > coefficient_tolerance` (default `1e-8`).
 from brainmodelkit.feature_selection.pyspark import l1_selection
 
 result = l1_selection(
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
-    reg_param=0.1,  # Optional: l1 regularization strength (float). Default=0.1.
-    coefficient_tolerance=1e-08,  # Optional: strict cutoff on absolute fitted coefficient (float). Default=1e-08.
-    max_iter=100,  # Optional: optimizer iteration limit (int). Default=100.
+    df_train=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
+    reg_param=0.1,  # Optional (float): l1 regularization strength. Default=0.1.
+    coefficient_tolerance=1e-08,  # Optional (float): strict cutoff on absolute fitted coefficient. Default=1e-08.
+    max_iter=100,  # Optional (int): iteration limit. Default=100.
 )
 print(result.selected_features)
 ```
@@ -112,16 +112,16 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import l1_selection
 
 result = l1_selection(
-    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    C=1.0,  # Optional: positive inverse regularization strength (float). Default=1.0.
-    coefficient_tolerance=1e-08,  # Optional: strict cutoff on absolute fitted coefficient (float). Default=1e-08.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
-    max_iter=1000,  # Optional: optimizer iteration limit (int). Default=1000.
+    df_train=df,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    C=1.0,  # Optional (float): positive inverse regularization strength. Default=1.0.
+    coefficient_tolerance=1e-08,  # Optional (float): strict cutoff on absolute fitted coefficient. Default=1e-08.
+    random_state=42,  # Optional (int): random seed. Default=42.
+    max_iter=1000,  # Optional (int): iteration limit. Default=1000.
 )
 ```
 

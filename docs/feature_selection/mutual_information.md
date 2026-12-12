@@ -93,15 +93,15 @@ distributed algorithm, parameters, result fields, limits, and interpretation.
 from brainmodelkit.feature_selection.pyspark import mutual_information
 
 result = mutual_information(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
-    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float or None). Default=None.
-    top_k=1,  # Optional: maximum number of highest-ranked predictors (int). Default=None.
-    discrete_features=False,  # Optional: discrete status for all predictors or one flag per predictor (bool). Default=False.
-    n_bins=10,  # Optional: n bins (int). Default=10.
-    relative_error=0.001,  # Optional: allowed rank error for Spark approximate quantiles (float). Default=0.001.
-    max_categories=1000,  # Optional: upper bound on levels per categorical predictor (int). Default=1000.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    threshold=None,  # Optional (float): selection threshold. Default=None.
+    top_k=1,  # Optional (int): feature limit. Default=None.
+    discrete_features=False,  # Optional (bool): discrete status for all predictors or one flag per predictor. Default=False.
+    n_bins=10,  # Optional (int): n bins. Default=10.
+    relative_error=0.001,  # Optional (float): quantile rank tolerance. Default=0.001.
+    max_categories=1000,  # Optional (int): upper bound on levels per categorical predictor. Default=1000.
 )
 print(result.selected_features)
 ```
@@ -119,14 +119,14 @@ univariate dependence, not proof of independence.
 from brainmodelkit.feature_selection.pandas import mutual_information
 
 result = mutual_information(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float | None). Default=None.
-    top_k=5,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
-    discrete_features=False,  # Optional: discrete status for all predictors or one flag per predictor (bool | Sequence[bool]). Default=False.
-    n_neighbors=3,  # Optional: neighbors used for continuous MI estimation (int). Default=3.
+    df=df,  # Required (DataFrame): input rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    threshold=None,  # Optional (float): selection threshold. Default=None.
+    top_k=5,  # Optional (int): feature limit. Default=None.
+    random_state=42,  # Optional (int): random seed. Default=42.
+    discrete_features=False,  # Optional (bool): discrete status for all predictors or one flag per predictor. Default=False.
+    n_neighbors=3,  # Optional (int): neighbors used for continuous MI estimation. Default=3.
 )
 ```
 

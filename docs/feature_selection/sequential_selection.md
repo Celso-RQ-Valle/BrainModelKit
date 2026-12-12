@@ -106,17 +106,17 @@ distributed algorithm, parameters, result fields, limits, and interpretation.
 from brainmodelkit.feature_selection.pyspark import sequential_selection
 
 result = sequential_selection(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
-    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
-    direction="forward",  # Optional: direction (str). Default='forward'.
-    n_features_to_select=1,  # Optional: requested subset size (int). Default=1.
-    scoring="roc_auc",  # Optional: scoring (str). Default='roc_auc'.
-    cv=3,  # Optional: number of validation folds (int). Default=5.
-    fold_col="fold",  # Optional: existing Spark integer fold assignment from zero through cv minus one (str). Default=None.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    model="logistic_regression",  # Optional (str): classifier. Default="logistic_regression".
+    model_params=None,  # Optional (dict): estimator hyperparameters. Default=None.
+    direction="forward",  # Optional (str): feature search direction. Default="forward".
+    n_features_to_select=1,  # Optional (int): requested subset size. Default=1.
+    scoring="roc_auc",  # Optional (str): ranking metric. Default="roc_auc".
+    cv=3,  # Optional (int): cross-validation folds. Default=5.
+    fold_col="fold",  # Optional (str): existing Spark integer fold assignment from zero through cv minus one. Default=None.
+    random_state=42,  # Optional (int): random seed. Default=42.
 )
 print(result.selected_features)
 ```
@@ -134,20 +134,20 @@ native importance attributes.
 from brainmodelkit.feature_selection.pandas import sequential_selection
 
 result = sequential_selection(
-    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
-    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
-    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
-    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
-    direction="forward",  # Optional: direction (str). Default='forward'.
-    n_features_to_select=3,  # Optional: requested subset size (int). Default=1.
-    scoring="roc_auc",  # Optional: scoring (Any). Default='roc_auc'.
-    cv=5,  # Optional: number of validation folds (Any). Default=5.
-    n_jobs=None,  # Optional: parallel sklearn workers (int | None). Default=None.
-    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    df_train=df,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    df_oot=None,  # Optional (DataFrame): held-out evaluation. Default=None.
+    df_scoring=None,  # Optional (DataFrame): rows to score. Default=None.
+    run_name="feature_selection",  # Optional (str): training run identifier. Default="feature_selection".
+    model="logistic_regression",  # Optional (str): classifier. Default="logistic_regression".
+    model_params=None,  # Optional (dict): estimator hyperparameters. Default=None.
+    direction="forward",  # Optional (str): feature search direction. Default="forward".
+    n_features_to_select=3,  # Optional (int): requested subset size. Default=1.
+    scoring="roc_auc",  # Optional (str): ranking metric. Default="roc_auc".
+    cv=5,  # Optional (int): cross-validation folds. Default=5.
+    n_jobs=None,  # Optional (int): parallel workers. Default=None.
+    random_state=42,  # Optional (int): random seed. Default=42.
 )
 ```
 

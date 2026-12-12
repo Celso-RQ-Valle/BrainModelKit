@@ -30,50 +30,50 @@ from brainmodelkit.training.pyspark import train_model
 
 feature_cols = ["revenue_current", "balance_current"]
 cv_result = cross_validate(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    model="logistic_regression",  # Required (str): classifier.
     model_params={
         "maxIter": 10
-    },  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
-    cv=2,  # Optional: number of validation folds (int). Default=5.
+    },  # Optional (dict): estimator hyperparameters. Default=None.
+    cv=2,  # Optional (int): cross-validation folds. Default=5.
     metrics=[
         "auc"
-    ],  # Optional: names of metrics to compute for each fold (Sequence[str]). Default=('ks', 'auc', 'gini').
+    ],  # Optional (list[str]): names of metrics to compute for each fold. Default=('ks', 'auc', 'gini').
 )
 print(cv_result.fold_metrics)
 print(cv_result.summary)
 
 tuning = optimize(
-    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
-    df_oot=df_validation,  # Required: validation rows used to compare trials (DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    model="logistic_regression",  # Required (str): classifier.
     search_space={
         "regParam": [0.01, 0.1]
-    },  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
-    objective_metric="auc_cv",  # Optional: objective metric (str). Default='ks'.
-    n_trials=2,  # Optional: number of optimization trials (int). Default=50.
-    cv=2,  # Optional: number of validation folds (int). Default=5.
+    },  # Required (dict): candidate hyperparameter specifications.
+    objective_metric="auc_cv",  # Optional (str): metric to optimize. Default="ks".
+    n_trials=2,  # Optional (int): optimization trials. Default=50.
+    cv=2,  # Optional (int): cross-validation folds. Default=5.
     metrics=[
         "auc"
-    ],  # Optional: names of metrics to compute for each fold (Sequence[str]). Default=('ks', 'auc', 'gini').
+    ],  # Optional (list[str]): names of metrics to compute for each fold. Default=('ks', 'auc', 'gini').
 )
 print(tuning.best_params, tuning.best_value)
 print(tuning.trials)
 # Freeze configuration; only now refit on development and evaluate final OOT.
 df_development = df_train.unionByName(df_validation)
 result = train_model(
-    run_name="tuned_final",  # Required: name for this training or selection run (str). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
-    df_train=df_development,  # Required: labeled rows used for fitting (DataFrame). No default.
-    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
-    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    model_params=tuning.best_params,  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
-    save_model_to="none",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
+    run_name="tuned_final",  # Required (str): training run identifier.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    df_train=df_development,  # Required (DataFrame): final fitting population.
+    df_oot=df_oot,  # Required (DataFrame): independent OOT population.
+    model="logistic_regression",  # Optional (str): classifier. Default="logistic_regression".
+    model_params=tuning.best_params,  # Optional (dict): estimator hyperparameters. Default=None.
+    save_model_to="none",  # Optional (str): folder, mlflow or none. Default="folder".
 )
 ```
 
@@ -101,49 +101,49 @@ from brainmodelkit.training.pandas import train_model
 
 feature_cols = ["revenue_current", "balance_current"]
 cv_result = cross_validate(
-    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    model="logistic_regression",  # Required (str): classifier.
     model_params={
         "max_iter": 1000
-    },  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
-    cv=2,  # Optional: number of validation folds (int). Default=5.
+    },  # Optional (dict): estimator hyperparameters. Default=None.
+    cv=2,  # Optional (int): cross-validation folds. Default=5.
     metrics=[
         "auc"
-    ],  # Optional: names of metrics to compute for each fold (Sequence[str]). Default=('ks', 'auc', 'gini').
+    ],  # Optional (list[str]): names of metrics to compute for each fold. Default=('ks', 'auc', 'gini').
 )
 print(cv_result.fold_metrics)
 print(cv_result.summary)
 
 tuning = optimize(
-    df_train=df_train,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    df_oot=df_validation,  # Required: validation rows used to compare trials (pd.DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    df_train=df_train,  # Required (DataFrame): training population.
+    df_oot=df_validation,  # Required (DataFrame): development validation rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    model="logistic_regression",  # Required (str): classifier.
     search_space={
         "C": [0.1, 1.0]
-    },  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
-    objective_metric="auc_cv",  # Optional: objective metric (str). Default='ks'.
-    n_trials=2,  # Optional: number of optimization trials (int). Default=50.
-    cv=2,  # Optional: number of validation folds (int). Default=5.
+    },  # Required (dict): candidate hyperparameter specifications.
+    objective_metric="auc_cv",  # Optional (str): metric to optimize. Default="ks".
+    n_trials=2,  # Optional (int): optimization trials. Default=50.
+    cv=2,  # Optional (int): cross-validation folds. Default=5.
     metrics=[
         "auc"
-    ],  # Optional: names of metrics to compute for each fold (Sequence[str]). Default=('ks', 'auc', 'gini').
+    ],  # Optional (list[str]): names of metrics to compute for each fold. Default=('ks', 'auc', 'gini').
 )
 print(tuning.best_params, tuning.best_value)
 print(tuning.trials)
 df_development = pd.concat([df_train, df_validation], ignore_index=True)
 result = train_model(
-    run_name="tuned_final",  # Required: name for this training or selection run (str). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
-    df_train=df_development,  # Required: labeled rows used for fitting (DataFrame). No default.
-    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
-    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
-    model_params=tuning.best_params,  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
-    save_model_to="none",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
+    run_name="tuned_final",  # Required (str): training run identifier.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    df_train=df_development,  # Required (DataFrame): final fitting population.
+    df_oot=df_oot,  # Required (DataFrame): independent OOT population.
+    model="logistic_regression",  # Optional (str): classifier. Default="logistic_regression".
+    model_params=tuning.best_params,  # Optional (dict): estimator hyperparameters. Default=None.
+    save_model_to="none",  # Optional (str): folder, mlflow or none. Default="folder".
 )
 ```
 
@@ -165,14 +165,14 @@ pipeline = make_pipeline(
     LogisticRegression(max_iter=1000),
 )
 cv_result = cross_validate(
-    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    model=pipeline,  # Required: estimator or supported algorithm (str or estimator). No default.
-    cv=2,  # Optional: number of validation folds (int). Default=5.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    model=pipeline,  # Required (estimator): estimator.
+    cv=2,  # Optional (int): cross-validation folds. Default=5.
     metrics=[
         "auc"
-    ],  # Optional: names of metrics to compute for each fold (Sequence[str]). Default=('ks', 'auc', 'gini').
+    ],  # Optional (list[str]): names of metrics to compute for each fold. Default=('ks', 'auc', 'gini').
 )
 ```
 

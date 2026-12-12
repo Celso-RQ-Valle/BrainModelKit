@@ -27,24 +27,20 @@ df_spine = pd.DataFrame(
 )
 
 enriched = build_features(
-    df_base=df_base,  # Required: dated measurement history (pd.DataFrame). No default.
-    # Entities and reference dates to enrich.
-    df_spine=df_spine,  # Required: pd.DataFrame. No default.
-    # Entity identifier column names.
-    key_cols=["account_id"],  # Required: str | Sequence[str]. No default.
-    # Name of the date column in the input frame.
-    date_col="observation_date",  # Optional: str. Default='observation_date'.
-    # Reference date column on the spine.
-    reference_date_col="dt_ref",  # Optional: str. Default='dt_ref'.
-    # Numeric measurement names, including any requested computed columns.
-    value_cols=["revenue", "balance"],  # Required: str | Sequence[str]. No default.
-    # Unit used to interpret windows and lags.
-    period_unit="months",  # Optional: str. Default='months'.
-    # Positive lookback lengths in the configured period unit.
-    windows=[1, 3],  # Optional: Sequence[int]. Default=(3, 6, 9).
-    # Positive offsets at which to look up earlier observations.
-    lags=[1, 2],  # Optional: Sequence[int]. Default=(1, 2, 8).
-    # Window summaries: mean, median, max, min, std, sum or count. Type: Sequence[str].
+    df_base=df_base,  # Required (DataFrame): dated measurements.
+    df_spine=df_spine,  # Required (DataFrame): entities and reference dates.
+    key_cols=["account_id"],  # Required (list[str]): identifier columns.
+    # Optional (str): date column. Default="observation_date".
+    date_col="observation_date",
+    reference_date_col="dt_ref",  # Optional (str): as-of date column. Default="dt_ref".
+    # Required (list[str]): measurements to summarize.
+    value_cols=["revenue", "balance"],
+    # Optional (str): unit for windows and lags. Default="months".
+    period_unit="months",
+    windows=[1, 3],  # Optional (list[int]): lookback lengths. Default=(3, 6, 9).
+    lags=[1, 2],  # Optional (list[int]): historical lookup offsets. Default=(1, 2, 8).
+    # Optional (list[str]): window statistics. Default=('mean', 'median', 'max', 'min',
+    # 'std', 'sum', 'count').
     aggregations=[
         "mean",
         "median",
@@ -53,14 +49,12 @@ enriched = build_features(
         "std",
         "sum",
         "count",
-    ],  # Optional. Default=('mean', 'median', 'max', 'min', 'std', 'sum', 'count').
-    # Maximum age in days of a historical observation used for an as-of lookup.
-    max_staleness_days=60,  # Optional: int | None. Default=None.
-    # Map a new measurement name to a row-level arithmetic expression over source
-    # columns.
-    create_cols=None,  # Optional: dict | None. Default=None.
-    # Missing-value policy for temporal feature construction. See the temporal guide.
-    nullable=True,  # Optional: bool. Default=True.
+    ],
+    # Optional (int): maximum age in days of a historical observation used for an as-of
+    # lookup. Default=None.
+    max_staleness_days=60,
+    create_cols=None,  # Optional (dict): derived column expressions. Default=None.
+    nullable=True,  # Optional (bool): preserve missing measurements. Default=True.
 )
 
 # Display all generated outputs for this reference row, including lookup latency.

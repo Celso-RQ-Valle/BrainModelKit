@@ -30,9 +30,9 @@ df_counts = df.copy()
 df_counts[candidate_feature_cols] = (df[candidate_feature_cols] > 0).astype(int)
 count_feature_cols = candidate_feature_cols
 model = feature_importance_selection(
-    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    df_train=df,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
 ).model
 fitted_model = model
 ```

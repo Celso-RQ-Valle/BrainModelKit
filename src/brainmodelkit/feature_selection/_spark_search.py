@@ -114,14 +114,10 @@ def permutation_importance_selection(
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.permutation_importance_selection(
-            # Fit on training rows using the same ordered predictors.
-            model=model,  # Required: fitted estimator. No default.
-            # Input rows for this operation.
-            df=df_validation,  # Required: DataFrame. No default.
-            # Binary label column (0/1 in these examples).
-            target_col="target",  # Required: str. No default.
-            # Unique predictor names in model input order.
-            feature_cols=["income", "age"],  # Required: sequence[str]. No default.
+            model=model,  # Required (fitted model): predictor to explain or score.
+            df=df_validation,  # Required (DataFrame): validation population.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
         )
         print(result.selected_features)
 
@@ -224,12 +220,10 @@ def rfecv(
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.rfecv(
-            df=df,  # Required: input rows for this operation (DataFrame). No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            cv=3,  # Optional: number of validation folds (int). Default=5.
+            df=df,  # Required (DataFrame): input rows.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            cv=3,  # Optional (int): cross-validation folds. Default=5.
         )
         print(result.selected_features)
 
@@ -329,12 +323,10 @@ def sequential_selection(
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.sequential_selection(
-            df=df,  # Required: input rows for this operation (DataFrame). No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            cv=3,  # Optional: number of validation folds (int). Default=5.
+            df=df,  # Required (DataFrame): input rows.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            cv=3,  # Optional (int): cross-validation folds. Default=5.
         )
         print(result.selected_features)
 

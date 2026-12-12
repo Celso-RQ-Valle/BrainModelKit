@@ -2,7 +2,7 @@
 
 [Documentation home](README.md) ? [Modeling journey](../README.md)
 
-The [modeling journeys](modeling-journeys.md) walk through pandas and Spark from installation to final scoring. The README links to each stage.
+The [modeling journeys](../README.md) walk through pandas and Spark from installation to final scoring. The README links to each stage.
 Use this map for previous headings, including detailed persistence options.
 Historical examples remain labeled as standalone and may use different variables.
 

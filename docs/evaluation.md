@@ -52,13 +52,13 @@ The default is 10 tiles; no Pandas conversion or Python UDF is used:
 from brainmodelkit.metrics.pyspark import ks_ntile
 
 overall_ks = ks_ntile(
-    df=df_spark,  # Required: scored input rows (DataFrame | None). Default=None.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    df=df_spark,  # Required (DataFrame): input rows.
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 )
 segment_ks = ks_ntile(
-    df=df_spark,  # Required: scored input rows (DataFrame | None). Default=None.
-    group_columns="segment",  # Optional: columns defining reporting groups (str | Sequence[str] | None). Default=None.
-    n_tiles=20,  # Optional: number of ordered score groups (int). Default=10.
+    df=df_spark,  # Required (DataFrame): input rows.
+    group_columns="segment",  # Optional (str): reporting groups. Default=None.
+    n_tiles=20,  # Optional (int): number of score groups. Default=10.
 )
 
 overall_ks.show()
@@ -78,15 +78,15 @@ Existing positional calls continue to work.
 from brainmodelkit.metrics.pyspark import auc_gini
 
 overall = auc_gini(
-    df=df_spark,  # Required: scored input rows (DataFrame). Signature default=None.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    df=df_spark,  # Required (DataFrame): input rows.
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 )
 by_segment = auc_gini(
-    df=df_spark,  # Required: scored input rows (DataFrame). Signature default=None.
+    df=df_spark,  # Required (DataFrame): input rows.
     group_by=[
         "segment"
-    ],  # Optional: grouping column name or ordered list of keys (str | list[str] | None). Default=None.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 )
 overall.show()
 ```
@@ -115,8 +115,8 @@ import matplotlib.pyplot as plt
 from brainmodelkit.metrics.pyspark import curve_roc
 
 df_roc = curve_roc(
-    df=df_spark,  # Required: scored input rows (DataFrame). Signature default=None.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    df=df_spark,  # Required (DataFrame): input rows.
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 )
 points = df_roc.orderBy("tile").toPandas()
 plt.plot(points["fpr"], points["tpr"], label="ROC")
@@ -138,18 +138,18 @@ empty curve. Use `score_column` and `target_column` for custom column names.
 from brainmodelkit.metrics.pyspark import risk_table
 
 table = risk_table(
-    df=df_spark,  # Required: scored input rows (DataFrame). Signature default=None.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    df=df_spark,  # Required (DataFrame): input rows.
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 )
 table.show(truncate=False)
 
 # Custom columns; use ascending=True when lower scores mean greater risk.
 table = risk_table(
-    df=df_spark,  # Required: scored input rows (DataFrame). Signature default=None.
-    score_column="score",  # Optional: numeric ranking score. Larger values represent greater event risk in these examples (str). Default='score'.
-    target_column="target",  # Optional: binary outcome column (str). Default='target'.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
-    ascending=True,  # Optional: sort scores from low to high when assigning tiles (bool). Default=False.
+    df=df_spark,  # Required (DataFrame): input rows.
+    score_column="score",  # Optional (str): score column. Default="score".
+    target_column="target",  # Optional (str): binary target column (0/1). Default="target".
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
+    ascending=True,  # Optional (bool): sort scores from low to high when assigning tiles. Default=False.
 )
 ```
 
@@ -189,11 +189,11 @@ risk table by n-tile, without segmentation:
 from brainmodelkit.cube_analysis.pyspark import calculate_metrics, calculate_ntile
 
 cube = calculate_metrics(
-    df=df_spark,  # Required: input rows for this operation (DataFrame). No default.
+    df=df_spark,  # Required (DataFrame): input rows.
 )
 tile_cube = calculate_ntile(
-    df=df_spark,  # Required: input rows for this operation (DataFrame). No default.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    df=df_spark,  # Required (DataFrame): input rows.
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 )
 cube.show()
 tile_cube.orderBy("score", "n_tile").show()
@@ -204,31 +204,31 @@ subset of the grouping columns, including the overall result:
 
 ```python
 cube = calculate_metrics(
-    df=df_spark,  # Required: input rows for this operation (DataFrame). No default.
+    df=df_spark,  # Required (DataFrame): input rows.
     group_columns=[
         "segment",
         "period",
-    ],  # Optional: columns defining reporting groups (str | Sequence[str] | None). Default=None.
+    ],  # Optional (list[str]): reporting groups. Default=None.
     score_columns=[
         "score_a",
         "score_b",
-    ],  # Optional: score columns to evaluate against the same label (str | Sequence[str]). Default=('score',).
-    target_column="default_flag",  # Optional: binary outcome column (str). Default='target'.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    ],  # Optional (list[str]): scores to evaluate. Default=('score',).
+    target_column="default_flag",  # Optional (str): binary target column (0/1). Default="target".
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 )
 tile_cube = calculate_ntile(
-    df=df_spark,  # Required: input rows for this operation (DataFrame). No default.
+    df=df_spark,  # Required (DataFrame): input rows.
     group_columns=[
         "segment",
         "period",
-    ],  # Optional: columns defining reporting groups (str | Sequence[str] | None). Default=None.
+    ],  # Optional (list[str]): reporting groups. Default=None.
     score_columns=[
         "score_a",
         "score_b",
-    ],  # Optional: score columns to evaluate against the same label (str | Sequence[str]). Default=('score',).
-    target_column="default_flag",  # Optional: binary outcome column (str). Default='target'.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
-    ascending=True,  # Optional: sort scores from low to high when assigning tiles (bool). Default=False.
+    ],  # Optional (list[str]): scores to evaluate. Default=('score',).
+    target_column="default_flag",  # Optional (str): binary target column (0/1). Default="target".
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
+    ascending=True,  # Optional (bool): sort scores from low to high when assigning tiles. Default=False.
 )
 ```
 
@@ -285,11 +285,11 @@ Calculate exact point-by-point KS overall or by group:
 from brainmodelkit.metrics.pandas import ks
 
 overall_ks = ks(
-    df=df,  # Required: scored input rows (pd.DataFrame | None). Default=None.
+    df=df,  # Required (DataFrame): input rows.
 )
 segment_ks = ks(
-    df=df,  # Required: scored input rows (pd.DataFrame | None). Default=None.
-    group_columns="segment",  # Optional: columns defining reporting groups (str | Sequence[str] | None). Default=None.
+    df=df,  # Required (DataFrame): input rows.
+    group_columns="segment",  # Optional (str): reporting groups. Default=None.
 )
 print(overall_ks)  # KS = 1.0
 ```
@@ -308,13 +308,13 @@ Existing positional calls continue to work. The lower-level
 from brainmodelkit.metrics.pandas import auc_gini
 
 overall = auc_gini(
-    df=df,  # Required: scored input rows (pd.DataFrame). Signature default=None.
+    df=df,  # Required (DataFrame): input rows.
 )
 by_segment = auc_gini(
-    df=df,  # Required: scored input rows (pd.DataFrame). Signature default=None.
+    df=df,  # Required (DataFrame): input rows.
     group_by=[
         "segment"
-    ],  # Optional: grouping column name or ordered list of keys (str | list[str] | None). Default=None.
+    ],  # Optional (list[str]): grouping column name or ordered list of keys. Default=None.
 )
 print(overall)  # auc = 1.0, gini = 1.0
 ```
@@ -333,7 +333,7 @@ import matplotlib.pyplot as plt
 from brainmodelkit.metrics.pandas import curve_roc
 
 df_roc = curve_roc(
-    df=df,  # Required: scored input rows (pd.DataFrame). Signature default=None.
+    df=df,  # Required (DataFrame): input rows.
 )
 plt.plot(df_roc["fpr"], df_roc["tpr"], label="ROC")
 plt.plot([0, 1], [0, 1], "--", label="Random classifier")
@@ -356,8 +356,8 @@ an exact curve; it does not use `n_tiles`. Plot each segment separately.
 from brainmodelkit.metrics.pandas import risk_table
 
 table = risk_table(
-    df=df,  # Required: scored input rows (pd.DataFrame). Signature default=None.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    df=df,  # Required (DataFrame): input rows.
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 )
 print(table)
 
@@ -365,8 +365,8 @@ print(table)
 example = pd.DataFrame({"score": range(1, 11), "target": [0] * 5 + [1] * 5})
 print(
     risk_table(
-        df=example,  # Required: scored input rows (pd.DataFrame). Signature default=None.
-        n_tiles=3,  # Optional: number of ordered score groups (int). Default=10.
+        df=example,  # Required (DataFrame): input rows.
+        n_tiles=3,  # Optional (int): number of score groups. Default=10.
     )
 )
 ```
@@ -396,11 +396,11 @@ Pandas DataFrames:
 from brainmodelkit.cube_analysis.pandas import calculate_metrics, calculate_ntile
 
 cube = calculate_metrics(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
+    df=df,  # Required (DataFrame): input rows.
 )
 tile_cube = calculate_ntile(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    df=df,  # Required (DataFrame): input rows.
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 )
 print(cube)
 print(tile_cube)
@@ -410,30 +410,30 @@ Segmentation and custom score/target names are optional:
 
 ```python
 cube = calculate_metrics(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
+    df=df,  # Required (DataFrame): input rows.
     group_columns=[
         "segment",
         "period",
-    ],  # Optional: columns defining reporting groups (str | Sequence[str] | None). Default=None.
+    ],  # Optional (list[str]): reporting groups. Default=None.
     score_columns=[
         "score_a",
         "score_b",
-    ],  # Optional: score columns to evaluate against the same label (str | Sequence[str]). Default=('score',).
-    target_column="default_flag",  # Optional: binary outcome column (str). Default='target'.
+    ],  # Optional (list[str]): scores to evaluate. Default=('score',).
+    target_column="default_flag",  # Optional (str): binary target column (0/1). Default="target".
 )
 tile_cube = calculate_ntile(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
+    df=df,  # Required (DataFrame): input rows.
     group_columns=[
         "segment",
         "period",
-    ],  # Optional: columns defining reporting groups (str | Sequence[str] | None). Default=None.
+    ],  # Optional (list[str]): reporting groups. Default=None.
     score_columns=[
         "score_a",
         "score_b",
-    ],  # Optional: score columns to evaluate against the same label (str | Sequence[str]). Default=('score',).
-    target_column="default_flag",  # Optional: binary outcome column (str). Default='target'.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
-    ascending=True,  # Optional: sort scores from low to high when assigning tiles (bool). Default=False.
+    ],  # Optional (list[str]): scores to evaluate. Default=('score',).
+    target_column="default_flag",  # Optional (str): binary target column (0/1). Default="target".
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
+    ascending=True,  # Optional (bool): sort scores from low to high when assigning tiles. Default=False.
 )
 ```
 
@@ -490,13 +490,13 @@ from brainmodelkit.metrics.pandas import calculate_ks, roc_auc_gini
 df_predictions = pd.DataFrame({"target": [1, 0, 1, 0], "score": [0.9, 0.1, 0.8, 0.2]})
 print(
     calculate_ks(
-        y_true=df_predictions.target,  # Required: observed binary outcomes, aligned with predicted scores (pd.Series). No default.
-        y_pred=df_predictions.score,  # Required: numeric scores in the same row order as the outcomes (pd.Series). No default.
+        y_true=df_predictions.target,  # Required (pd.Series): observed binary outcomes, aligned with predicted scores.
+        y_pred=df_predictions.score,  # Required (pd.Series): numeric scores in the same row order as the outcomes.
     )
 )  # 1.0
 print(
     roc_auc_gini(
-        df=df_predictions,  # Optional: input rows for this operation (pd.DataFrame | None). Default=None.
+        df=df_predictions,  # Optional (DataFrame): scored observations. Default=None.
     )
 )  # One row: auc=1.0, gini=1.0
 ```
@@ -510,8 +510,8 @@ df_predictions = spark.createDataFrame(
     [(1, 0.9), (0, 0.1), (1, 0.8), (0, 0.2)], ["target", "score"]
 )
 roc_auc_gini(
-    df=df_predictions,  # Optional: input rows for this operation (DataFrame | None). Default=None.
-    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    df=df_predictions,  # Optional (DataFrame): scored observations. Default=None.
+    n_tiles=10,  # Optional (int): number of score groups. Default=10.
 ).show()  # auc=1.0, gini=1.0
 ```
 

@@ -7,7 +7,7 @@ It fits a fresh estimator for every fold, scores validation rows, and returns
 fold-level and aggregate metrics. It does not persist models, create MLflow
 runs, mutate the input frame, or use an OOT frame.
 
-Use the labeled training frame from the [Spark data preparation example](modeling-journeys.md#spark-build-features). Each numeric predictor must be finite. For stratified CV, include enough examples of each target class for every fold.
+Use the labeled training frame from the [Spark data preparation example](../README.md#spark-build-features). Each numeric predictor must be finite. For stratified CV, include enough examples of each target class for every fold.
 
 ```python
 from brainmodelkit.model_selection.pyspark import cross_validate
@@ -15,13 +15,13 @@ from brainmodelkit.model_selection.pyspark import cross_validate
 
 feature_cols = ["feature_01", "feature_02"]  # Ordered list[str] of predictors.
 result = cross_validate(
-    df=df_train,  # Required: input rows for this operation (Spark DataFrame). No default.
-    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
-    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
-    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
-    cv=5,  # Optional: number of validation folds (int). Default=5.
-    strategy="stratified",  # Optional: strategy (str). Default='stratified'.
-    random_state=42,  # Optional: reproducibility seed (int | None). Default=42.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=feature_cols,  # Required (list[str]): ordered predictors.
+    model="logistic_regression",  # Required (str): classifier.
+    cv=5,  # Optional (int): cross-validation folds. Default=5.
+    strategy="stratified",  # Optional (str): strategy. Default="stratified".
+    random_state=42,  # Optional (int): random seed. Default=42.
 )
 print(result.fold_metrics)
 print(result.summary)

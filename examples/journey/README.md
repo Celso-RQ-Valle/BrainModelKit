@@ -1,6 +1,6 @@
 # Connected modeling walkthroughs
 
-[Documentation home](../../docs/README.md) ? [Spark journey](../../docs/modeling-journeys.md#spark-guide) ? [pandas journey](../../docs/modeling-journeys.md#pandas-guide)
+[Documentation home](../../docs/README.md) ? [Spark journey](../../README.md#spark-guide) ? [pandas journey](../../README.md#pandas-guide)
 
 Run from a repository checkout with the appropriate backend extra installed:
 

@@ -80,11 +80,11 @@ distributed algorithm, parameters, result fields, limits, and interpretation.
 from brainmodelkit.feature_selection.pyspark import anova
 
 result = anova(
-    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
-    max_p_value=0.05,  # Optional: inclusive p-value cutoff (float). Default=0.05.
-    top_k=None,  # Optional: maximum number of highest-ranked predictors (int or None). Default=None.
+    df=df_train,  # Required (DataFrame): training population.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    max_p_value=0.05,  # Optional (float): inclusive p-value cutoff. Default=0.05.
+    top_k=None,  # Optional (int): feature limit. Default=None.
 )
 print(result.selected_features)
 ```
@@ -103,11 +103,11 @@ comparable class variances.
 from brainmodelkit.feature_selection.pandas import anova
 
 result = anova(
-    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
-    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
-    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
-    max_p_value=0.05,  # Optional: inclusive p-value cutoff (float | None). Default=0.05.
-    top_k=None,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
+    df=df,  # Required (DataFrame): input rows.
+    target_col="target",  # Required (str): binary target column (0/1).
+    feature_cols=candidate_feature_cols,  # Required (list[str]): candidate predictors.
+    max_p_value=0.05,  # Optional (float): inclusive p-value cutoff. Default=0.05.
+    top_k=None,  # Optional (int): feature limit. Default=None.
 )
 ```
 

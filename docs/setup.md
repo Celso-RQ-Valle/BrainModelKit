@@ -123,19 +123,19 @@ import brainmodelkit as bmk
 
 bmk.doctor()
 bmk.doctor(
-    backend="pyspark",  # Optional: environment to inspect: pandas or pyspark (str). Default=None.
+    backend="pyspark",  # Optional (str): pandas or pyspark. Default=None.
 )
 bmk.doctor(
-    backend="pandas",  # Optional: environment to inspect: pandas or pyspark (str). Default=None.
+    backend="pandas",  # Optional (str): pandas or pyspark. Default=None.
 )
 bmk.doctor(
-    backend="pyspark",  # Optional: environment to inspect: pandas or pyspark (str). Default=None.
-    model="lightgbm",  # Optional: estimator or supported algorithm (str or estimator). Default=None.
-    lgbm_backend="synapseml",  # Optional: spark LightGBM implementation: default or synapseml (str). Default='default'.
-    save_model_to="mlflow",  # Optional: artifact destination (folder, mlflow or none) (str). Default=None.
+    backend="pyspark",  # Optional (str): pandas or pyspark. Default=None.
+    model="lightgbm",  # Optional (str): classifier. Default=None.
+    lgbm_backend="synapseml",  # Optional (str): spark LightGBM implementation: default or synapseml. Default="default".
+    save_model_to="mlflow",  # Optional (str): folder, mlflow or none. Default=None.
 )
 bmk.doctor(
-    verbose=True,  # Optional: print additional dependency and runtime observations (bool). Default=False.
+    verbose=True,  # Optional (bool): print additional dependency and runtime observations. Default=False.
 )
 ```
 
@@ -159,13 +159,13 @@ In a Databricks notebook with an existing Spark session:
 
 ```python
 bmk.doctor(
-    verbose=True,  # Optional: print additional dependency and runtime observations (bool). Default=False.
+    verbose=True,  # Optional (bool): print additional dependency and runtime observations. Default=False.
 )
 bmk.doctor(
-    backend="pyspark",  # Optional: environment to inspect: pandas or pyspark (str). Default=None.
-    model="lightgbm",  # Optional: estimator or supported algorithm (str or estimator). Default=None.
-    save_model_to="folder",  # Optional: artifact destination (folder, mlflow or none) (str). Default=None.
-    verbose=True,  # Optional: print additional dependency and runtime observations (bool). Default=False.
+    backend="pyspark",  # Optional (str): pandas or pyspark. Default=None.
+    model="lightgbm",  # Optional (str): classifier. Default=None.
+    save_model_to="folder",  # Optional (str): folder, mlflow or none. Default=None.
+    verbose=True,  # Optional (bool): print additional dependency and runtime observations. Default=False.
 )
 ```
 

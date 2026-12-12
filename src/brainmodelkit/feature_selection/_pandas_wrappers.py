@@ -47,13 +47,10 @@ def rfecv(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.rfecv(
-            # Labeled rows used for fitting.
-            df_train=df_train,  # Required: pd.DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            cv=3,  # Optional: number of validation folds (Any). Default=5.
+            df_train=df_train,  # Required (DataFrame): training population.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            cv=3,  # Optional (int): cross-validation folds. Default=5.
         )
         print(result.selected_features)
 
@@ -160,13 +157,10 @@ def sequential_selection(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.sequential_selection(
-            # Labeled rows used for fitting.
-            df_train=df_train,  # Required: pd.DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            cv=3,  # Optional: number of validation folds (Any). Default=5.
+            df_train=df_train,  # Required (DataFrame): training population.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            cv=3,  # Optional (int): cross-validation folds. Default=5.
         )
         print(result.selected_features)
 
@@ -254,14 +248,11 @@ def stability_selection(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.stability_selection(
-            # Labeled rows used for fitting.
-            df_train=df_train,  # Required: pd.DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Bootstrap iterations per group.
-            n_iterations=5,  # Optional: int. Default=20.
+            df_train=df_train,  # Required (DataFrame): training population.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            # Optional (int): bootstrap iterations per group. Default=20.
+            n_iterations=5,
         )
         print(result.selected_features)
 
@@ -392,15 +383,13 @@ def boruta(
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.boruta(
-            # Labeled rows used for fitting.
-            df_train=df_train,  # Required: pd.DataFrame. No default.
-            # Label column. Type: str.
-            target_col="target",  # Required, default=None.
-            # Ordered candidate names. Type: sequence[str].
-            feature_cols=["income", "age"],  # Required, default=None.
-            # Number of trees or supported automatic tree-count setting.
-            n_estimators=30,  # Optional: int | str. Default='auto'.
-            max_iter=30,  # Optional: optimizer iteration limit (int). Default=100.
+            df_train=df_train,  # Required (DataFrame): training population.
+            target_col="target",  # Required (str): binary target column (0/1).
+            feature_cols=["income", "age"],  # Required (list[str]): ordered predictors.
+            # Optional (int): number of trees or supported automatic tree-count setting.
+            # Default="auto".
+            n_estimators=30,
+            max_iter=30,  # Optional (int): iteration limit. Default=100.
         )
         print(result.selected_features)
 
