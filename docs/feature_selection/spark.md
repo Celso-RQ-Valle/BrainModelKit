@@ -42,8 +42,8 @@ data = (
     .withColumn("fold", (F.floor(F.col("id") / 2) % 3).cast("int"))
 )
 df_train = data.filter("id < 240")
-df_oot = data.filter("id >= 240")
-features = ["signal", "noise", "constant"]
+df_validation = data.filter("id >= 240")
+candidate_feature_cols = ["signal", "noise", "constant"]
 ```
 
 This deliberately easy synthetic dataset tests mechanics; the perfect signal is
@@ -71,7 +71,15 @@ top_k intersects it. Ties favor earlier features. Inspect
 from brainmodelkit.feature_selection.pyspark import mutual_information
 
 mi = mutual_information(
-    df_train, "target", features, discrete_features=[True, False, True], top_k=1
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
+    discrete_features=[
+        True,
+        False,
+        True,
+    ],  # Optional: discrete status for all predictors or one flag per predictor (list). Default=False.
+    top_k=1,  # Optional: maximum number of highest-ranked predictors (int). Default=None.
 )
 print(mi.selected_features)  # ['signal']
 ```
@@ -97,7 +105,12 @@ constant has undefined F and is rejected. N must exceed 2.
 ```python
 from brainmodelkit.feature_selection.pyspark import anova
 
-test = anova(df_train, "target", features, max_p_value=0.05)
+test = anova(
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
+    max_p_value=0.05,  # Optional: inclusive p-value cutoff (float). Default=0.05.
+)
 print(test.feature_table)
 ```
 
@@ -125,15 +138,18 @@ from brainmodelkit.feature_selection.pyspark import (
 )
 
 fitted = feature_importance_selection(
-    df_train, "target", features, model="decision_tree"
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    model="decision_tree",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
 ).model
 permutation = permutation_importance_selection(
-    fitted,
-    df_oot,
-    "target",
-    features,
-    n_repeats=3,
-    top_k=1,
+    model=fitted,  # Required: fitted estimator expecting the supplied predictor order. No default.
+    df=df_validation,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=candidate_feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    n_repeats=3,  # Optional: permutations per predictor (int). Default=5.
+    top_k=1,  # Optional: maximum number of highest-ranked predictors (int). Default=None.
 )
 print(permutation.feature_table)
 ```
@@ -169,13 +185,13 @@ Validation labels therefore influence the elimination order.
 from brainmodelkit.feature_selection.pyspark import rfecv
 
 cv_result = rfecv(
-    df_train,
-    "target",
-    features,
-    model="decision_tree",
-    cv=3,
-    fold_col="fold",
-    min_features_to_select=1,
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
+    model="decision_tree",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
+    cv=3,  # Optional: number of validation folds (int). Default=5.
+    fold_col="fold",  # Optional: existing Spark integer fold assignment from zero through cv minus one (str). Default=None.
+    min_features_to_select=1,  # Optional: smallest subset evaluated (int). Default=1.
 )
 print(cv_result.selected_features)
 print(cv_result.cv_results)
@@ -208,14 +224,14 @@ be at least 1 and strictly smaller than the candidate count.
 from brainmodelkit.feature_selection.pyspark import sequential_selection
 
 subset = sequential_selection(
-    df_train,
-    "target",
-    features,
-    model="decision_tree",
-    direction="forward",
-    n_features_to_select=2,
-    cv=3,
-    fold_col="fold",
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
+    model="decision_tree",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
+    direction="forward",  # Optional: direction (str). Default='forward'.
+    n_features_to_select=2,  # Optional: requested subset size (int). Default=1.
+    cv=3,  # Optional: number of validation folds (int). Default=5.
+    fold_col="fold",  # Optional: existing Spark integer fold assignment from zero through cv minus one (str). Default=None.
 )
 print(subset.history)
 ```
@@ -245,11 +261,14 @@ deviation, and fit/group history. No final classifier is returned.
 from brainmodelkit.feature_selection.pyspark import stability_selection
 
 stable = stability_selection(
-    df_train,
-    "target",
-    features,
-    n_iterations=5,
-    selector_kwargs={"model": "decision_tree", "top_k": 1},
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
+    n_iterations=5,  # Optional: bootstrap iterations per group (int). Default=20.
+    selector_kwargs={
+        "model": "decision_tree",
+        "top_k": 1,
+    },  # Optional: parameter dictionary passed to the base selector (dict). Default=None.
 )
 print(stable.feature_table)
 ```
@@ -277,12 +296,14 @@ hypotheses, correction procedures, output interpretation, and a complete example
 from brainmodelkit.feature_selection.pyspark import boruta
 
 all_relevant = boruta(
-    df_train,
-    "target",
-    features,
-    n_estimators=30,
-    model_params={"maxDepth": 4},
-    max_iter=30,
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
+    n_estimators=30,  # Optional: number of trees or supported automatic tree-count setting (int). Default=100.
+    model_params={
+        "maxDepth": 4
+    },  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
+    max_iter=30,  # Optional: optimizer iteration limit (int). Default=100.
 )
 print(all_relevant.feature_table)
 ```

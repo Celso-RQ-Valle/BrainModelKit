@@ -42,10 +42,18 @@ def rfecv(
 
     Usage
     -----
+    Use df_train (pandas.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.rfecv(
-            df_train, "target", ["income", "age"], cv=3
+            # Labeled rows used for fitting.
+            df_train=df_train,  # Required: pd.DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            cv=3,  # Optional: number of validation folds (Any). Default=5.
         )
         print(result.selected_features)
 
@@ -116,8 +124,8 @@ def rfecv(
     return finalize_selection(
         result,
         train_model,
-        train_df=df_train,
-        oot_df=df_oot,
+        df_train=df_train,
+        df_oot=df_oot,
         target_col=target_col,
         feature_cols=features,
         model=selector_model,
@@ -147,10 +155,18 @@ def sequential_selection(
 
     Usage
     -----
+    Use df_train (pandas.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.sequential_selection(
-            df_train, "target", ["income", "age"], cv=3
+            # Labeled rows used for fitting.
+            df_train=df_train,  # Required: pd.DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            cv=3,  # Optional: number of validation folds (Any). Default=5.
         )
         print(result.selected_features)
 
@@ -200,8 +216,8 @@ def sequential_selection(
     return finalize_selection(
         result,
         train_model,
-        train_df=df_train,
-        oot_df=df_oot,
+        df_train=df_train,
+        df_oot=df_oot,
         target_col=target_col,
         feature_cols=features,
         model=selector_model,
@@ -233,10 +249,19 @@ def stability_selection(
 
     Usage
     -----
+    Use df_train (pandas.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.stability_selection(
-            df_train, "target", ["income", "age"], n_iterations=5
+            # Labeled rows used for fitting.
+            df_train=df_train,  # Required: pd.DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Bootstrap iterations per group.
+            n_iterations=5,  # Optional: int. Default=20.
         )
         print(result.selected_features)
 
@@ -332,8 +357,8 @@ def stability_selection(
     return finalize_selection(
         result,
         train_model,
-        train_df=df_train,
-        oot_df=df_oot,
+        df_train=df_train,
+        df_oot=df_oot,
         target_col=target_col,
         feature_cols=features,
         model=evaluation_model,
@@ -362,10 +387,20 @@ def boruta(
 
     Usage
     -----
+    Use df_train (pandas.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.boruta(
-            df_train, "target", ["income", "age"], n_estimators=30, max_iter=30
+            # Labeled rows used for fitting.
+            df_train=df_train,  # Required: pd.DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Number of trees or supported automatic tree-count setting.
+            n_estimators=30,  # Optional: int | str. Default='auto'.
+            max_iter=30,  # Optional: optimizer iteration limit (int). Default=100.
         )
         print(result.selected_features)
 
@@ -418,8 +453,8 @@ def boruta(
     return finalize_selection(
         result,
         train_model,
-        train_df=df_train,
-        oot_df=df_oot,
+        df_train=df_train,
+        df_oot=df_oot,
         target_col=target_col,
         feature_cols=features,
         model=estimator(model, model_params, random_state),

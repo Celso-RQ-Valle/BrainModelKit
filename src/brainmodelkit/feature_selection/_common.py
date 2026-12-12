@@ -62,8 +62,8 @@ def run_rfe(
     run_name,
     target_col,
     feature_cols,
-    train_df,
-    oot_df,
+    df_train,
+    df_oot,
     model,
     step,
     n_feat_final,
@@ -83,17 +83,17 @@ def run_rfe(
         raise ValueError("save_model_to must be none, folder, or mlflow")
     if mlflow_logging and destination != "mlflow":
         raise ValueError("mlflow_logging=True conflicts with save_model_to")
-    if oot_df is None:
+    if df_oot is None:
         raise ValueError("df_oot is required for RFE")
     for name, value in (("step", step), ("n_feat_final", n_feat_final)):
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
             raise ValueError(f"{name} must be a positive integer")
     if feature_cols is None:
-        feature_cols = [col for col in train_df.columns if col.startswith("feat_")]
+        feature_cols = [col for col in df_train.columns if col.startswith("feat_")]
     features = validate_columns(
         feature_cols,
         target_col,
-        [(train_df, True), (oot_df, True), (df_scoring, False)],
+        [(df_train, True), (df_oot, True), (df_scoring, False)],
     )
     if n_feat_final > len(features):
         raise ValueError("n_feat_final cannot exceed the initial feature count")
@@ -104,8 +104,8 @@ def run_rfe(
             run_name=f"{run_name}_{len(features)}_feats",
             target_col=target_col,
             feature_cols=features.copy(),
-            train_df=train_df,
-            oot_df=oot_df,
+            df_train=df_train,
+            df_oot=df_oot,
             model=model,
             model_params=model_params,
             output_dir=folder,

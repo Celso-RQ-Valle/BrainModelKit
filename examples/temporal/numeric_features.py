@@ -27,27 +27,52 @@ df_spine = pd.DataFrame(
 )
 
 enriched = build_features(
-    df_base,
-    df_spine,
-    key_cols=["account_id"],
-    date_col="observation_date",
-    reference_date_col="dt_ref",
-    value_cols=["revenue", "balance"],
-    period_unit="months",
-    windows=[1, 3],
-    lags=[1, 2],
-    aggregations=["mean", "median", "min", "max", "std", "sum", "count"],
-    max_staleness_days=60,
-    create_cols=None,
-    nullable=True,
+    df_base=df_base,  # Required: dated measurement history (pd.DataFrame). No default.
+    # Entities and reference dates to enrich.
+    df_spine=df_spine,  # Required: pd.DataFrame. No default.
+    # Entity identifier column names.
+    key_cols=["account_id"],  # Required: str | Sequence[str]. No default.
+    # Name of the date column in the input frame.
+    date_col="observation_date",  # Optional: str. Default='observation_date'.
+    # Reference date column on the spine.
+    reference_date_col="dt_ref",  # Optional: str. Default='dt_ref'.
+    # Numeric measurement names, including any requested computed columns.
+    value_cols=["revenue", "balance"],  # Required: str | Sequence[str]. No default.
+    # Unit used to interpret windows and lags.
+    period_unit="months",  # Optional: str. Default='months'.
+    # Positive lookback lengths in the configured period unit.
+    windows=[1, 3],  # Optional: Sequence[int]. Default=(3, 6, 9).
+    # Positive offsets at which to look up earlier observations.
+    lags=[1, 2],  # Optional: Sequence[int]. Default=(1, 2, 8).
+    # Window summaries: mean, median, max, min, std, sum or count. Type: Sequence[str].
+    aggregations=[
+        "mean",
+        "median",
+        "min",
+        "max",
+        "std",
+        "sum",
+        "count",
+    ],  # Optional. Default=('mean', 'median', 'max', 'min', 'std', 'sum', 'count').
+    # Maximum age in days of a historical observation used for an as-of lookup.
+    max_staleness_days=60,  # Optional: int | None. Default=None.
+    # Map a new measurement name to a row-level arithmetic expression over source
+    # columns.
+    create_cols=None,  # Optional: dict | None. Default=None.
+    # Missing-value policy for temporal feature construction. See the temporal guide.
+    nullable=True,  # Optional: bool. Default=True.
 )
 
 # Display all generated outputs for this reference row, including lookup latency.
-feature_columns = [column for column in enriched if column not in df_spine.columns]
+generated_feature_cols = [
+    column for column in enriched if column not in df_spine.columns
+]
 feature_summary = (
-    enriched.loc[0, feature_columns].rename_axis("feature").reset_index(name="value")
+    enriched.loc[0, generated_feature_cols]
+    .rename_axis("feature")
+    .reset_index(name="value")
 )
 print(feature_summary.to_string(index=False))
 
 # Keep only numeric features when preparing inputs for a model.
-model_features = [name for name in feature_columns if not name.endswith("_date")]
+feature_cols = [name for name in generated_feature_cols if not name.endswith("_date")]

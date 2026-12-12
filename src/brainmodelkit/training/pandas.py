@@ -1,8 +1,10 @@
 """Train probability-producing scikit-learn compatible binary classifiers."""
 
-from typing import Literal
+from collections.abc import Sequence
+from typing import Any, Literal
 
 import numpy as np
+from pandas import DataFrame
 from sklearn.base import clone
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -22,15 +24,15 @@ from ._common import (
 
 
 def train_model(
-    run_name,
-    target_col,
-    feature_cols,
-    train_df,
-    oot_df,
+    run_name: str,
+    target_col: str,
+    feature_cols: Sequence[str],
+    df_train: DataFrame,
+    df_oot: DataFrame,
     model="logistic_regression",
     *,
-    model_params=None,
-    df_scoring=None,
+    model_params: dict[str, Any] | None = None,
+    df_scoring: DataFrame | None = None,
     output_dir="training_runs",
     save_model_to: Literal["folder", "mlflow", "none"] = DEFAULT_DESTINATION,
     run_as: str | None = None,
@@ -42,7 +44,7 @@ def train_model(
     save_format: str | None = None,
     save_metadata: bool = True,
     analysis_cube=None,
-):
+) -> TrainingResult:
     """Fit a fresh estimator and return OOT KS/AUC/Gini and class-1 scores.
 
     ``model`` is logistic_regression, random_forest, gradient_boosting,
@@ -50,6 +52,12 @@ def train_model(
     0/1, with both classes in training. Inputs are not modified. Preprocess
     features before calling, or pass a scikit-learn Pipeline. Signature applies
     to MLflow's native predict output (class labels), not the added score column.
+    df_train and df_oot must contain target_col and every name in feature_cols.
+    Supply an ordered list or tuple of unique predictors. Labels must be non-null
+    0/1 and training needs both classes. df_scoring needs only the predictors.
+    model_params contains concrete estimator keyword values; None supplies no
+    overrides. Use the returned TrainingResult.model, .metrics and .oot_predictions
+    to inspect the fitted estimator, evaluation metrics and class-1 scores.
     save_model_to selects folder (default), mlflow, or none. Folder runs save
     the model and reports under output_dir. model_format independently selects
     folder serialization (pickle for Pandas, spark for PySpark by default).
@@ -72,12 +80,12 @@ def train_model(
     features = validate_columns(
         feature_cols,
         target_col,
-        [(train_df, True), (oot_df, True), (df_scoring, False)],
+        [(df_train, True), (df_oot, True), (df_scoring, False)],
     )
-    for frame in (train_df, oot_df):
+    for frame in (df_train, df_oot):
         if not frame[target_col].isin([0, 1]).all():
             raise ValueError("Targets must be non-null binary 0/1 values")
-    if train_df[target_col].nunique() != 2:
+    if df_train[target_col].nunique() != 2:
         raise ValueError("Training requires both target classes")
     if isinstance(model, str):
         choices = {
@@ -94,7 +102,7 @@ def train_model(
         estimator = clone(model).set_params(**(model_params or {}))
     if not hasattr(estimator, "predict_proba"):
         raise TypeError("model must implement predict_proba")
-    fitted = estimator.fit(train_df[features], train_df[target_col])
+    fitted = estimator.fit(df_train[features], df_train[target_col])
     positive = list(fitted.classes_).index(1)
 
     def score(frame):
@@ -108,7 +116,7 @@ def train_model(
         )
         return result
 
-    oot = score(oot_df)
+    oot = score(df_oot)
     auc, gini = _calculate_auc_gini(oot[target_col], oot["score"])
     metrics = {
         "oot_ks": calculate_ks(oot[target_col], oot["score"]),
@@ -147,7 +155,7 @@ def train_model(
         save_model_to,
         model_format,
         signature,
-        train_df,
+        df_train,
         save_path=save_path,
         save_metadata=save_metadata,
     )

@@ -52,10 +52,15 @@ def completeness(
 
     Usage
     -----
+    Use df (pyspark.sql.DataFrame) with columns 'income', 'age'.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.completeness(
-            df, feature_cols=["income", "age"], min_completeness=0.7
+            df=df,  # Required: input rows for this operation (DataFrame). No default.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Minimum fraction of nonmissing values.
+            min_completeness=0.7,  # Optional: float. Default=0.7.
         )
         print(result.selected_features)
 
@@ -144,10 +149,13 @@ def variance_filter(
 
     Usage
     -----
+    Use df (pyspark.sql.DataFrame) with columns 'income', 'age'.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.variance_filter(
-            df, feature_cols=["income", "age"]
+            df=df,  # Required: input rows for this operation (DataFrame). No default.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
         )
         print(result.selected_features)
 
@@ -185,10 +193,15 @@ def cardinality(
 
     Usage
     -----
+    Use df (pyspark.sql.DataFrame) with columns 'category'.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.cardinality(
-            df, feature_cols=["category"], max_unique=100
+            df=df,  # Required: input rows for this operation (DataFrame). No default.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["category"],  # Required, default=None.
+            # Inclusive upper bound on distinct nonmissing values.
+            max_unique=100,  # Optional: int | None. Default=None.
         )
         print(result.selected_features)
 

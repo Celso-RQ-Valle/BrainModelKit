@@ -71,17 +71,23 @@ import pandas as pd
 from brainmodelkit.feature_selection.pandas import distribution_stability
 
 df_train = pd.DataFrame({"balance": [0.0, 0.0, 1.0, 1.0]})
-df_oot = df_train.assign(
+df_validation = df_train.assign(
     region=[None, None, "B", "B"], channel=["web"] * 4, month=[1] * 4
 )
 for strict in (False, True):
     result = distribution_stability(
-        df_train,
-        df_oot,
-        ["balance"],
-        max_psi=0.0,
-        group_by=["region", "channel", "month"],
-        require_all_groups=strict,
+        df_train=df_train,  # Required: reference rows for deriving bins; label unnecessary (pd.DataFrame). No default.
+        df_oot=df_validation,  # Required: comparison rows; label unnecessary (pd.DataFrame). No default.
+        feature_cols=[
+            "balance"
+        ],  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+        max_psi=0.0,  # Optional: inclusive upper bound on feature PSI (float). Default=0.1.
+        group_by=[
+            "region",
+            "channel",
+            "month",
+        ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
+        require_all_groups=strict,  # Optional: require the cutoff in every observed group as well as overall (bool). Default=False.
     )
     print(result.selected_features)
     print(result.grouped_table)
@@ -96,18 +102,24 @@ from brainmodelkit.feature_selection.pyspark import distribution_stability
 
 spark = SparkSession.builder.master("local[2]").getOrCreate()
 df_train = spark.createDataFrame([(0.0,), (0.0,), (1.0,), (1.0,)], "balance double")
-df_oot = spark.createDataFrame(
+df_validation = spark.createDataFrame(
     [(0.0, None, "web", 1), (1.0, "B", "web", 1)] * 2,
     "balance double, region string, channel string, month int",
 )
 for strict in (False, True):
     result = distribution_stability(
-        df_train,
-        df_oot,
-        ["balance"],
-        max_psi=0.0,
-        group_by=["region", "channel", "month"],
-        require_all_groups=strict,
+        df_train=df_train,  # Required: reference rows for deriving bins; label unnecessary (DataFrame). No default.
+        df_oot=df_validation,  # Required: comparison rows; label unnecessary (DataFrame). No default.
+        feature_cols=[
+            "balance"
+        ],  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+        max_psi=0.0,  # Optional: inclusive upper bound on feature PSI (float). Default=0.1.
+        group_by=[
+            "region",
+            "channel",
+            "month",
+        ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
+        require_all_groups=strict,  # Optional: require the cutoff in every observed group as well as overall (bool). Default=False.
     )
     print(result.selected_features)
     result.grouped_table.show()

@@ -38,7 +38,7 @@ class ModelExplainer:
     def __init__(
         self,
         model,
-        background: pd.DataFrame,
+        df_reference: pd.DataFrame,
         feature_cols: list[str] | None = None,
         *,
         target: str = "raw",
@@ -106,12 +106,12 @@ class ModelExplainer:
             )
         ):
             raise ValueError("Configure components on PredictionPipeline, not twice")
-        background = select_inputs(background, self.features)
-        _features(background, self.features)
-        if background.empty:
+        df_reference = select_inputs(df_reference, self.features)
+        _features(df_reference, self.features)
+        if df_reference.empty:
             raise ValueError("Background must contain observations")
-        self.background = background.sample(
-            n=min(len(background), max_background), random_state=seed
+        self.background = df_reference.sample(
+            n=min(len(df_reference), max_background), random_state=seed
         ).copy()
         self.dtypes = [str(self.background[name].dtype) for name in self.features]
         self.keys = list(key_cols or [])
@@ -200,14 +200,14 @@ class ModelExplainer:
                 self._affine = pipeline.score_aligner.affine
 
             def predict(values):
-                frame = pd.DataFrame(values, columns=self.features)
+                df = pd.DataFrame(values, columns=self.features)
                 for name, lookup in self._lookup.items():
                     # Assign a typed Series so pandas string inference cannot
                     # normalize distinct missing values in an object column.
-                    positions = frame[name].to_numpy(dtype=int)
-                    frame[name] = lookup.iloc[positions].reset_index(drop=True)
-                frame = frame.astype(self.background.dtypes.to_dict())
-                return pipeline.predict(frame, explained)
+                    positions = df[name].to_numpy(dtype=int)
+                    df[name] = lookup.iloc[positions].reset_index(drop=True)
+                df = df.astype(self.background.dtypes.to_dict())
+                return pipeline.predict(df, explained)
 
             self._explainer = shap.PermutationExplainer(predict, masker, seed=self.seed)
             return

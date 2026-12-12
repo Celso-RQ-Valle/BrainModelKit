@@ -25,14 +25,14 @@ Generate a synthetic credit table or a per-entity observation history.
 
 Credit simulation accepts `spark_session`, `row_count` (10,000), `feature_count` (20),
 `max_days` (30), and `seed` (42), plus `informative_fraction` and `signal_strength`
-to control the feature signal. It returns `(credit_df, feature_columns)`.
+to control the feature signal. It returns `(df_credit, generated_feature_cols)`.
 
 ### Spark credit simulation
 
 In a Jupyter notebook, install the package into the active kernel and restart
 the kernel if prompted:
 
-```python
+```ipython
 %pip install "brainmodelkit[pyspark]"
 ```
 
@@ -41,10 +41,10 @@ Generate 10,000 rows with the default 20 numeric features:
 ```python
 from brainmodelkit.pyspark import simulate_credit_data
 
-credit_df, feature_columns = simulate_credit_data()
+df_credit, generated_feature_cols = simulate_credit_data()
 
-credit_df.show(10, truncate=False)
-print(feature_columns)
+df_credit.show(10, truncate=False)
+print(generated_feature_cols)
 ```
 
 You can pass an existing Spark session and change the dataset dimensions. This
@@ -56,12 +56,12 @@ from pyspark.sql import SparkSession
 from brainmodelkit.pyspark import simulate_credit_data
 
 spark = SparkSession.builder.appName("CreditModelNotebook").getOrCreate()
-credit_df, feature_columns = simulate_credit_data(
-    spark,
-    row_count=5_000,
-    feature_count=30,
-    max_days=30,
-    seed=42,
+df_credit, generated_feature_cols = simulate_credit_data(
+    spark_session=spark,  # Optional: existing Spark session. Omission obtains or creates a local session (SparkSession | None). Default=None.
+    row_count=5_000,  # Optional: number of synthetic credit records (int). Default=10000.
+    feature_count=30,  # Optional: number of numeric predictors to generate (int). Default=20.
+    max_days=30,  # Optional: maximum reference-date offset in days (int). Default=30.
+    seed=42,  # Optional: seed for the randomized operation (int). Default=42.
 )
 ```
 
@@ -69,7 +69,7 @@ The returned DataFrame contains `company_id`, `reference_date`, `status`,
 `default_flag`, `industry_section`, `company_size`, and the requested
 `feature_XX` columns. Company size is one of `Small`, `Medium`, `Large`, or
 `Very Large` and contributes to the simulated default risk.
-Use `default_flag` as the binary training label. `feature_columns` contains the
+Use `default_flag` as the binary training label. `generated_feature_cols` contains the
 numeric input column names for a Spark ML `VectorAssembler`:
 
 By default, approximately one sixth of the numeric features contain a weak,
@@ -81,8 +81,8 @@ examples without creating trivially perfect predictors.
 ```python
 from pyspark.ml.feature import VectorAssembler
 
-assembler = VectorAssembler(inputCols=feature_columns, outputCol="features")
-model_data = assembler.transform(credit_df).select(
+assembler = VectorAssembler(inputCols=generated_feature_cols, outputCol="features")
+model_data = assembler.transform(df_credit).select(
     "features",
     "default_flag",
 )
@@ -104,14 +104,14 @@ from brainmodelkit.pyspark import simulate_bureau_history
 spark = SparkSession.builder.appName("HistoryExample").getOrCreate()
 customers = spark.createDataFrame([("001",), ("002",)], ["account_id"])
 history = simulate_bureau_history(
-    customers,
-    entity_cols="account_id",
-    initial_date="2026-01-01",
-    final_date="2026-03-31",
-    frequency="monthly",
-    seed=42,
-    late_entry_fraction=0,
-    missing_customer_fraction=0,
+    df_customers=customers,  # Required: customers (DataFrame). No default.
+    entity_cols="account_id",  # Required: entity key or ordered composite key (str | Sequence[str]). No default.
+    initial_date="2026-01-01",  # Required: inclusive beginning of the simulated history (str | date). No default.
+    final_date="2026-03-31",  # Required: inclusive end of the simulated history (str | date). No default.
+    frequency="monthly",  # Optional: observation schedule: daily, weekly or monthly (str). Default='monthly'.
+    seed=42,  # Optional: seed for the randomized operation (int). Default=42.
+    late_entry_fraction=0,  # Optional: fraction of entities whose history starts late (float). Default=0.1.
+    missing_customer_fraction=0,  # Optional: fraction of entities omitted from the history (float). Default=0.1.
 )
 history.orderBy("account_id", "observation_date").show()
 ```
@@ -179,16 +179,30 @@ df_spine = spark.createDataFrame(
 ).withColumn("dt_ref", F.to_date("dt_ref"))
 
 enriched = build_features(
-    df_base,
-    df_spine,
-    key_cols=["account_id"],
-    date_col="observation_date",
-    reference_date_col="dt_ref",
-    value_cols=["revenue"],
-    period_unit="months",
-    windows=[3],
-    lags=[1],
-    aggregations=["mean", "min", "max", "std", "count"],
+    df_base=df_base,  # Required: dated measurement history (DataFrame). No default.
+    df_spine=df_spine,  # Required: entities and reference dates to enrich (DataFrame). No default.
+    key_cols=[
+        "account_id"
+    ],  # Required: entity identifier column names (str | Sequence[str]). No default.
+    date_col="observation_date",  # Optional: name of the date column in the input frame (str). Default='observation_date'.
+    reference_date_col="dt_ref",  # Optional: reference date column on the spine (str). Default='dt_ref'.
+    value_cols=[
+        "revenue"
+    ],  # Required: numeric measurement names, including any requested computed columns (str | Sequence[str]). No default.
+    period_unit="months",  # Optional: unit used to interpret windows and lags (str). Default='months'.
+    windows=[
+        3
+    ],  # Optional: positive lookback lengths in the configured period unit (Sequence[int]). Default=(3, 6, 9).
+    lags=[
+        1
+    ],  # Optional: positive offsets at which to look up earlier observations (Sequence[int]). Default=(1, 2, 8).
+    aggregations=[
+        "mean",
+        "min",
+        "max",
+        "std",
+        "count",
+    ],  # Optional: window summaries: mean, median, max, min, std, sum or count (Sequence[str]). Default=('mean', 'median', 'max', 'min', 'std', 'sum', 'count').
 )
 enriched.show(truncate=False)
 ```
@@ -210,48 +224,71 @@ from brainmodelkit.pyspark import (
 spark = SparkSession.builder.appName("GeneratedFeatureExample").getOrCreate()
 
 # 1. Generate customers, a binary label, and three synthetic numeric inputs.
-credit_df, original_features = simulate_credit_data(
-    spark, row_count=20, feature_count=3, seed=42
+df_credit, credit_feature_cols = simulate_credit_data(
+    spark_session=spark,  # Optional: existing Spark session. Omission obtains or creates a local session (SparkSession | None). Default=None.
+    row_count=20,  # Optional: number of synthetic credit records (int). Default=10000.
+    feature_count=3,  # Optional: number of numeric predictors to generate (int). Default=20.
+    seed=42,  # Optional: seed for the randomized operation (int). Default=42.
 )
 # Fix the reference date so the example uses the same history window each run.
-df_spine = credit_df.withColumn("reference_date", F.to_date(F.lit("2026-10-13")))
+df_spine = df_credit.withColumn("reference_date", F.to_date(F.lit("2026-10-13")))
 
 # 2. Generate monthly bureau scores for those same customers.
 df_base = simulate_bureau_history(
-    df_spine.select("company_id").distinct(),
-    entity_cols="company_id",
-    initial_date="2025-01-01",
-    final_date="2026-10-13",
-    frequency="monthly",
-    seed=42,
-    late_entry_fraction=0.0,
-    missing_customer_fraction=0.0,
-    observation_col="bureau_date",
-    score_col="bureau_score",
+    df_customers=df_spine.select(
+        "company_id"
+    ).distinct(),  # Required: customers (DataFrame). No default.
+    entity_cols="company_id",  # Required: entity key or ordered composite key (str | Sequence[str]). No default.
+    initial_date="2025-01-01",  # Required: inclusive beginning of the simulated history (str | date). No default.
+    final_date="2026-10-13",  # Required: inclusive end of the simulated history (str | date). No default.
+    frequency="monthly",  # Optional: observation schedule: daily, weekly or monthly (str). Default='monthly'.
+    seed=42,  # Optional: seed for the randomized operation (int). Default=42.
+    late_entry_fraction=0.0,  # Optional: fraction of entities whose history starts late (float). Default=0.1.
+    missing_customer_fraction=0.0,  # Optional: fraction of entities omitted from the history (float). Default=0.1.
+    observation_col="bureau_date",  # Optional: historical observation date column (str). Default='observation_date'.
+    score_col="bureau_score",  # Optional: numeric score column name (str). Default='bureau_score'.
 )
 
 # 3. Add features from the history to each row of the credit data.
 enriched = build_features(
-    df_base,
-    df_spine,
-    key_cols=["company_id"],
-    date_col="bureau_date",
-    reference_date_col="reference_date",
-    value_cols=["bureau_score"],
-    period_unit="months",
-    windows=[3, 6, 9],
-    lags=[1, 2, 8],
-    aggregations=["mean", "min", "max", "std", "count"],
+    df_base=df_base,  # Required: dated measurement history (DataFrame). No default.
+    df_spine=df_spine,  # Required: entities and reference dates to enrich (DataFrame). No default.
+    key_cols=[
+        "company_id"
+    ],  # Required: entity identifier column names (str | Sequence[str]). No default.
+    date_col="bureau_date",  # Optional: name of the date column in the input frame (str). Default='observation_date'.
+    reference_date_col="reference_date",  # Optional: reference date column on the spine (str). Default='dt_ref'.
+    value_cols=[
+        "bureau_score"
+    ],  # Required: numeric measurement names, including any requested computed columns (str | Sequence[str]). No default.
+    period_unit="months",  # Optional: unit used to interpret windows and lags (str). Default='months'.
+    windows=[
+        3,
+        6,
+        9,
+    ],  # Optional: positive lookback lengths in the configured period unit (Sequence[int]). Default=(3, 6, 9).
+    lags=[
+        1,
+        2,
+        8,
+    ],  # Optional: positive offsets at which to look up earlier observations (Sequence[int]). Default=(1, 2, 8).
+    aggregations=[
+        "mean",
+        "min",
+        "max",
+        "std",
+        "count",
+    ],  # Optional: window summaries: mean, median, max, min, std, sum or count (Sequence[str]). Default=('mean', 'median', 'max', 'min', 'std', 'sum', 'count').
 )
 
 # 4. Inspect features and collect their column names for later model training.
-created_features = [
+generated_feature_cols = [
     name
     for name in enriched.columns
     if name not in df_spine.columns and not name.endswith("_date")
 ]
-model_features = original_features + created_features
-print(model_features)
+feature_cols = credit_feature_cols + generated_feature_cols
+print(feature_cols)
 enriched.select(
     "company_id",
     "reference_date",
@@ -271,7 +308,7 @@ from September 30; the one-month lag uses August 31 because its cutoff is
 September 13. Setting both missing-history fractions to zero keeps this example
 complete; real histories can produce null features.
 
-Use `model_features` as `feature_cols` and `default_flag` as `target_col` when
+Use `feature_cols` as `feature_cols` and `default_flag` as `target_col` when
 training on separate train/OOT splits. Original spine dates and identifiers are
 excluded from that numeric feature list; generated latency indicators are included. These synthetic histories demonstrate
 the API; they are not designed to predict the simulated credit label.
@@ -297,12 +334,15 @@ try:
         .withColumn("fold", (F.floor(F.col("id") / 2) % 3).cast("int"))
     )
     result = fs.rfecv(
-        df_train,
-        "target",
-        ["signal", "constant"],
-        model="decision_tree",
-        cv=3,
-        fold_col="fold",
+        df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+        target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+        feature_cols=[
+            "signal",
+            "constant",
+        ],  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
+        model="decision_tree",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
+        cv=3,  # Optional: number of validation folds (int). Default=5.
+        fold_col="fold",  # Optional: existing Spark integer fold assignment from zero through cv minus one (str). Default=None.
     )
     print(result.selected_features)  # ["signal"]
     print(result.cv_results)
@@ -321,27 +361,27 @@ for fold semantics, bootstrap differences, model schemas, and compute costs.
 
 ## Spark optimize hyperparameters
 
-Run the self-contained [Spark example](../examples/optimization/tune.py) or continue from the [Spark journey](../README.md#spark-prepare-data) through feature preparation. Install `brainmodelkit[pyspark,optimization]`.
+Run the self-contained [Spark example](../examples/optimization/tune.py) or continue from the [Spark journey](modeling-journeys.md#spark-prepare-data) through feature preparation. Install `brainmodelkit[pyspark,optimization]`.
 
-Maximize validation AUC with logistic regression. Pass development validation as `oot_df` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable.
+Maximize validation AUC with logistic regression. Pass development validation as `df_oot` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable.
 
 ```python
 from brainmodelkit.optimization.pyspark import optimize
 
-tuning_features = ["feature_01", "feature_02"]
+feature_cols = ["feature_01", "feature_02"]
 search_space = {"regParam": [0.01, 1.0]}  # Spark ML regularization strength.
 tuning = optimize(
-    train_df=df_train,  # Required: training DataFrame; no default.
-    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
-    target_col="target",  # Required: binary label column; no default.
-    feature_cols=tuning_features,  # Required: predictor columns; no default.
-    model="logistic_regression",  # Required: classifier; no default.
-    search_space=search_space,  # Required: estimator parameter specifications; no default.
-    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
-    direction="maximize",  # Optional: maximize/minimize; default="maximize".
-    n_trials=20,  # Optional: trial budget; default=50.
-    cv=3,  # Optional: folds per trial; default=5.
-    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_validation,  # Required: validation rows used to compare trials (DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
+    objective_metric="auc_oot",  # Optional: objective metric (str). Default='ks'.
+    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
+    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
+    cv=3,  # Optional: number of validation folds (int). Default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: save trials path (str | None). Default=None.
 )
 best_params = tuning.best_params
 row = tuning.selected_record
@@ -371,14 +411,14 @@ from brainmodelkit.pandas import simulate_bureau_history
 
 customers = pd.DataFrame({"account_id": ["001", "002"]})
 history = simulate_bureau_history(
-    customers,
-    entity_cols="account_id",
-    initial_date="2026-01-01",
-    final_date="2026-03-31",
-    frequency="monthly",
-    seed=42,
-    late_entry_fraction=0,
-    missing_customer_fraction=0,
+    df_customers=customers,  # Required: customers (pd.DataFrame). No default.
+    entity_cols="account_id",  # Required: entity key or ordered composite key (str | Sequence[str]). No default.
+    initial_date="2026-01-01",  # Required: inclusive beginning of the simulated history (str | date). No default.
+    final_date="2026-03-31",  # Required: inclusive end of the simulated history (str | date). No default.
+    frequency="monthly",  # Optional: observation schedule: daily, weekly or monthly (str). Default='monthly'.
+    seed=42,  # Optional: seed for the randomized operation (int). Default=42.
+    late_entry_fraction=0,  # Optional: fraction of entities whose history starts late (float). Default=0.1.
+    missing_customer_fraction=0,  # Optional: fraction of entities omitted from the history (float). Default=0.1.
 )
 print(history)
 ```
@@ -456,28 +496,51 @@ df_spine = pd.DataFrame(
 )
 
 enriched = build_features(
-    df_base,
-    df_spine,
-    key_cols=["account_id"],
-    date_col="observation_date",
-    reference_date_col="dt_ref",
-    value_cols=["revenue", "balance"],
-    period_unit="months",
-    windows=[1, 3],
-    lags=[1, 2],
-    aggregations=["mean", "median", "min", "max", "std", "sum", "count"],
-    max_staleness_days=60,
+    df_base=df_base,  # Required: dated measurement history (pd.DataFrame). No default.
+    df_spine=df_spine,  # Required: entities and reference dates to enrich (pd.DataFrame). No default.
+    key_cols=[
+        "account_id"
+    ],  # Required: entity identifier column names (str | Sequence[str]). No default.
+    date_col="observation_date",  # Optional: name of the date column in the input frame (str). Default='observation_date'.
+    reference_date_col="dt_ref",  # Optional: reference date column on the spine (str). Default='dt_ref'.
+    value_cols=[
+        "revenue",
+        "balance",
+    ],  # Required: numeric measurement names, including any requested computed columns (str | Sequence[str]). No default.
+    period_unit="months",  # Optional: unit used to interpret windows and lags (str). Default='months'.
+    windows=[
+        1,
+        3,
+    ],  # Optional: positive lookback lengths in the configured period unit (Sequence[int]). Default=(3, 6, 9).
+    lags=[
+        1,
+        2,
+    ],  # Optional: positive offsets at which to look up earlier observations (Sequence[int]). Default=(1, 2, 8).
+    aggregations=[
+        "mean",
+        "median",
+        "min",
+        "max",
+        "std",
+        "sum",
+        "count",
+    ],  # Optional: window summaries: mean, median, max, min, std, sum or count (Sequence[str]). Default=('mean', 'median', 'max', 'min', 'std', 'sum', 'count').
+    max_staleness_days=60,  # Optional: maximum age in days of a historical observation used for an as-of lookup (int | None). Default=None.
 )
 
 # Display all generated outputs for this reference row, including lookup latency.
-feature_columns = [column for column in enriched if column not in df_spine.columns]
+generated_feature_cols = [
+    column for column in enriched if column not in df_spine.columns
+]
 feature_summary = (
-    enriched.loc[0, feature_columns].rename_axis("feature").reset_index(name="value")
+    enriched.loc[0, generated_feature_cols]
+    .rename_axis("feature")
+    .reset_index(name="value")
 )
 print(feature_summary.to_string(index=False))
 
 # Keep only numeric features when preparing inputs for a model.
-model_features = [name for name in feature_columns if not name.endswith("_date")]
+feature_cols = [name for name in generated_feature_cols if not name.endswith("_date")]
 ```
 
 ### Feature output summary
@@ -543,18 +606,26 @@ from brainmodelkit.training.pandas import train_model
 x, y = make_classification(
     n_samples=400, n_features=4, n_informative=2, n_redundant=0, random_state=42
 )
-features = ["income", "balance", "age", "tenure"]
-data = pd.DataFrame(x, columns=features).assign(constant=1.0, target=y)
-df_train, test = train_test_split(data, test_size=0.25, stratify=y, random_state=42)
+feature_cols = ["income", "balance", "age", "tenure"]
+data = pd.DataFrame(x, columns=feature_cols).assign(constant=1.0, target=y)
+df_train, df_test = train_test_split(data, test_size=0.25, stratify=y, random_state=42)
 
-quality = variance_filter(df_train, feature_cols=features + ["constant"])
+quality = variance_filter(
+    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
+    feature_cols=feature_cols
+    + [
+        "constant"
+    ],  # Optional: unique predictor names in model input order (Sequence[str] | None). Default=None.
+)
 selection = feature_importance_selection(
-    df_train,
-    "target",
-    quality.selected_features,
-    model="random_forest",
-    model_params={"n_estimators": 30},
-    top_k=2,
+    df_train=df_train,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=quality.selected_features,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
+    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
+    model_params={
+        "n_estimators": 30
+    },  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
+    top_k=2,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
 )
 print(pd.DataFrame(selection.feature_table))
 print("Selected:", selection.selected_features)
@@ -562,17 +633,20 @@ print("Rejected:", selection.rejected_features)
 
 if not selection.selected_features:
     raise ValueError("No feature survived; inspect diagnostics before training.")
-final = train_model(
-    run_name="selected_features_demo",
-    target_col="target",
-    feature_cols=selection.selected_features,
-    train_df=df_train,
-    oot_df=test,
-    model="random_forest",
-    model_params={"n_estimators": 30, "random_state": 42},
-    save_model_to="none",
+result = train_model(
+    run_name="selected_features_demo",  # Required: name for this training or selection run (str). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=selection.selected_features,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_test,  # Required: random test rows for evaluation (DataFrame). No default.
+    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
+    model_params={
+        "n_estimators": 30,
+        "random_state": 42,
+    },  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
+    save_model_to="none",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
 )
-print(final.metrics)
+print(result.metrics)
 ```
 
 The constant is rejected by the quality filter; the importance selector retains
@@ -583,13 +657,19 @@ when using CV-based selection.
 
 ## Cross-validation
 
-Use centralized CV on development data; it returns fold metrics and a summary.
+Use the pandas training frame and the original four numeric column names from the preceding random-split example. Cross-validation returns fold metrics and a summary.
 Keep OOT data separate from fold creation and model selection.
 
 ```python
 from brainmodelkit.model_selection.pandas import cross_validate
 
-result = cross_validate(df_train, "target", features, "logistic_regression", cv=5)
+result = cross_validate(
+    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    cv=5,  # Optional: number of validation folds (int). Default=5.
+)
 print(result.fold_metrics)
 print(result.summary)
 ```
@@ -601,27 +681,27 @@ stratification, groups, time ordering, Spark folds, and leakage guidance.
 
 ## Optimize hyperparameters
 
-Run the self-contained [pandas example](../examples/optimization/tune.py) or continue from the [pandas journey](../README.md#pandas-prepare-data) through feature preparation. Install `brainmodelkit[pandas,optimization]`.
+Run the self-contained [pandas example](../examples/optimization/tune.py) or continue from the [pandas journey](modeling-journeys.md#pandas-prepare-data) through feature preparation. Install `brainmodelkit[pandas,optimization]`.
 
-Maximize validation AUC with logistic regression. Pass development validation as `oot_df` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable.
+Maximize validation AUC with logistic regression. Pass development validation as `df_oot` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable.
 
 ```python
 from brainmodelkit.optimization.pandas import optimize
 
-tuning_features = ["feature_01", "feature_02"]
+feature_cols = ["feature_01", "feature_02"]
 search_space = {"C": [0.1, 10.0]}  # sklearn inverse regularization strength.
 tuning = optimize(
-    train_df=df_train,  # Required: training DataFrame; no default.
-    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
-    target_col="target",  # Required: binary label column; no default.
-    feature_cols=tuning_features,  # Required: predictor columns; no default.
-    model="logistic_regression",  # Required: classifier; no default.
-    search_space=search_space,  # Required: estimator parameter specifications; no default.
-    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
-    direction="maximize",  # Optional: maximize/minimize; default="maximize".
-    n_trials=20,  # Optional: trial budget; default=50.
-    cv=3,  # Optional: folds per trial; default=5.
-    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
+    df_train=df_train,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
+    df_oot=df_validation,  # Required: validation rows used to compare trials (pd.DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
+    objective_metric="auc_oot",  # Optional: objective metric (str). Default='ks'.
+    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
+    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
+    cv=3,  # Optional: number of validation folds (int). Default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: save trials path (str | None). Default=None.
 )
 best_params = tuning.best_params
 row = tuning.selected_record

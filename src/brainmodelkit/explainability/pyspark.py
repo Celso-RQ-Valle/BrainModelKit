@@ -10,9 +10,11 @@ from brainmodelkit.prediction.spark_adapters import export_predictor, restore_pr
 class ExplanationResult:
     """Distributed wide explanation frame with all original-feature contributions."""
 
-    def __init__(self, frame, metadata: dict, features: list[str], keys: list[str]):
+    def __init__(
+        self, df_explanations, metadata: dict, features: list[str], keys: list[str]
+    ):
         self.frame, self.metadata, self.features, self.keys = (
-            frame,
+            df_explanations,
             metadata,
             features,
             keys,
@@ -139,7 +141,7 @@ class ModelExplainer:
     def __init__(
         self,
         model,
-        background,
+        df_reference,
         feature_cols: list[str] | None = None,
         *,
         key_cols: list[str],
@@ -200,18 +202,18 @@ class ModelExplainer:
             model, "feature_dictionary"
         ):
             options.setdefault("feature_dictionary", model.feature_dictionary)
-        if set(self.features) - set(background.columns) or len(
-            background.columns
-        ) != len(set(background.columns)):
+        if set(self.features) - set(df_reference.columns) or len(
+            df_reference.columns
+        ) != len(set(df_reference.columns)):
             raise ValueError("Missing features or duplicate background columns")
         self.schema = [
-            (name, background.schema[name].dataType) for name in self.features
+            (name, df_reference.schema[name].dataType) for name in self.features
         ]
         for name in self.features:
-            numeric(background, name)
+            numeric(df_reference, name)
         self.spec = export_predictor(resolved.model, self.features)
         # Content-hash sample, bounded before collection; keys are not features.
-        selected = background.orderBy(
+        selected = df_reference.orderBy(
             F.xxhash64(F.lit(seed), *[column(name) for name in self.features]),
             *[column(name) for name in self.features],
         ).limit(max_background)

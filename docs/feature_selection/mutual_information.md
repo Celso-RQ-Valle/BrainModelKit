@@ -49,19 +49,19 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 
 ## Parameters
 
-| Name | Meaning |
-| --- | --- |
-| `df` | Training DataFrame for the selected backend. Fit selection on development/training rows only. |
-| `target_col` | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. |
-| `feature_cols` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. |
-| `threshold` | Inclusive score cutoff; None disables it. For correlation, reject at absolute correlation >= threshold in [0,1]. |
-| `top_k` | Optional positive integer rank limit no larger than candidate count. Intersects other gates; ties favor input order. |
-| `random_state` | Seed for supported random estimators/resampling. Spark partition/order changes may still change results. |
-| `discrete_features` | Boolean or per-feature Boolean mask. Marks numeric encoded levels as discrete; continuous estimation differs across backends. |
-| `n_neighbors` | Pandas continuous MI estimator neighborhood size, integer >=1; affects bias/variance. |
-| `n_bins` | Number of requested numeric bins, integer >=2. Duplicate boundaries can reduce effective bins. |
-| `relative_error` | Spark approximate quantile rank error in [0,1]; 0 requests exact quantiles at higher cost. |
-| `max_categories` | Spark discrete cardinality guard, integer >=2. Encode/bin high-cardinality data explicitly. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `df` | backend DataFrame | Yes | No default | Training DataFrame for the selected backend. Fit selection on development/training rows only. | `df_train` |
+| `target_col` | str or None | Yes for this selector | `None` | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. | `'target'` |
+| `feature_cols` | Sequence[str] or None | Yes for this selector | `None` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. | `["income", "age"]` |
+| `threshold` | float or None | No | `None` | Inclusive score cutoff; None disables it. For correlation, reject at absolute correlation >= threshold in [0,1]. | `None` |
+| `top_k` | int or None | No | `None` | Optional positive integer rank limit no larger than candidate count. Intersects other gates; ties favor input order. | `None` |
+| `random_state` (pandas only) | int | No | `42` | Seed for supported random estimators/resampling. Spark partition/order changes may still change results. | `42` |
+| `discrete_features` | bool or Sequence[bool] | No | `False` | Boolean or per-feature Boolean mask. Marks numeric encoded levels as discrete; continuous estimation differs across backends. | `False` |
+| `n_neighbors` (pandas only) | int | No | `3` | Pandas continuous MI estimator neighborhood size, integer >=1; affects bias/variance. | `3` |
+| `n_bins` (Spark only) | int | No | `10` | Number of requested numeric bins, integer >=2. Duplicate boundaries can reduce effective bins. | `10` |
+| `relative_error` (Spark only) | float | No | `0.001` | Spark approximate quantile rank error in [0,1]; 0 requests exact quantiles at higher cost. | `0.001` |
+| `max_categories` (Spark only) | int | No | `1000` | Spark discrete cardinality guard, integer >=2. Encode/bin high-cardinality data explicitly. | `1000` |
 
 ## Returns and errors
 
@@ -93,15 +93,15 @@ distributed algorithm, parameters, result fields, limits, and interpretation.
 from brainmodelkit.feature_selection.pyspark import mutual_information
 
 result = mutual_information(
-    df=df_train,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    threshold=None,  # Optional minimum score a feature must reach to qualify.
-    top_k=1,  # Optional limit on the number of highest-ranked features retained.
-    discrete_features=False,  # Identify discrete inputs. False treats the feature columns as continuous.
-    n_bins=10,  # Requested number of bins for continuous values.
-    relative_error=0.001,  # Allowed rank error when Spark approximates quantile boundaries.
-    max_categories=1000,  # Limit distinct levels per discrete feature to bound counting costs.
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
+    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float or None). Default=None.
+    top_k=1,  # Optional: maximum number of highest-ranked predictors (int). Default=None.
+    discrete_features=False,  # Optional: discrete status for all predictors or one flag per predictor (bool). Default=False.
+    n_bins=10,  # Optional: n bins (int). Default=10.
+    relative_error=0.001,  # Optional: allowed rank error for Spark approximate quantiles (float). Default=0.001.
+    max_categories=1000,  # Optional: upper bound on levels per categorical predictor (int). Default=1000.
 )
 print(result.selected_features)
 ```
@@ -119,14 +119,14 @@ univariate dependence, not proof of independence.
 from brainmodelkit.feature_selection.pandas import mutual_information
 
 result = mutual_information(
-    df=df,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    threshold=None,  # Optional minimum score a feature must reach to qualify.
-    top_k=5,  # Optional limit on the number of highest-ranked features retained.
-    random_state=42,  # Seed for reproducible random choices.
-    discrete_features=False,  # Identify discrete inputs. False treats the feature columns as continuous.
-    n_neighbors=3,  # Number of neighbors used to estimate dependence for continuous inputs.
+    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float | None). Default=None.
+    top_k=5,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
+    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    discrete_features=False,  # Optional: discrete status for all predictors or one flag per predictor (bool | Sequence[bool]). Default=False.
+    n_neighbors=3,  # Optional: neighbors used for continuous MI estimation (int). Default=3.
 )
 ```
 

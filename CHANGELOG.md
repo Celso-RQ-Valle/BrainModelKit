@@ -8,6 +8,12 @@ The project is experimental and pre-1.0; public APIs remain unstable.
 
 ## [Unreleased]
 
+### Breaking changes
+
+The pandas and PySpark training and optimization APIs now require the spellings `df_train` and `df_oot` for keyword calls. Replace `train_df` and `oot_df` in calls and unpacked dictionaries. For pandas `ks` and Spark `ks_ntile`, change the generic input keyword `dataframe=` to `df=`. See the [migration notes](docs/training.md#migration-and-compatibility).
+
+Both temporal backends now use `df_customers` in `simulate_bureau_history` and `df_spine` and `df_history` in `temporal_features`. Replace the former keywords `customers`, `spine`, and `history` respectively. In either backend's `ModelExplainer` constructor and in `save_workflow`, replace the sample-frame keyword `background` with `df_reference`. For pandas `PredictionPipeline.predict`, replace `frame` with `df`. For direct construction of Spark `ExplanationResult`, replace `frame=` with `df_explanations=`. Serialized artifact fields retain their existing names.
+
 - RFE accepts `save_model_to="none"` on Spark and pandas to keep the fitted model in memory while writing the selection history.
 
 ### Added

@@ -51,18 +51,18 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 
 ## Parameters
 
-| Name | Meaning |
-| --- | --- |
-| `model` | Named or compatible native estimator; permutation requires an already fitted model. Model restrictions and return schemas are explained below. |
-| `df` | Held-out development DataFrame used to measure permutation importance. |
-| `target_col` | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. |
-| `feature_cols` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. |
-| `scoring` | Spark accepts roc_auc or average_precision (Spark PR area). Pandas accepts a sklearn scorer. |
-| `n_repeats` | Positive permutation repetitions per feature; diagnostics report their mean and population standard deviation. |
-| `random_state` | Seed for supported random estimators/resampling. Spark partition/order changes may still change results. |
-| `threshold` | Inclusive score cutoff; None disables it. For correlation, reject at absolute correlation >= threshold in [0,1]. |
-| `top_k` | Optional positive integer rank limit no larger than candidate count. Intersects other gates; ties favor input order. |
-| `n_jobs` | Pandas sklearn parallel-job control; None uses the library default. Not accepted by Spark. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `model` | fitted estimator | Yes | No default | Named or compatible native estimator; permutation requires an already fitted model. Model restrictions and return schemas are explained below. | `fitted_model` |
+| `df` | backend DataFrame | Yes | No default | Held-out development DataFrame used to measure permutation importance. | `df_validation` |
+| `target_col` | str | Yes | No default | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. | `'target'` |
+| `feature_cols` | Sequence[str] | Yes | No default | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. | `["income", "age"]` |
+| `scoring` | str | No | `'roc_auc'` | Spark accepts roc_auc or average_precision (Spark PR area). Pandas accepts a sklearn scorer. | `'roc_auc'` |
+| `n_repeats` | int | No | `5` | Positive permutation repetitions per feature; diagnostics report their mean and population standard deviation. | `5` |
+| `random_state` | int | No | `42` | Seed for supported random estimators/resampling. Spark partition/order changes may still change results. | `42` |
+| `threshold` | float or None | No | `None` | Inclusive score cutoff; None disables it. For correlation, reject at absolute correlation >= threshold in [0,1]. | `None` |
+| `top_k` | int or None | No | `None` | Optional positive integer rank limit no larger than candidate count. Intersects other gates; ties favor input order. | `None` |
+| `n_jobs` (pandas only) | int or None | No | `None` | Pandas sklearn parallel-job control; None uses the library default. Not accepted by Spark. | `None` |
 
 ## Returns and errors
 
@@ -97,18 +97,21 @@ from brainmodelkit.feature_selection.pyspark import (
 )
 
 model = feature_importance_selection(
-    df_train, "target", features, model="decision_tree"
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    model="decision_tree",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
 ).model
 result = permutation_importance_selection(
-    model=model,  # Already-fitted classifier to rescore after each shuffle.
-    df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    scoring="roc_auc",  # Metric used to evaluate predictions. Here it is area under the ROC curve.
-    n_repeats=5,  # Number of shuffles per feature when measuring the score decrease.
-    random_state=42,  # Seed for reproducible random choices.
-    threshold=None,  # Optional minimum score a feature must reach to qualify.
-    top_k=1,  # Optional limit on the number of highest-ranked features retained.
+    model=model,  # Required: fitted estimator expecting the supplied predictor order. No default.
+    df=df_validation,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=candidate_feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    scoring="roc_auc",  # Optional: scoring (str). Default='roc_auc'.
+    n_repeats=5,  # Optional: permutations per predictor (int). Default=5.
+    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float or None). Default=None.
+    top_k=1,  # Optional: maximum number of highest-ranked predictors (int). Default=None.
 )
 print(result.selected_features)
 ```
@@ -125,16 +128,16 @@ indicate stronger model reliance. This function does not refit the model.
 from brainmodelkit.feature_selection.pandas import permutation_importance_selection
 
 result = permutation_importance_selection(
-    model=fitted_model,  # Already-fitted classifier to rescore after each shuffle.
-    df=df_oot,  # Held-out rows on which shuffling a feature measures the score decrease.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    scoring="roc_auc",  # Metric used to evaluate predictions. Here it is area under the ROC curve.
-    n_repeats=5,  # Number of shuffles per feature when measuring the score decrease.
-    random_state=42,  # Seed for reproducible random choices.
-    threshold=None,  # Optional minimum score a feature must reach to qualify.
-    top_k=5,  # Optional limit on the number of highest-ranked features retained.
-    n_jobs=None,  # Number of parallel workers. None uses the configured joblib default.
+    model=fitted_model,  # Required: fitted estimator expecting the supplied predictor order. No default.
+    df=df_validation,  # Required: input rows for this operation (pd.DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=candidate_feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    scoring="roc_auc",  # Optional: scoring (str). Default='roc_auc'.
+    n_repeats=5,  # Optional: permutations per predictor (int). Default=5.
+    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float | None). Default=None.
+    top_k=5,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
+    n_jobs=None,  # Optional: parallel sklearn workers (int | None). Default=None.
 )
 ```
 

@@ -57,7 +57,17 @@ def cross_validate(
     random_state: int | None = 42,
     return_models: bool = False,
 ) -> CrossValidationResult:
-    """Fit and evaluate one clone of ``model`` per development-data fold."""
+    """Fit and evaluate one estimator per fold on a labeled pandas DataFrame.
+
+    Supply the ordered predictor names in feature_cols. The target is binary
+    (0/1). Pass concrete estimator options in model_params. An integer cv >= 2
+    sets the number of folds. Group folds need group_col and time folds need
+    date_col. Time folds fit on earlier observations in expanding windows.
+
+    CrossValidationResult.fold_metrics contains one row per fold with uppercase
+    metric names. The summary DataFrame reports mean, population standard
+    deviation, minimum and maximum. Set return_models=True to retain fold models.
+    """
     features = _validate(df, target_col, feature_cols)
     if not isinstance(cv, int) or isinstance(cv, bool) or cv < 2:
         raise ValueError("cv must be an integer >= 2")

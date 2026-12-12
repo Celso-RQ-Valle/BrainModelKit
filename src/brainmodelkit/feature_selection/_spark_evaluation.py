@@ -15,22 +15,22 @@ from ._spark_statistics import supervised
 
 
 def validate_evaluation(
-    train_df: DataFrame,
-    oot_df: DataFrame | None,
+    df_train: DataFrame,
+    df_oot: DataFrame | None,
     df_scoring: DataFrame | None,
     target_col: str,
     feature_cols: Sequence[str],
 ) -> None:
-    if oot_df is None:
+    if df_oot is None:
         return
-    features = supervised(train_df, target_col, feature_cols)
-    validate_columns(features, target_col, [(oot_df, True), (df_scoring, False)])
+    features = supervised(df_train, target_col, feature_cols)
+    validate_columns(features, target_col, [(df_oot, True), (df_scoring, False)])
     if (
-        oot_df.filter(~present(oot_df, target_col) | ~col(target_col).isin(0, 1))
+        df_oot.filter(~present(df_oot, target_col) | ~col(target_col).isin(0, 1))
         .limit(1)
         .count()
     ):
         raise ValueError("OOT targets must be non-null binary 0/1 values")
-    for frame in (oot_df, df_scoring):
+    for frame in (df_oot, df_scoring):
         if frame is not None:
             numeric(frame, features)

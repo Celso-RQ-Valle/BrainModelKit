@@ -66,18 +66,33 @@ def rfe(
     use n_tiles. Frames remain distributed and caller caches are not changed.
     Reports for every fitted subset are written under a unique output directory;
     only the final fit scores df_scoring. Returns the final training result,
-    selected_features, history and output_dir. SynapseML must be configured for
-    LightGBM. Custom models must expose one finite importance per input feature.
+    selected_features, history and output_dir. LightGBM uses the shared
+    SparkLightGBM backend. Custom models must expose one finite importance per
+    input feature.
 
     With save_model_to="none", only the RFE history and selected-feature JSON
     files are written. The final fitted model remains available in memory.
 
     Usage
     -----
+    Use df_train and df_validation (pyspark.sql.DataFrame) with columns 'income',
+    'age'. Include a non-null target column named target with both 0 and 1. Use
+    held-out development rows for df_validation.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.rfe(
-            "demo", "target", df_train, df_oot, ["income", "age"], n_feat_final=1
+            # Name for this training or selection run.
+            run_name="demo",  # Required: str. No default.
+            # Binary label column (0/1 in these examples).
+            target_col="target",  # Required: str. No default.
+            # Labeled rows used for fitting.
+            df_train=df_train,  # Required: DataFrame. No default.
+            # Held-out labeled evaluation rows.
+            df_oot=df_validation,  # Required: DataFrame. No default.
+            # Unique predictor names in model input order.
+            feature_cols=["income", "age"],  # Optional: sequence[str]. Default=None.
+            # Number of predictors to retain.
+            n_feat_final=1,  # Optional: int. Default=1.
         )
         print(result.selected_features)
 

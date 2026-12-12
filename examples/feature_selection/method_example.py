@@ -15,7 +15,7 @@ def run(backend, method, quick=False):
     if method not in fs.__all__:
         raise ValueError(f"Unknown method: {method}. Choose one of {fs.__all__}")
     spark = None
-    features = ["signal", "noise", "constant"]
+    candidate_feature_cols = ["signal", "noise", "constant"]
     if backend == "pandas":
         import numpy as np
         import pandas as pd
@@ -29,7 +29,7 @@ def run(backend, method, quick=False):
                 "target": np.tile([0, 1], 120),
             }
         )
-        df_train, validation = data.iloc[:180].copy(), data.iloc[180:].copy()
+        df_train, df_validation = data.iloc[:180].copy(), data.iloc[180:].copy()
         if method == "chi_square":
             df_train["noise"] = (df_train["noise"] > 0.5).astype(int)
     else:
@@ -51,7 +51,7 @@ def run(backend, method, quick=False):
             .withColumn("constant", F.lit(1.0))
             .withColumn("fold", (F.floor(F.col("id") / 2) % 3).cast("int"))
         )
-        df_train, validation = data.filter("id < 180"), data.filter("id >= 180")
+        df_train, df_validation = data.filter("id < 180"), data.filter("id >= 180")
         if method == "chi_square":
             df_train = df_train.withColumn("noise", (F.col("noise") > 0.5).cast("int"))
     try:
@@ -62,25 +62,55 @@ def run(backend, method, quick=False):
             "cardinality",
             "correlation_filter",
         }:
-            result = selector(df_train, features)
+            result = selector(
+                df=df_train,  # Required: training rows (backend DataFrame). No default.
+                # For filtering: ordered list[str].
+                feature_cols=candidate_feature_cols,  # Required, default=None.
+            )
         elif method == "distribution_stability":
-            result = selector(df_train, validation, features)
+            result = selector(
+                # Reference DataFrame for fitting bins.
+                df_train=df_train,  # Required, No default.
+                # Comparison DataFrame; no label needed.
+                df_oot=df_validation,  # Required, No default.
+                # Ordered list[str] shared by both frames.
+                feature_cols=candidate_feature_cols,  # Required, default=None.
+            )
         elif method == "permutation_importance_selection":
             model = fs.feature_importance_selection(
-                df_train, "target", features, model="decision_tree"
+                # Labeled rows used for fitting.
+                df_train=df_train,  # Required: backend DataFrame. No default.
+                # Label column. Type: str.
+                target_col="target",  # Required, default=None.
+                # Ordered candidate predictor names. Type: Sequence[str] | None.
+                feature_cols=candidate_feature_cols,  # Required, default=None.
+                # Estimator or supported algorithm. Type: str or estimator.
+                model="decision_tree",  # Optional. Default='random_forest'.
             ).model
             result = selector(
-                model, validation, "target", features, n_repeats=1 if quick else 5
+                model=model,  # Required: fitted probability estimator. No default.
+                df=df_validation,  # Required: held-out labeled DataFrame. No default.
+                target_col="target",  # Required: binary label name (str). No default.
+                # Fitted predictor order.
+                feature_cols=candidate_feature_cols,  # Required: list[str]. No default.
+                # Permutations per predictor.
+                n_repeats=1 if quick else 5,  # Optional: int. Default=5.
             )
         elif method == "rfe":
             result = selector(
-                "example",
-                "target",
-                df_train,
-                validation,
-                features,
-                n_feat_final=1,
-                output_dir="feature_selection_runs",
+                run_name="example",  # Required: run label (str). No default.
+                target_col="target",  # Required: binary label name (str). No default.
+                df_train=df_train,  # Required: labeled training DataFrame. No default.
+                # Labeled diagnostic DataFrame.
+                df_oot=df_validation,  # Required, No default.
+                # Ordered list[str].
+                # Default=None infers feat_ columns.
+                feature_cols=candidate_feature_cols,  # Optional.
+                # Number of predictors retained.
+                n_feat_final=1,  # Optional: int. Default=1.
+                # Report directory. Type: str.
+                # Default="feature_selection_runs".
+                output_dir="feature_selection_runs",  # Optional.
             )
         else:
             options = {}
@@ -99,7 +129,21 @@ def run(backend, method, quick=False):
                 )
             elif method in {"mutual_information", "feature_importance_selection"}:
                 options["top_k"] = 1
-            result = selector(df_train, "target", features, **options)
+            frame_arg = (
+                "df_train"
+                if method in {"feature_importance_selection", "l1_selection"}
+                else "df"
+            )
+            result = selector(
+                **{
+                    frame_arg: df_train
+                },  # Required: labeled training DataFrame. No default.
+                # Binary label name. Type: str.
+                target_col="target",  # Required, default=None.
+                # For selection: ordered list[str].
+                feature_cols=candidate_feature_cols,  # Required, default=None.
+                **options,  # Optional method-specific settings from the branch above.
+            )
         print("Selected:", result.selected_features)
         print("Rejected:", result.rejected_features)
         print("Diagnostics:", result.feature_table)

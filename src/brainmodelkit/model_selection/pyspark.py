@@ -126,6 +126,15 @@ def cross_validate(
 ) -> CrossValidationResult:
     """Fit pipelines on Spark folds and aggregate validation metrics in Spark.
 
+    Supply a Spark DataFrame with a binary 0/1 label and ordered numeric
+    predictors. Each training and validation partition must contain both
+    classes. fold_col can supply integral fold IDs from 0 through cv - 1.
+    Time ordering forms contiguous validation blocks and fits on all other
+    blocks, including later rows. Use explicit splits for forward validation.
+
+    CrossValidationResult.fold_metrics and .summary are lists of dictionaries.
+    Set return_models=True to retain one fitted pipeline per fold.
+
     SparkLightGBM's local/single-worker training uses driver NumPy memory;
     configure model_params['num_workers'] > 1 for distributed native training.
     """
@@ -203,9 +212,9 @@ def _evaluate_folds(
             values = {}
             if "ks" in requested:
                 values["KS"] = float(
-                    ks_ntile(
-                        dataframe=scored, target=target_col, n_tiles=n_tiles
-                    ).first()["KS"]
+                    ks_ntile(df=scored, target=target_col, n_tiles=n_tiles).first()[
+                        "KS"
+                    ]
                 )
             if "auc" in requested or "gini" in requested:
                 row = auc_gini(

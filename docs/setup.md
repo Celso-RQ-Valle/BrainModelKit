@@ -19,7 +19,9 @@ for the explicit CI matrix, tested scope, and unverified environments.
 
 ## Installation
 
-Install the execution stack you need from PyPI:
+The examples in this checkout use the DataFrame keywords documented in the [migration guide](training.md#migration-and-compatibility). To run them against the same source, install from the repository root with `python -m pip install -e ".[pandas]"` or `python -m pip install -e ".[pyspark]"`.
+
+For a released version, install the execution stack you need from PyPI:
 
 ```bash
 # PySpark
@@ -120,15 +122,21 @@ Inspect existing capabilities without changing the environment:
 import brainmodelkit as bmk
 
 bmk.doctor()
-bmk.doctor(backend="pyspark")
-bmk.doctor(backend="pandas")
 bmk.doctor(
-    backend="pyspark",
-    model="lightgbm",
-    lgbm_backend="synapseml",
-    save_model_to="mlflow",
+    backend="pyspark",  # Optional: environment to inspect: pandas or pyspark (str). Default=None.
 )
-bmk.doctor(verbose=True)
+bmk.doctor(
+    backend="pandas",  # Optional: environment to inspect: pandas or pyspark (str). Default=None.
+)
+bmk.doctor(
+    backend="pyspark",  # Optional: environment to inspect: pandas or pyspark (str). Default=None.
+    model="lightgbm",  # Optional: estimator or supported algorithm (str or estimator). Default=None.
+    lgbm_backend="synapseml",  # Optional: spark LightGBM implementation: default or synapseml (str). Default='default'.
+    save_model_to="mlflow",  # Optional: artifact destination (folder, mlflow or none) (str). Default=None.
+)
+bmk.doctor(
+    verbose=True,  # Optional: print additional dependency and runtime observations (bool). Default=False.
+)
 ```
 
 Doctor prints a report and returns a dictionary with capabilities, the result,
@@ -150,8 +158,15 @@ Package versions come from metadata without importing optional libraries.
 In a Databricks notebook with an existing Spark session:
 
 ```python
-bmk.doctor(verbose=True)
-bmk.doctor(backend="pyspark", model="lightgbm", save_model_to="folder", verbose=True)
+bmk.doctor(
+    verbose=True,  # Optional: print additional dependency and runtime observations (bool). Default=False.
+)
+bmk.doctor(
+    backend="pyspark",  # Optional: environment to inspect: pandas or pyspark (str). Default=None.
+    model="lightgbm",  # Optional: estimator or supported algorithm (str or estimator). Default=None.
+    save_model_to="folder",  # Optional: artifact destination (folder, mlflow or none) (str). Default=None.
+    verbose=True,  # Optional: print additional dependency and runtime observations (bool). Default=False.
+)
 ```
 
 Compatible platform-provided Spark and MLflow installations are preserved.

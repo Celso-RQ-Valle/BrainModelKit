@@ -38,10 +38,18 @@ def information_value(
 
     Usage
     -----
+    Use df (pyspark.sql.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.information_value(
-            df, "target", ["income", "age"], min_iv=0.02
+            df=df,  # Required: input rows for this operation (DataFrame). No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Minimum information value for retention.
+            min_iv=0.02,  # Optional: float | None. Default=None.
         )
         print(result.selected_features)
 

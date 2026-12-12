@@ -54,10 +54,16 @@ def correlation_filter(
 
     Usage
     -----
+    Use df (pandas.DataFrame) with columns 'income', 'age'.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.correlation_filter(
-            df, feature_cols=["income", "age"], threshold=0.9
+            # Input rows for this operation.
+            df=df,  # Required: pd.DataFrame. No default.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Selection cutoff for the method-specific statistic.
+            threshold=0.9,  # Optional: float. Default=0.9.
         )
         print(result.selected_features)
 
@@ -91,10 +97,19 @@ def mutual_information(
 
     Usage
     -----
+    Use df (pandas.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.mutual_information(
-            df, "target", ["income", "age"], top_k=1
+            # Input rows for this operation.
+            df=df,  # Required: pd.DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Maximum number of highest-ranked features.
+            top_k=1,  # Optional: int | None. Default=None.
         )
         print(result.selected_features)
 
@@ -129,10 +144,19 @@ def chi_square(
 
     Usage
     -----
+    Use df (pandas.DataFrame) with columns 'count', 'indicator'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.chi_square(
-            df, "target", ["count", "indicator"], max_p_value=0.05
+            # Input rows for this operation.
+            df=df,  # Required: pd.DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["count", "indicator"],  # Required, default=None.
+            # Inclusive p-value cutoff.
+            max_p_value=0.05,  # Optional: float | None. Default=0.05.
         )
         print(result.selected_features)
 
@@ -193,10 +217,19 @@ def anova(
 
     Usage
     -----
+    Use df (pandas.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.anova(
-            df, "target", ["income", "age"], max_p_value=0.05
+            # Input rows for this operation.
+            df=df,  # Required: pd.DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Inclusive p-value cutoff.
+            max_p_value=0.05,  # Optional: float | None. Default=0.05.
         )
         print(result.selected_features)
 
@@ -226,10 +259,19 @@ def information_value(
 
     Usage
     -----
+    Use df (pandas.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.information_value(
-            df, "target", ["income", "age"], min_iv=0.02
+            # Input rows for this operation.
+            df=df,  # Required: pd.DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Minimum information value for retention.
+            min_iv=0.02,  # Optional: float | None. Default=None.
         )
         print(result.selected_features)
 

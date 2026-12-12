@@ -44,10 +44,19 @@ def feature_importance_selection(
 
     Usage
     -----
+    Use df_train (pyspark.sql.DataFrame) with columns 'income', 'age'. Include a
+    non-null target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.feature_importance_selection(
-            df_train, "target", ["income", "age"], top_k=1
+            # Labeled rows used for fitting.
+            df_train=df_train,  # Required: DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Maximum number of highest-ranked features.
+            top_k=1,  # Optional: int | None. Default=None.
         )
         print(result.selected_features)
 
@@ -109,8 +118,8 @@ def feature_importance_selection(
     return finalize_selection(
         result,
         train_model,
-        train_df=df_train,
-        oot_df=df_oot,
+        df_train=df_train,
+        df_oot=df_oot,
         target_col=target_col,
         feature_cols=features,
         model=fitted_estimator,
@@ -137,10 +146,17 @@ def l1_selection(
 
     Usage
     -----
+    Use df_train (pyspark.sql.DataFrame) with columns 'income', 'age'. Include a
+    non-null target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.l1_selection(
-            df_train, "target", ["income", "age"]
+            # Labeled rows used for fitting.
+            df_train=df_train,  # Required: DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
         )
         print(result.selected_features)
 
@@ -171,8 +187,8 @@ def l1_selection(
     return finalize_selection(
         result,
         train_model,
-        train_df=df_train,
-        oot_df=df_oot,
+        df_train=df_train,
+        df_oot=df_oot,
         target_col=target_col,
         feature_cols=feature_cols,
         model=LogisticRegression(

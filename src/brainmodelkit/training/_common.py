@@ -208,7 +208,7 @@ def finalize_run(
     save_model_to,
     model_format,
     signature,
-    train_df,
+    df_train,
     *,
     save_path=None,
     save_metadata=True,
@@ -219,12 +219,12 @@ def finalize_run(
     result.save_model_to = save_model_to
     result.model_format = model_format
     result.feature_cols = list(features)
-    if train_df is not None:
+    if df_train is not None:
         result.schema = (
-            {name: str(train_df[name].dtype) for name in features}
+            {name: str(df_train[name].dtype) for name in features}
             if backend != "spark"
             else {
-                name: train_df.schema[name].dataType.simpleString() for name in features
+                name: df_train.schema[name].dataType.simpleString() for name in features
             }
         )
     result.output_dir = None
@@ -293,7 +293,7 @@ def finalize_run(
                 result.model,
                 path,
                 model_format,
-                input_example=train_df[features].head(1)
+                input_example=df_train[features].head(1)
                 if model_format == "onnx"
                 else None,
                 **options,
@@ -320,7 +320,7 @@ def finalize_run(
             }
         )
         model_signature = (
-            _infer_model_signature(result, backend, train_df, features)
+            _infer_model_signature(result, backend, df_train, features)
             if signature
             else None
         )
@@ -335,14 +335,14 @@ def finalize_run(
     return result
 
 
-def _infer_model_signature(result, backend, train_df, features):
+def _infer_model_signature(result, backend, df_train, features):
     """Describe raw feature inputs and native prediction outputs for MLflow."""
     infer_signature = optional_import("mlflow.models", "mlflow").infer_signature
     if backend == "sklearn":
-        sample = train_df[features].head(5)
+        sample = df_train[features].head(5)
         return infer_signature(sample, result.model.predict(sample))
     return infer_signature(
-        train_df.select(*features), result.oot_predictions.select("prediction")
+        df_train.select(*features), result.oot_predictions.select("prediction")
     )
 
 

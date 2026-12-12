@@ -130,7 +130,7 @@ def test_spark_cube_without_pandas(monkeypatch):
         empty = spark_cube(df.limit(0), "segment", "prediction", "label").collect()
         assert len(empty) == 1
         assert math.isnan(empty[0].KS)
-        combinations_df = spark.createDataFrame(
+        df_combinations = spark.createDataFrame(
             [
                 (0.9, 0.1, 1, segment, period)
                 for segment in ["A", None]
@@ -144,7 +144,7 @@ def test_spark_cube_without_pandas(monkeypatch):
             "prediction double, reverse double, label int, segment string, period int",
         )
         combinations = spark_cube(
-            combinations_df, ["segment", "period"], ["prediction", "reverse"], "label"
+            df_combinations, ["segment", "period"], ["prediction", "reverse"], "label"
         ).collect()
         assert len(combinations) == 18
         assert all(row.KS == 1 for row in combinations)
@@ -206,7 +206,7 @@ def test_spark_cube_without_pandas(monkeypatch):
         for subset in [None, "segment"]:
             expected_auc = auc_gini(df=difficult, group_by=subset, n_tiles=2).collect()
             expected_ks = ks_ntile(
-                dataframe=difficult, group_columns=subset, n_tiles=2
+                df=difficult, group_columns=subset, n_tiles=2
             ).collect()
             ks_by_key = {r.segment if subset else "General": r.KS for r in expected_ks}
             for row in expected_auc:

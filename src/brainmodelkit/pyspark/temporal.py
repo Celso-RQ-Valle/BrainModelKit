@@ -52,7 +52,7 @@ def _validate_dates(frame, keys, day):
 
 
 def simulate_bureau_history(
-    customers: DataFrame,
+    df_customers: DataFrame,
     entity_cols: str | Sequence[str],
     initial_date: str | date,
     final_date: str | date,
@@ -92,9 +92,9 @@ def simulate_bureau_history(
         observation_col,
         score_col,
     )
-    columns(customers, keys)
+    columns(df_customers, keys)
     if (
-        customers.where(reduce(lambda a, b: a | b, [_col(k).isNull() for k in keys]))
+        df_customers.where(reduce(lambda a, b: a | b, [_col(k).isNull() for k in keys]))
         .limit(1)
         .count()
     ):
@@ -116,7 +116,7 @@ def simulate_bureau_history(
         )
 
     internal = [f"k{i}" for i in range(len(keys))]
-    base = customers.select(
+    base = df_customers.select(
         *[_col(k).alias(n) for k, n in zip(keys, internal, strict=True)]
     ).distinct()
     return base.select("*", F.explode(path(*map(_col, internal))).alias("p")).select(
@@ -127,8 +127,8 @@ def simulate_bureau_history(
 
 
 def temporal_features(
-    spine: DataFrame,
-    history: DataFrame,
+    df_spine: DataFrame,
+    df_history: DataFrame,
     entity_cols: str | Sequence[str],
     score_cols: str | Sequence[str],
     *,
@@ -162,23 +162,23 @@ def temporal_features(
         max_staleness_days,
         date_diff=_date_diff,
     )
-    columns(spine, [*keys, reference_col])
-    columns(history, [*keys, observation_col, *scores])
-    if set(output) & set(spine.columns):
+    columns(df_spine, [*keys, reference_col])
+    columns(df_history, [*keys, observation_col, *scores])
+    if set(output) & set(df_spine.columns):
         raise ValueError("Feature columns already exist in spine")
     for key in keys:
-        if spine.schema[key].dataType != history.schema[key].dataType:
+        if df_spine.schema[key].dataType != df_history.schema[key].dataType:
             raise ValueError("Entity key types must match between spine and history")
-    if any(not isinstance(history.schema[s].dataType, NumericType) for s in scores):
+    if any(not isinstance(df_history.schema[s].dataType, NumericType) for s in scores):
         raise ValueError("Value columns must be numeric")
-    _validate_dates(spine, keys, reference_col)
-    _validate_dates(history, keys, observation_col)
+    _validate_dates(df_spine, keys, reference_col)
+    _validate_dates(df_history, keys, observation_col)
     internal = [f"k{i}" for i in range(len(keys))]
-    refs = spine.select(
+    refs = df_spine.select(
         *[_col(k).alias(n) for k, n in zip(keys, internal, strict=True)],
         _col(reference_col).cast("date").alias("r"),
     ).distinct()
-    hist = history.select(
+    hist = df_history.select(
         *[_col(k).alias("h" + n) for k, n in zip(keys, internal, strict=True)],
         _col(observation_col).cast("date").alias("d"),
         *[
@@ -258,14 +258,14 @@ def temporal_features(
                 _col(feature_name(score, "current", _date_diff))
                 - _col(feature_name(score, f"mean_{k}_{unit}", _date_diff)),
             )
-    left, right = spine.alias("spine"), features.alias("features")
+    left, right = df_spine.alias("spine"), features.alias("features")
     condition = reduce(
         lambda a, b: a & b,
         [left[k] == right[n] for k, n in zip(keys, internal, strict=True)],
     )
     condition = condition & (left[reference_col].cast("date") == right["r"])
     return left.join(right, condition, "left").select(
-        *[left[c] for c in spine.columns], *[right[c] for c in output]
+        *[left[c] for c in df_spine.columns], *[right[c] for c in output]
     )
 
 
@@ -385,8 +385,8 @@ def build_features(
             ]
         )
     result = temporal_features(
-        spine=df_spine,
-        history=df_base,
+        df_spine=df_spine,
+        df_history=df_base,
         entity_cols=keys,
         score_cols=scores,
         reference_col=reference_date_col,
@@ -436,8 +436,8 @@ def build_autoregressive_features(
         stacklevel=2,
     )
     return temporal_features(
-        history=df_base,
-        spine=df_spine,
+        df_history=df_base,
+        df_spine=df_spine,
         entity_cols=key_cols,
         observation_col=date_col,
         reference_col=reference_date_col,

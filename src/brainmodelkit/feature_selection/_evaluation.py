@@ -19,8 +19,8 @@ def finalize_selection(
     result: SelectionResult,
     trainer: Callable,
     *,
-    train_df: Any,
-    oot_df: Any,
+    df_train: Any,
+    df_oot: Any,
     target_col: str,
     feature_cols: Sequence[str],
     model: Any,
@@ -35,7 +35,7 @@ def finalize_selection(
         input_features=list(feature_cols),
         evaluation_status="not_requested",
     )
-    if oot_df is None:
+    if df_oot is None:
         return result
     result.selection_model = result.model
     if not result.selected_features:
@@ -46,8 +46,8 @@ def finalize_selection(
         run_name=run_name,
         target_col=target_col,
         feature_cols=result.selected_features,
-        train_df=train_df,
-        oot_df=oot_df,
+        df_train=df_train,
+        df_oot=df_oot,
         model=model,
         df_scoring=df_scoring,
         save_model_to="none",

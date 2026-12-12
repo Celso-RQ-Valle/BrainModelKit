@@ -21,7 +21,7 @@ def _normalize_groups(
 
 def ks_ntile(
     score_column: str = "score",
-    dataframe: DataFrame | None = None,
+    df: DataFrame | None = None,
     group_columns: str | Sequence[str] | None = None,
     target: str = "target",
     n_tiles: int = 10,
@@ -33,7 +33,7 @@ def ks_ntile(
     ``KS`` is the maximum absolute difference between cumulative event and
     non-event distributions across those buckets.
 
-    Use ``ks_ntile(dataframe=df)`` with ``score`` and ``target`` columns.
+    Use ``ks_ntile(df=df)`` with ``score`` and ``target`` columns.
     By default, calculate one overall result with 10 tiles. Set
     ``group_columns`` to a name or sequence of names for grouped results.
     Missing scores and non-binary targets are ignored. KS is NaN when
@@ -42,13 +42,11 @@ def ks_ntile(
     if isinstance(n_tiles, bool) or not isinstance(n_tiles, int) or n_tiles < 2:
         raise ValueError("n_tiles must be an integer of at least 2")
 
-    if dataframe is None:
-        raise ValueError("dataframe is required; use ks_ntile(dataframe=df)")
+    if df is None:
+        raise ValueError("df is required; use ks_ntile(df=df)")
     groups = _normalize_groups(group_columns)
     missing = [
-        name
-        for name in [score_column, target, *groups]
-        if name not in dataframe.columns
+        name for name in [score_column, target, *groups] if name not in df.columns
     ]
     if missing:
         raise ValueError(f"Missing columns: {missing}")
@@ -62,7 +60,7 @@ def ks_ntile(
             "`pip install 'BrainModelKit[pyspark]'`."
         ) from error
 
-    selected = dataframe.select(
+    selected = df.select(
         *[F.col(column) for column in groups],
         F.col(score_column).alias("__bmk_score"),
         F.col(target).alias("__bmk_target"),
@@ -217,14 +215,14 @@ def _calculate_roc_curve(df: DataFrame) -> DataFrame:
     )
 
 
-def _calculate_auc_from_roc(roc_df: DataFrame) -> float:
+def _calculate_auc_from_roc(df_roc: DataFrame) -> float:
     """Integrate ROC trapezoids, collecting only the final scalar result."""
     from pyspark.sql import Window
     from pyspark.sql import functions as F
 
     window = Window.orderBy("_tile")
     row = (
-        roc_df.withColumn(
+        df_roc.withColumn(
             "_previous_tpr", F.coalesce(F.lag("_tpr").over(window), F.lit(0.0))
         )
         .withColumn("_previous_fpr", F.coalesce(F.lag("_fpr").over(window), F.lit(0.0)))

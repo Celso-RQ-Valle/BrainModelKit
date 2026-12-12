@@ -60,10 +60,19 @@ def feature_importance_selection(
 
     Usage
     -----
+    Use df_train (pandas.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.feature_importance_selection(
-            df_train, "target", ["income", "age"], top_k=1
+            # Labeled rows used for fitting.
+            df_train=df_train,  # Required: pd.DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Maximum number of highest-ranked features.
+            top_k=1,  # Optional: int | None. Default=None.
         )
         print(result.selected_features)
 
@@ -100,8 +109,8 @@ def feature_importance_selection(
     return finalize_selection(
         result,
         train_model,
-        train_df=df_train,
-        oot_df=df_oot,
+        df_train=df_train,
+        df_oot=df_oot,
         target_col=target_col,
         feature_cols=features,
         model=fitted,
@@ -127,10 +136,17 @@ def l1_selection(
 
     Usage
     -----
+    Use df_train (pandas.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.l1_selection(
-            df_train, "target", ["income", "age"]
+            # Labeled rows used for fitting.
+            df_train=df_train,  # Required: pd.DataFrame. No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
         )
         print(result.selected_features)
 
@@ -163,8 +179,8 @@ def l1_selection(
     return finalize_selection(
         result,
         train_model,
-        train_df=df_train,
-        oot_df=df_oot,
+        df_train=df_train,
+        df_oot=df_oot,
         target_col=target_col,
         feature_cols=feature_cols,
         model=result.model,
@@ -190,10 +206,20 @@ def permutation_importance_selection(
 
     Usage
     -----
+    Use df_validation (pandas.DataFrame) with columns 'income', 'age'. Include a
+    non-null target column named target with both 0 and 1. Use held-out development
+    rows for df_validation.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.permutation_importance_selection(
-            model, validation_df, "target", ["income", "age"]
+            # Fit on training rows using the same ordered predictors.
+            model=model,  # Required: fitted estimator. No default.
+            # Input rows for this operation.
+            df=df_validation,  # Required: pd.DataFrame. No default.
+            # Binary label column (0/1 in these examples).
+            target_col="target",  # Required: str. No default.
+            # Unique predictor names in model input order.
+            feature_cols=["income", "age"],  # Required: Sequence[str]. No default.
         )
         print(result.selected_features)
 

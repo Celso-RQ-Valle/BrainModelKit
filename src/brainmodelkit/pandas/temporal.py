@@ -26,7 +26,7 @@ from brainmodelkit._temporal import (
 
 
 def simulate_bureau_history(
-    customers: pd.DataFrame,
+    df_customers: pd.DataFrame,
     entity_cols: str | Sequence[str],
     initial_date: str | date,
     final_date: str | date,
@@ -65,11 +65,11 @@ def simulate_bureau_history(
         observation_col,
         score_col,
     )
-    columns(customers, keys)
-    if customers[keys].isna().any().any():
+    columns(df_customers, keys)
+    if df_customers[keys].isna().any().any():
         raise ValueError("Customer keys must not be null")
     records = []
-    for key in customers[keys].drop_duplicates().itertuples(index=False, name=None):
+    for key in df_customers[keys].drop_duplicates().itertuples(index=False, name=None):
         for day, score in simulate_entity(
             key,
             dates,
@@ -85,15 +85,15 @@ def simulate_bureau_history(
             records.append((*key, day, score))
     result = pd.DataFrame(records, columns=[*keys, observation_col, score_col])
     for key in keys:
-        result[key] = result[key].astype(customers[key].dtype)
+        result[key] = result[key].astype(df_customers[key].dtype)
     result[observation_col] = pd.to_datetime(result[observation_col])
     result[score_col] = result[score_col].astype(float)
     return result
 
 
 def temporal_features(
-    spine: pd.DataFrame,
-    history: pd.DataFrame,
+    df_spine: pd.DataFrame,
+    df_history: pd.DataFrame,
     entity_cols: str | Sequence[str],
     score_cols: str | Sequence[str],
     *,
@@ -125,16 +125,16 @@ def temporal_features(
         max_staleness_days,
         date_diff=_date_diff,
     )
-    columns(spine, [*keys, reference_col])
-    columns(history, [*keys, observation_col, *scores])
-    if set(output) & set(spine.columns):
+    columns(df_spine, [*keys, reference_col])
+    columns(df_history, [*keys, observation_col, *scores])
+    if set(output) & set(df_spine.columns):
         raise ValueError("Feature columns already exist in spine")
-    for frame, day in ((spine, reference_col), (history, observation_col)):
+    for frame, day in ((df_spine, reference_col), (df_history, observation_col)):
         if frame[[*keys, day]].isna().any().any():
             raise ValueError("Keys and dates must not be null")
-    if any(not is_numeric_dtype(history[s]) for s in scores):
+    if any(not is_numeric_dtype(df_history[s]) for s in scores):
         raise ValueError("Value columns must be numeric")
-    hist = history[[*keys, observation_col, *scores]].copy()
+    hist = df_history[[*keys, observation_col, *scores]].copy()
     hist[observation_col] = hist[observation_col].map(as_date)
     if hist.duplicated([*keys, observation_col]).any():
         raise ValueError("Duplicate entity/date history records")
@@ -147,7 +147,7 @@ def temporal_features(
         for key, group in hist.groupby(keys, sort=False, observed=True)
     }
     cache, records = {}, []
-    for row in spine[[*keys, reference_col]].itertuples(index=False, name=None):
+    for row in df_spine[[*keys, reference_col]].itertuples(index=False, name=None):
         key, ref = tuple(row[:-1]), as_date(row[-1])
         token = (*key, ref)
         if token not in cache:
@@ -219,7 +219,9 @@ def temporal_features(
             if name.endswith("_date")
             else pd.to_numeric(values).to_numpy()
         )
-    return pd.concat([spine.copy(), pd.DataFrame(converted, index=spine.index)], axis=1)
+    return pd.concat(
+        [df_spine.copy(), pd.DataFrame(converted, index=df_spine.index)], axis=1
+    )
 
 
 def build_features(
@@ -323,8 +325,8 @@ def build_features(
     if not nullable:
         df_base = df_base.assign(**{name: df_base[name].fillna(0) for name in scores})
     result = temporal_features(
-        spine=df_spine,
-        history=df_base,
+        df_spine=df_spine,
+        df_history=df_base,
         entity_cols=keys,
         score_cols=scores,
         reference_col=reference_date_col,
@@ -375,8 +377,8 @@ def build_autoregressive_features(
         stacklevel=2,
     )
     return temporal_features(
-        history=df_base,
-        spine=df_spine,
+        df_history=df_base,
+        df_spine=df_spine,
         entity_cols=key_cols,
         observation_col=date_col,
         reference_col=reference_date_col,

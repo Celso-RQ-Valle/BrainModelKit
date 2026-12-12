@@ -155,19 +155,17 @@ class PredictionPipeline(Workflow):
         )
 
     def predict(
-        self, frame: pd.DataFrame, target: str = "event_probability"
+        self, df: pd.DataFrame, target: str = "event_probability"
     ) -> np.ndarray:
         choice(target, TARGETS, "target")
-        frame = self._inputs(frame)
+        df = self._inputs(df)
         if target == "raw":
-            return self._raw(frame)
+            return self._raw(df)
         if target == "event_probability":
-            return validated(
-                self.adapter.probability(frame), len(frame), probability=True
-            )
+            return validated(self.adapter.probability(df), len(df), probability=True)
         if self.calibrator is None and target.startswith("calibrated"):
             raise ValueError("This target requires a calibrator")
-        p = self._calibrated(frame)
+        p = self._calibrated(df)
         if target == "calibrated_non_event_probability":
             return 1 - p
         if target == "business_score":

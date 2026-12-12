@@ -24,11 +24,11 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 
 ## Parameters
 
-| Name | Meaning |
-| --- | --- |
-| `df` | Training DataFrame for the selected backend. Fit selection on development/training rows only. |
-| `feature_cols` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. |
-| `min_variance` | Nonnegative strict population-variance cutoff, calculated over non-missing observations. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `df` | backend DataFrame | Yes | No default | Training DataFrame for the selected backend. Fit selection on development/training rows only. | `df_train` |
+| `feature_cols` | Sequence[str] or None | Yes for this selector | `None` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. | `["income", "age"]` |
+| `min_variance` | float | No | `0.0` | Nonnegative strict population-variance cutoff, calculated over non-missing observations. | `0.0` |
 
 ## Returns and errors
 
@@ -61,9 +61,9 @@ undefined variance and are rejected.
 from brainmodelkit.feature_selection.pyspark import variance_filter
 
 result = variance_filter(
-    df=df_train,  # Training rows used to fit the selector.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    min_variance=0.0,  # Keep columns whose population variance exceeds this cutoff.
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    min_variance=0.0,  # Optional: strict lower bound for population variance (float). Default=0.0.
 )
 print(result.selected_features)
 ```
@@ -74,9 +74,9 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import variance_filter
 
 result = variance_filter(
-    df=df,  # Training rows used to fit the selector.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    min_variance=0.0,  # Keep columns whose population variance exceeds this cutoff.
+    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    min_variance=0.0,  # Optional: strict lower bound for population variance (float). Default=0.0.
 )
 ```
 

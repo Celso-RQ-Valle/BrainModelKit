@@ -8,7 +8,7 @@
 
 ## Example 1. Traditional hyperparameter optimization
 
-Maximize validation AUC with logistic regression. Pass development validation as `oot_df` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable. CSV export is optional. Install `brainmodelkit[pandas,optimization]` or `brainmodelkit[pyspark,optimization]` in the interpreter running the search.
+Maximize validation AUC with logistic regression. Pass development validation as `df_oot` and keep the separate final OOT untouched. Choose `objective_metric="auc_cv"` to select by mean held-out CV AUC instead. Use `direction="minimize"` when smaller values are preferable. CSV export is optional. Install `brainmodelkit[pandas,optimization]` or `brainmodelkit[pyspark,optimization]` in the interpreter running the search.
 
 [Parameters and defaults](#parameters) | [Accepted metrics](#metrics-selection-and-migration) | [Models and hyperparameters](#estimator-compatibility) | [Search spaces](#search-spaces) | [Constrained examples](#optional-constraint)
 
@@ -25,25 +25,25 @@ Both backends accept each mode.
 
 ### Spark
 
-Use the prepared PySpark DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`. [Data preparation](../README.md#spark-prepare-data)
+Use the prepared PySpark DataFrames `df_train` (training) and `df_validation` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`. [Data preparation](modeling-journeys.md#spark-build-features)
 
 ```python
 from brainmodelkit.optimization.pyspark import optimize
 
-tuning_features = ["feature_01", "feature_02"]
+feature_cols = ["feature_01", "feature_02"]
 search_space = {"regParam": [0.01, 1.0]}  # Spark ML regularization strength.
 tuning = optimize(
-    train_df=df_train,  # Required: training DataFrame; no default.
-    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
-    target_col="target",  # Required: binary label column; no default.
-    feature_cols=tuning_features,  # Required: predictor columns; no default.
-    model="logistic_regression",  # Required: classifier; no default.
-    search_space=search_space,  # Required: estimator parameter specifications; no default.
-    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
-    direction="maximize",  # Optional: maximize/minimize; default="maximize".
-    n_trials=20,  # Optional: trial budget; default=50.
-    cv=3,  # Optional: folds per trial; default=5.
-    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_validation,  # Required: validation rows used to compare trials (DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
+    objective_metric="auc_oot",  # Optional: objective metric (str). Default='ks'.
+    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
+    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
+    cv=3,  # Optional: number of validation folds (int). Default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: save trials path (str | None). Default=None.
 )
 best_params = tuning.best_params
 row = tuning.selected_record
@@ -53,25 +53,25 @@ print(best_params, row["objective_metric"], row["objective_value"])
 
 ### pandas
 
-Use the prepared pandas DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`. [Data preparation](../README.md#pandas-prepare-data)
+Use the prepared pandas DataFrames `df_train` (training) and `df_validation` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`. [Data preparation](modeling-journeys.md#pandas-build-features)
 
 ```python
 from brainmodelkit.optimization.pandas import optimize
 
-tuning_features = ["feature_01", "feature_02"]
+feature_cols = ["feature_01", "feature_02"]
 search_space = {"C": [0.1, 10.0]}  # sklearn inverse regularization strength.
 tuning = optimize(
-    train_df=df_train,  # Required: training DataFrame; no default.
-    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
-    target_col="target",  # Required: binary label column; no default.
-    feature_cols=tuning_features,  # Required: predictor columns; no default.
-    model="logistic_regression",  # Required: classifier; no default.
-    search_space=search_space,  # Required: estimator parameter specifications; no default.
-    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
-    direction="maximize",  # Optional: maximize/minimize; default="maximize".
-    n_trials=20,  # Optional: trial budget; default=50.
-    cv=3,  # Optional: folds per trial; default=5.
-    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
+    df_train=df_train,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
+    df_oot=df_validation,  # Required: validation rows used to compare trials (pd.DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
+    objective_metric="auc_oot",  # Optional: objective metric (str). Default='ks'.
+    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
+    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
+    cv=3,  # Optional: number of validation folds (int). Default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: save trials path (str | None). Default=None.
 )
 best_params = tuning.best_params
 row = tuning.selected_record
@@ -102,70 +102,84 @@ Allow an absolute training-validation KS gap of at most five percentage points. 
 
 #### Spark
 
-Use the prepared PySpark DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`.
+Use the prepared PySpark DataFrames `df_train` (training) and `df_validation` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`.
 
 ```python
 from brainmodelkit.optimization.pyspark import optimize
 
-tuning_features = ["feature_01", "feature_02"]
+feature_cols = ["feature_01", "feature_02"]
 search_space = {"regParam": [0.01, 1.0]}  # Spark ML regularization strength.
 constrained = optimize(
-    train_df=df_train,  # Required: training DataFrame; no default.
-    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
-    target_col="target",  # Required: binary label column; no default.
-    feature_cols=tuning_features,  # Required: predictor columns; no default.
-    model="logistic_regression",  # Required: classifier; no default.
-    search_space=search_space,  # Required: estimator parameter specifications; no default.
-    objective_metric="ks_oot",  # Optional: selection metric; default="ks" (ks_cv).
-    direction="maximize",  # Optional: maximize/minimize; default="maximize".
-    target_metric="abs_shift_ks_train_oot",  # Optional trio: absolute KS gap; default=None.
-    target_limit=0.05,  # Optional trio: five percentage points; default=None.
-    target_operator="<=",  # Optional trio: inclusive upper bound; default=None.
-    n_trials=20,  # Optional: trial budget; default=50.
-    cv=3,  # Optional: folds per trial; default=5.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_validation,  # Required: validation rows used to compare trials (DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
+    objective_metric="ks_oot",  # Optional: objective metric (str). Default='ks'.
+    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
+    target_metric="abs_shift_ks_train_oot",  # Optional: metric constrained during trial selection (str | None). Default=None.
+    target_limit=0.05,  # Optional: constraint threshold in decimal units (float | None). Default=None.
+    target_operator="<=",  # Optional: inclusive constraint comparison (<= or >=) (str | None). Default=None.
+    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
+    cv=3,  # Optional: number of validation folds (int). Default=5.
 )
 row = constrained.selected_record
 if constrained.constraint_satisfied:
     print("Target met")
 else:
     print("Warning: target missed. Showing the least-violating fallback.")
-print(row["constraint_metric"], row["constraint_operator"], row["constraint_limit"],
-      "observed", row["constraint_observed"], "violation", row["constraint_violation"])
+print(
+    row["constraint_metric"],
+    row["constraint_operator"],
+    row["constraint_limit"],
+    "observed",
+    row["constraint_observed"],
+    "violation",
+    row["constraint_violation"],
+)
 print(row["objective_metric"], row["objective_value"], constrained.best_params)
 print(constrained.best_model)
 ```
 
 #### pandas
 
-Use the prepared pandas DataFrames `df_train` (training) and `validation_df` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`.
+Use the prepared pandas DataFrames `df_train` (training) and `df_validation` (development validation). Both need numeric `feature_01` and `feature_02` columns and both classes of the binary `target`.
 
 ```python
 from brainmodelkit.optimization.pandas import optimize
 
-tuning_features = ["feature_01", "feature_02"]
+feature_cols = ["feature_01", "feature_02"]
 search_space = {"C": [0.1, 10.0]}  # sklearn inverse regularization strength.
 constrained = optimize(
-    train_df=df_train,  # Required: training DataFrame; no default.
-    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
-    target_col="target",  # Required: binary label column; no default.
-    feature_cols=tuning_features,  # Required: predictor columns; no default.
-    model="logistic_regression",  # Required: classifier; no default.
-    search_space=search_space,  # Required: estimator parameter specifications; no default.
-    objective_metric="ks_oot",  # Optional: selection metric; default="ks" (ks_cv).
-    direction="maximize",  # Optional: maximize/minimize; default="maximize".
-    target_metric="abs_shift_ks_train_oot",  # Optional trio: absolute KS gap; default=None.
-    target_limit=0.05,  # Optional trio: five percentage points; default=None.
-    target_operator="<=",  # Optional trio: inclusive upper bound; default=None.
-    n_trials=20,  # Optional: trial budget; default=50.
-    cv=3,  # Optional: folds per trial; default=5.
+    df_train=df_train,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
+    df_oot=df_validation,  # Required: validation rows used to compare trials (pd.DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
+    objective_metric="ks_oot",  # Optional: objective metric (str). Default='ks'.
+    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
+    target_metric="abs_shift_ks_train_oot",  # Optional: metric constrained during trial selection (str | None). Default=None.
+    target_limit=0.05,  # Optional: constraint threshold in decimal units (float | None). Default=None.
+    target_operator="<=",  # Optional: inclusive constraint comparison (<= or >=) (str | None). Default=None.
+    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
+    cv=3,  # Optional: number of validation folds (int). Default=5.
 )
 row = constrained.selected_record
 if constrained.constraint_satisfied:
     print("Target met")
 else:
     print("Warning: target missed. Showing the least-violating fallback.")
-print(row["constraint_metric"], row["constraint_operator"], row["constraint_limit"],
-      "observed", row["constraint_observed"], "violation", row["constraint_violation"])
+print(
+    row["constraint_metric"],
+    row["constraint_operator"],
+    row["constraint_limit"],
+    "observed",
+    row["constraint_observed"],
+    "violation",
+    row["constraint_violation"],
+)
 print(row["objective_metric"], row["objective_value"], constrained.best_params)
 print(constrained.best_model)
 ```
@@ -189,8 +203,8 @@ Require validation KS of at least 50%. Until a candidate qualifies, a smaller sh
 For unconstrained optimization, the selected completed trial has the best requested objective and `constraint_satisfied` is `None`. For constrained optimization, a feasible candidate takes precedence over every infeasible candidate. If all completed candidates miss the threshold, BrainModelKit warns and returns the one with the smallest remaining violation. Ties go to the better objective, then the earlier trial number. The fallback remains infeasible. Its parameters, fitted model and objective all refer to that same trial.
 
 Each trial fits one model per CV fold and one on all training rows to score
-training and validation. After selection, one final fit on **train_df alone**
-produces best_model. An OOT objective or constraint uses oot_df for selection.
+training and validation. After selection, one final fit on **df_train alone**
+produces best_model. An OOT objective or constraint uses df_oot for selection.
 Fit learned preprocessing and feature selection inside each CV training fold.
 Optimization always uses stratified CV. Standalone pandas temporal CV uses
 expanding splits. Spark time_series uses complementary date blocks, which can
@@ -201,29 +215,29 @@ fold callbacks. [Cross-validation](model_selection.md)
 
 Rows with a default are optional. Supply all three target arguments together or omit all three. Practical budgets and fold counts depend on the model, dataset and runtime.
 
-| Parameter | Required or default | Type, interpretation, cost and example |
-| --- | --- | --- |
-| train_df | Required | Backend DataFrame with binary 0/1 target and both classes. Used for every fit, e.g. April accounts. |
-| oot_df | Required | Same backend, features and binary target, both classes. Scored each trial, e.g. May accounts. |
-| target_col | Required | String naming the label, e.g. "target". |
-| feature_cols | Required | Nonempty sequence of distinct column names excluding target, e.g. ["income"]. Wider inputs increase fit cost. |
-| model | Required | Registered string or compatible estimator object, e.g. "logistic_regression". See matrix below. |
-| search_space | Required | Nonempty dict of estimator parameters, e.g. {"C": [0.1, 1.0]}. See search spaces below. |
-| objective_metric | "ks" | String, canonical default ks_cv. objective_value equals this metric, e.g. auc_oot. |
-| direction | "maximize" | "maximize" or "minimize", e.g. minimize an absolute shift. |
-| target_metric | None | Optional metric name, e.g. abs_shift_ks_train_oot. Supply the three target settings together. |
-| target_operator | None | "<=" or ">=", inclusive. Equality is feasible. |
-| target_limit | None | Finite decimal number. 0.05 for an absolute KS gap means five percentage points. Relative change, PSI and VDI are different measures. Impossible finite limits are evaluated literally and can leave every candidate infeasible. |
-| n_trials | 50 | Positive integer trial budget, e.g. 20. Sampling need not exhaust the space or reach feasibility. |
-| cv | 5 | Integer >=2, e.g. 3. Each class needs enough training rows for every validation fold. |
-| metrics | ("ks", "auc", "gini") | Sequence of base metric names including those needed for objective and constraint, e.g. ("auc",). Extra metrics can add scoring and Spark aggregation work. |
-| random_state | 42 | Integer seed, e.g. 7, for sampling and fold assignment and supported estimator defaults. |
-| study_name | None | Optional string, e.g. "stability". Optuna otherwise generates a name. |
-| save_trials_path | None | Local driver CSV path, e.g. "reports/trials.csv". Creates parents and overwrites after selection. |
-| save_as | None | "folder", "mlflow" or "none". Defaults to folder when save_path is supplied, otherwise none. Persistence adds I/O and MLflow requires its runtime. |
-| save_path | None | Optional model destination string, e.g. "model.pkl" for pandas folder persistence. Uses training persistence semantics. Supplying save_path can trigger a training-layer deprecation warning even though optimize still exposes this argument. |
-| n_tiles | 10 | Spark only, integer >=2, e.g. 20 score buckets for approximate metrics. Affects aggregation and resolution. |
-| lgbm_backend | "default" | Spark LightGBM selector, "default" or "synapseml". Example and resource requirements below. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `df_train` | backend DataFrame | Yes | No default | Backend DataFrame with binary 0/1 target and both classes. Used for every fit, e.g. April accounts. | `df_train` |
+| `df_oot` | backend DataFrame | Yes | No default | Same backend, features and binary target, both classes. Scored each trial, e.g. May accounts. | `df_validation` |
+| `target_col` | str | Yes | No default | String naming the label, e.g. "target". | `'target'` |
+| `feature_cols` | Sequence[str] | Yes | No default | Nonempty sequence of distinct column names excluding target, e.g. ["income"]. Wider inputs increase fit cost. | `["income", "age"]` |
+| `model` | str or estimator | Yes | No default | Registered string or compatible estimator object, e.g. "logistic_regression". See matrix below. | `'logistic_regression'` |
+| `search_space` | dict[str, Any] | Yes | No default | Nonempty dict of estimator parameters, e.g. {"C": [0.1, 1.0]}. See search spaces below. | `{'C': [0.1, 1.0]}` |
+| `objective_metric` | str | No | `'ks'` | String, canonical default ks_cv. objective_value equals this metric, e.g. auc_oot. | `'auc_oot'` |
+| `direction` | str | No | `'maximize'` | "maximize" or "minimize", e.g. minimize an absolute shift. | `'maximize'` |
+| `target_metric` | str or None | No | `None` | Optional metric name, e.g. abs_shift_ks_train_oot. Supply the three target settings together. | `'abs_shift_ks_train_oot'` |
+| `target_operator` | str or None | No | `None` | "<=" or ">=", inclusive. Equality is feasible. | `'<='` |
+| `target_limit` | float or None | No | `None` | Finite decimal number. 0.05 for an absolute KS gap means five percentage points. Relative change, PSI and VDI are different measures. Impossible finite limits are evaluated literally and can leave every candidate infeasible. | `0.05` |
+| `n_trials` | int | No | `50` | Positive integer trial budget, e.g. 20. Sampling need not exhaust the space or reach feasibility. | `20` |
+| `cv` | int | No | `5` | Integer >=2, e.g. 3. Each class needs enough training rows for every validation fold. | `3` |
+| `metrics` | Sequence[str] | No | `('ks', 'auc', 'gini')` | Sequence of base metric names including those needed for objective and constraint, e.g. ("auc",). Extra metrics can add scoring and Spark aggregation work. | `('auc', 'ks')` |
+| `random_state` | int | No | `42` | Integer seed, e.g. 7, for sampling and fold assignment and supported estimator defaults. | `42` |
+| `study_name` | str or None | No | `None` | Optional string, e.g. "stability". Optuna otherwise generates a name. | `'credit'` |
+| `save_trials_path` | str or None | No | `None` | Local driver CSV path, e.g. "reports/trials.csv". Creates parents and overwrites after selection. | `'trials.csv'` |
+| `save_as` | str or None | No | `None` | "folder", "mlflow" or "none". Defaults to folder when save_path is supplied, otherwise none. Persistence adds I/O and MLflow requires its runtime. | `'folder'` |
+| `save_path` | str or None | No | `None` | Optional model destination string, e.g. "model.pkl" for pandas folder persistence. Uses training persistence semantics. Supplying save_path can trigger a training-layer deprecation warning even though optimize still exposes this argument. | `'models/credit'` |
+| `n_tiles` (Spark only) | int | No | `10` | Spark only, integer >=2, e.g. 20 score buckets for approximate metrics. Affects aggregation and resolution. | `10` |
+| `lgbm_backend` (Spark only) | str | No | `'default'` | Spark LightGBM selector, "default" or "synapseml". Example and resource requirements below. | `'default'` |
 
 Objective, direction, seed, study name and constraint settings do not add fits.
 They control sampling, ranking or metadata. Saving adds driver or model I/O.

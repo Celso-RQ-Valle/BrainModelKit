@@ -31,13 +31,13 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 
 ## Parameters
 
-| Name | Meaning |
-| --- | --- |
-| `df` | Training DataFrame for the selected backend. Fit selection on development/training rows only. |
-| `feature_cols` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. |
-| `threshold` | Inclusive score cutoff; None disables it. For correlation, reject at absolute correlation >= threshold in [0,1]. |
-| `method` | Algorithm variant: correlation accepts pearson/spearman; stability accepts feature_importance/l1. |
-| `max_features` | Spark correlation's positive feature-count budget for the dense driver-side correlation matrix. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `df` | backend DataFrame | Yes | No default | Training DataFrame for the selected backend. Fit selection on development/training rows only. | `df_train` |
+| `feature_cols` | Sequence[str] or None | Yes for this selector | `None` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. | `["income", "age"]` |
+| `threshold` | float | No | `0.9` | Inclusive score cutoff; None disables it. For correlation, reject at absolute correlation >= threshold in [0,1]. | `0.9` |
+| `method` | str | No | `'pearson'` | Algorithm variant: correlation accepts pearson/spearman; stability accepts feature_importance/l1. | `'pearson'` |
+| `max_features` (Spark only) | int | No | `256` | Spark correlation's positive feature-count budget for the dense driver-side correlation matrix. | `256` |
 
 ## Returns and errors
 
@@ -69,11 +69,11 @@ or `"spearman"`; both use absolute correlation for filtering.
 from brainmodelkit.feature_selection.pyspark import correlation_filter
 
 result = correlation_filter(
-    df=df_train,  # Training rows used to fit the selector.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    threshold=0.9,  # Reject a later column if its absolute correlation with a retained one reaches this value.
-    method="pearson",  # Correlation measure used to compare feature pairs.
-    max_features=256,  # Limit the number of columns in the driver-side correlation matrix.
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    threshold=0.9,  # Optional: selection cutoff for the method-specific statistic (float). Default=0.9.
+    method="pearson",  # Optional: method (str). Default='pearson'.
+    max_features=256,  # Optional: maximum candidate count allowed for the correlation matrix (int). Default=256.
 )
 print(result.selected_features)
 ```
@@ -84,10 +84,10 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import correlation_filter
 
 result = correlation_filter(
-    df=df,  # Training rows used to fit the selector.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    threshold=0.9,  # Reject a later column if its absolute correlation with a retained one reaches this value.
-    method="spearman",  # Correlation measure used to compare feature pairs.
+    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    threshold=0.9,  # Optional: selection cutoff for the method-specific statistic (float). Default=0.9.
+    method="spearman",  # Optional: method (str). Default='pearson'.
 )
 print(result.correlation_pairs)
 ```

@@ -6,7 +6,7 @@ and run `python examples/training/spark_example.py`. For pandas, install
 
 Edit the arguments in either script to describe your model, features and target.
 Both use random holdouts for demonstration; supply an actual later-period dataset
-as `oot_df` for out-of-time evaluation. Data preprocessing is the caller's responsibility.
+as `df_oot` for out-of-time evaluation. Data preprocessing is the caller's responsibility.
 
 Model names: `logistic_regression` (default), `random_forest`,
 `gradient_boosting`, `lightgbm`. Parameters use each backend's native names.

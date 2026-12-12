@@ -52,8 +52,8 @@ def _validate(df, target, features, label):
 
 
 def optimize(
-    train_df: pd.DataFrame,
-    oot_df: pd.DataFrame,
+    df_train: pd.DataFrame,
+    df_oot: pd.DataFrame,
     target_col: str,
     feature_cols: Sequence[str],
     model: Any,
@@ -74,7 +74,13 @@ def optimize(
 ) -> OptimizationResult:
     """Tune with CV/train/OOT metrics; OOT used for selection is validation data.
 
-    Search-space lists are [minimum, maximum] numeric intervals. Optionally
+    Pass labeled training rows as df_train and separate tuning validation rows
+    as df_oot. Both need the ordered feature_cols and a binary 0/1 target_col.
+    Keep a separate final out-of-time population for evaluation after tuning.
+    Feature names stay fixed across trials. Each search_space entry accepts a
+    numeric interval list, singleton list, boolean pair, typed specification
+    dictionary or callable taking an Optuna trial. OptimizationResult.best_params
+    maps parameter names to chosen estimator values for train_model. Optionally
     save parameters and metrics for every trial to a local CSV using
     save_trials_path, independently of model persistence. Existing files are
     overwritten; the path is returned as result.trials_path.
@@ -89,10 +95,10 @@ def optimize(
 
     save_model_to = destination(save_as, save_path)
     features = validate_features(feature_cols, target_col, cv)
-    _validate(train_df, target_col, features, "train_df")
-    if train_df[target_col].value_counts().min() < cv:
-        raise ValueError("train_df requires at least cv samples of each class")
-    _validate(oot_df, target_col, features, "oot_df")
+    _validate(df_train, target_col, features, "df_train")
+    if df_train[target_col].value_counts().min() < cv:
+        raise ValueError("df_train requires at least cv samples of each class")
+    _validate(df_oot, target_col, features, "df_oot")
     requested, objective_metric, target_metric = validate_options(
         metrics,
         objective_metric,
@@ -108,7 +114,7 @@ def optimize(
         params = suggest_parameters(trial, search_space)
         trial.set_user_attr("parameters", params)
         cv_result = cross_validate(
-            train_df,
+            df_train,
             target_col,
             features,
             model,
@@ -128,13 +134,13 @@ def optimize(
             for _, row in cv_result.summary.iterrows()
         }
         fitted = _estimator(model, params, random_state).fit(
-            train_df[features], train_df[target_col]
+            df_train[features], df_train[target_col]
         )
         positive = list(fitted.classes_).index(1)
-        score = fitted.predict_proba(oot_df[features])[:, positive]
-        oot_values = _metric_values(oot_df[target_col], score, requested)
-        train_score = fitted.predict_proba(train_df[features])[:, positive]
-        train_values = _metric_values(train_df[target_col], train_score, requested)
+        score = fitted.predict_proba(df_oot[features])[:, positive]
+        oot_values = _metric_values(df_oot[target_col], score, requested)
+        train_score = fitted.predict_proba(df_train[features])[:, positive]
+        train_values = _metric_values(df_train[target_col], train_score, requested)
         values = metric_values(train_values, cv_values, oot_values)
         record_trial(
             trial, values, params, target_metric, target_limit, target_operator
@@ -163,8 +169,8 @@ def optimize(
         study_name or "optimization",
         target_col,
         features,
-        train_df,
-        oot_df,
+        df_train,
+        df_oot,
         model=_estimator(model, selected_params, random_state),
         model_params=None,
         save_model_to=save_model_to,

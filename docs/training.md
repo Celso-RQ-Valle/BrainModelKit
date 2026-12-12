@@ -20,7 +20,7 @@ columns and keep the evaluation data separate from training.
 | Parameters | Meaning / expected result |
 | --- | --- |
 | `run_name`, `target_col`, `feature_cols` | Run identity, binary label, and ordered model inputs. |
-| `train_df`, `oot_df` | Training data and held-out evaluation data for this backend. |
+| `df_train`, `df_oot` | Training data and held-out evaluation data for this backend. |
 | `model`, `model_params` | Algorithm and its backend-specific estimator settings. |
 | `df_scoring` | Optional additional rows; label not required. |
 | `save_model_to`, `model_format`, `output_dir` | Persistence destination, folder format, and artifact directory; `save_model_to="none"` keeps the run in memory. |
@@ -34,6 +34,8 @@ probability. See the [full parameter reference](../docs/training.md#training-par
 
 ### Spark training example
 
+For chronological logistic regression, follow the [manual and optimized Spark training examples](modeling-journeys.md#spark-train). The random forest below illustrates a random holdout.
+
 Follow the [PySpark installation requirements](../docs/setup.md#installation) first.
 
 Import `train_model` and pass your Spark DataFrames. This complete example
@@ -46,25 +48,35 @@ from brainmodelkit.pyspark import simulate_credit_data
 from brainmodelkit.training.pyspark import train_model
 
 spark = SparkSession.builder.appName("BrainModelTraining").getOrCreate()
-data, features = simulate_credit_data(spark, row_count=1000, feature_count=6)
+data, feature_cols = simulate_credit_data(
+    spark_session=spark,  # Optional: existing Spark session. Omission obtains or creates a local session (SparkSession | None). Default=None.
+    row_count=1000,  # Optional: number of synthetic credit records (int). Default=10000.
+    feature_count=6,  # Optional: number of numeric predictors to generate (int). Default=20.
+)
 df_train, df_oot = data.randomSplit([0.75, 0.25], seed=42)
 
 result = train_model(
-    run_name="spark_random_forest",
-    target_col="default_flag",
-    feature_cols=features,
-    train_df=df_train,
-    oot_df=df_oot,
-    model="random_forest",
-    model_params={"numTrees": 20, "maxDepth": 5, "seed": 42},
-    df_scoring=df_oot.drop("default_flag"),  # Optional, no target required.
-    save_model_to="none",  # First run: train/evaluate without model persistence.
-    n_tiles=10,
+    run_name="spark_random_forest",  # Required: name for this training or selection run (str). No default.
+    target_col="default_flag",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
+    model_params={
+        "numTrees": 20,
+        "maxDepth": 5,
+        "seed": 42,
+    },  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
+    df_scoring=df_oot.drop(
+        "default_flag"
+    ),  # Optional: rows with all predictors, label optional (DataFrame). Default=None.
+    save_model_to="none",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
+    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
 )
 
 print(result.metrics)  # oot_ks, oot_auc, oot_gini
 print(result.output_dir)
-result.scoring_predictions.select(*features, "score").show(5)
+result.scoring_predictions.select(*feature_cols, "score").show(5)
 
 # The fitted pipeline includes feature assembly and accepts raw features.
 result.model.transform(df_oot.drop("default_flag")).show(5)
@@ -82,30 +94,36 @@ Using the same data and features from the example above:
 ```python
 # SparkLightGBM: native LightGBM parameter names.
 result = train_model(
-    run_name="spark_lightgbm",
-    target_col="default_flag",
-    feature_cols=features,
-    train_df=df_train,
-    oot_df=df_oot,
-    model="lightgbm",
-    lgbm_backend="default",
-    model_params={"num_iterations": 100, "learning_rate": 0.05},
-    save_model_to="none",
+    run_name="spark_lightgbm",  # Required: name for this training or selection run (str). No default.
+    target_col="default_flag",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    model="lightgbm",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
+    lgbm_backend="default",  # Optional: spark LightGBM implementation: default or synapseml (str). Default='default'.
+    model_params={
+        "num_iterations": 100,
+        "learning_rate": 0.05,
+    },  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
+    save_model_to="none",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
 )
 ```
 
 ```python
 # SynapseML: Spark parameter names.
 result = train_model(
-    run_name="synapseml_lightgbm",
-    target_col="default_flag",
-    feature_cols=features,
-    train_df=df_train,
-    oot_df=df_oot,
-    model="lightgbm",
-    lgbm_backend="synapseml",
-    model_params={"numIterations": 100, "learningRate": 0.05},
-    save_model_to="none",
+    run_name="synapseml_lightgbm",  # Required: name for this training or selection run (str). No default.
+    target_col="default_flag",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    model="lightgbm",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
+    lgbm_backend="synapseml",  # Optional: spark LightGBM implementation: default or synapseml (str). Default='default'.
+    model_params={
+        "numIterations": 100,
+        "learningRate": 0.05,
+    },  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
+    save_model_to="none",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
 )
 ```
 
@@ -141,7 +159,7 @@ columns and keep the evaluation data separate from training.
 | Parameters | Meaning / expected result |
 | --- | --- |
 | `run_name`, `target_col`, `feature_cols` | Run identity, binary label, and ordered model inputs. |
-| `train_df`, `oot_df` | Training data and held-out evaluation data for this backend. |
+| `df_train`, `df_oot` | Training data and held-out evaluation data for this backend. |
 | `model`, `model_params` | Algorithm and its backend-specific estimator settings. |
 | `df_scoring` | Optional additional rows; label not required. |
 | `save_model_to`, `model_format`, `output_dir` | Persistence destination, folder format, and artifact directory; `save_model_to="none"` keeps the run in memory. |
@@ -154,6 +172,8 @@ probability. See the [full parameter reference](../docs/training.md#training-par
 [training outputs](../docs/training.md#training-outputs), and [persistence options](../docs/training.md#saving-trained-models).
 
 ### Pandas training example
+
+For chronological logistic regression, follow the [manual and optimized Pandas training examples](modeling-journeys.md#pandas-train). The random forest below illustrates a random holdout.
 
 Install the integration from your local clone:
 
@@ -171,8 +191,8 @@ from sklearn.model_selection import train_test_split
 from brainmodelkit.training.pandas import train_model
 
 X, y = make_classification(n_samples=500, n_features=6, random_state=42)
-features = [f"feature_{i}" for i in range(6)]
-data = pd.DataFrame(X, columns=features).assign(target=y)
+feature_cols = [f"feature_{i}" for i in range(6)]
+data = pd.DataFrame(X, columns=feature_cols).assign(target=y)
 df_train, df_oot = train_test_split(
     data,
     test_size=0.25,
@@ -181,17 +201,23 @@ df_train, df_oot = train_test_split(
 )
 
 result = train_model(
-    run_name="pandas_random_forest",
-    target_col="target",
-    feature_cols=features,
-    train_df=df_train,
-    oot_df=df_oot,
-    model="random_forest",
-    model_params={"n_estimators": 50, "max_depth": 5, "random_state": 42},
-    df_scoring=df_oot.drop(columns="target"),  # Optional, no target required.
-    save_model_to="folder",
-    model_format="pickle",
-    output_dir="training_runs",
+    run_name="pandas_random_forest",  # Required: name for this training or selection run (str). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
+    model_params={
+        "n_estimators": 50,
+        "max_depth": 5,
+        "random_state": 42,
+    },  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
+    df_scoring=df_oot.drop(
+        columns="target"
+    ),  # Optional: rows with all predictors, label optional (DataFrame). Default=None.
+    save_model_to="folder",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
+    model_format="pickle",  # Optional: folder serialization format (str | None). Default=None.
+    output_dir="training_runs",  # Optional: parent directory for saved run artifacts (str). Default='training_runs'.
 )
 
 print(result.metrics)  # Exact oot_ks, oot_auc, oot_gini
@@ -199,7 +225,7 @@ print(result.output_dir)
 print(result.scoring_predictions.head())
 
 # Reuse the fitted estimator with the same features in the same order.
-predicted_labels = result.model.predict(df_oot[features])
+predicted_labels = result.model.predict(df_oot[feature_cols])
 ```
 
 To execute the standalone example from the repository root:
@@ -232,12 +258,12 @@ The defaults are `save_model_to="folder"`, `model_format=None`, and
 from brainmodelkit.training.pandas import train_model
 
 result = train_model(
-    run_name="credit_model_v1",
-    target_col="target",
-    feature_cols=features,
-    train_df=df_train,
-    oot_df=df_oot,
-    model="lightgbm",
+    run_name="credit_model_v1",  # Required: name for this training or selection run (str). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    model="lightgbm",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
 )
 ```
 
@@ -249,13 +275,17 @@ is kept separate from the scalar OOT metrics:
 
 ```python
 result = train_model(
-    "credit_model_v1",
-    "target",
-    features,
-    df_train,
-    df_oot,
-    analysis_cube=["size", "segment", "date"],
-    save_model_to="none",
+    run_name="credit_model_v1",  # Required: name for this training or selection run (str). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    analysis_cube=[
+        "size",
+        "segment",
+        "date",
+    ],  # Optional: analysis cube (str or list[str]). Default=None.
+    save_model_to="none",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
 )
 print(result.analysis_cube)
 ```
@@ -273,7 +303,7 @@ predictions. LightGBM is included in the Pandas extra.
 
 Training labels must contain both classes, 0 and 1, and the target must not be
 included in `feature_cols`. Preprocess your features before training. The examples
-use random holdouts for demonstration; replace `oot_df` with a later-period
+use random holdouts for demonstration; replace `df_oot` with a later-period
 dataset for actual out-of-time evaluation.
 
 ### Saving Trained Models
@@ -311,13 +341,13 @@ Each run includes the model, `model_info.json`, `metrics.json`,
 
 ```python
 result = train_model(
-    "credit_folder",
-    "target",
-    features,
-    df_train,
-    df_oot,
-    save_model_to="folder",
-    output_dir="training_runs",
+    run_name="credit_folder",  # Required: name for this training or selection run (str). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    save_model_to="folder",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
+    output_dir="training_runs",  # Optional: parent directory for saved run artifacts (str). Default='training_runs'.
 )
 print(result.output_dir, result.model_uri)
 ```
@@ -349,13 +379,13 @@ import mlflow
 mlflow.set_tracking_uri("sqlite:///mlflow.db")
 mlflow.set_experiment("brainmodelkit-training")
 result = train_model(
-    "credit_tracked",
-    "target",
-    features,
-    df_train,
-    df_oot,
-    save_model_to="mlflow",
-    signature=True,
+    run_name="credit_tracked",  # Required: name for this training or selection run (str). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    save_model_to="mlflow",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
+    signature=True,  # Optional: infer an MLflow model signature (bool). Default=False.
 )
 ```
 
@@ -371,28 +401,30 @@ where MLflow already works without a DFS temporary directory:
 
 ```python
 result = train_model(
-    "experiment",
-    "target",
-    features,
-    df_train,
-    df_oot,
-    save_model_to="mlflow",
+    run_name="experiment",  # Required: name for this training or selection run (str). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    save_model_to="mlflow",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
 )
 ```
 
 Databricks Serverless/shared compute may require a Unity Catalog Volume while
 MLflow serializes Spark ML models. When MLflow reports that requirement, use
-the Spark `train_model` parameter:
+the Spark `train_model` parameter with the labeled Spark frames from the Spark training example (use its `default_flag` label):
 
 ```python
+from brainmodelkit.training.pyspark import train_model
+
 result = train_model(
-    "experiment",
-    "target",
-    features,
-    df_train,
-    df_oot,
-    save_model_to="mlflow",
-    mlflow_dfs_tmp="/Volumes/<catalog>/<schema>/<volume>/mlflow_tmp",
+    run_name="experiment",  # Required: name for this training or selection run (str). No default.
+    target_col="default_flag",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    save_model_to="mlflow",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
+    mlflow_dfs_tmp="/Volumes/<catalog>/<schema>/<volume>/mlflow_tmp",  # Optional: distributed staging path for MLflow Spark saves (str | None). Default=None.
 )
 ```
 
@@ -416,12 +448,12 @@ ignored, including `signature=True`; this mode does not import MLflow.
 
 ```python
 result = train_model(
-    "experiment",
-    "target",
-    features,
-    df_train,
-    df_oot,
-    save_model_to="none",
+    run_name="experiment",  # Required: name for this training or selection run (str). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    save_model_to="none",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
 )
 ```
 
@@ -437,13 +469,13 @@ and `"spark"` for PySpark. Pandas also supports `joblib`, `cloudpickle`, `skops`
 
 ```python
 result = train_model(
-    "credit_joblib",
-    "target",
-    features,
-    df_train,
-    df_oot,
-    save_model_to="folder",
-    model_format="joblib",
+    run_name="credit_joblib",  # Required: name for this training or selection run (str). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    save_model_to="folder",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
+    model_format="joblib",  # Optional: folder serialization format (str | None). Default=None.
 )
 ```
 
@@ -476,7 +508,10 @@ framework, and model class. Persistence calculates no additional metrics.
 ```python
 from brainmodelkit.persistence import load_model
 
-model = load_model(result.model_uri, format="joblib")  # Match the saved format.
+model = load_model(
+    path=result.model_uri,  # Required: artifact or configuration location (str or Path). No default.
+    format="joblib",  # Optional: explicit serialization format. Use the format written by the saving operation (str). Default='pickle'.
+)  # Match the saved format.
 ```
 
 Use `format="mlflow"` for MLflow URIs. For Spark, pass `format="spark"` and
@@ -504,29 +539,32 @@ directories remain unique.
 Both backends accept the following arguments unless marked Spark-only.
 Arguments after `model` must be passed by keyword.
 
-| Parameter | Default | Meaning and usage |
-| --- | --- | --- |
-| `run_name` | Required | Human-readable name. Folder names are sanitized and receive a unique ID; MLflow uses this as the run name. |
-| `target_col` | Required | Label column in training/OOT, with non-null 0/1 values. Training must contain both classes. Never include it in features. |
-| `feature_cols` | Required | Nonempty sequence of unique column names, in model input order. Must exist in all supplied frames. Preprocess before training; Spark requires numeric, non-null inputs. |
-| `train_df` | Required | Labeled development DataFrame used to fit. Its backend must match the import. |
-| `oot_df` | Required | Separate labeled evaluation frame. Prefer a later period for real OOT. Single-class metrics are undefined (NaN). |
-| `model` | `"logistic_regression"` | Name: `logistic_regression`, `random_forest`, `gradient_boosting`, `lightgbm`; or compatible estimator. A fresh clone/copy is fitted. |
-| `model_params` | `None` | Estimator options using native backend names, e.g. Spark `{"maxIter": 100}` or pandas `{"max_iter": 100}`. `None` uses estimator defaults. |
-| `lgbm_backend` (Spark-only) | `"default"` | LightGBM backend: `"default"` (SparkLightGBM) or `"synapseml"`. Pass directly to `train_model()`, outside `model_params`; see [backend examples](../docs/training.md#choosing-the-lightgbm-backend). |
-| `df_scoring` | `None` | Optional frame with every feature. Label is optional and may remain present. Omission produces `scoring_predictions=None`. |
-| `save_model_to` | `"folder"` | `folder`, `mlflow` or `none`; see execution examples above. |
-| `output_dir` | `"training_runs"` | Folder-mode parent directory, created if needed. Ignored in other modes, where `None` is accepted. |
-| `model_format` | `None` | Folder format, defaulting to Spark `spark` or pandas `pickle`. Other formats/dependencies are listed above. Ignored outside folder mode. |
-| `signature` | `False` | Infer MLflow input/native prediction schemas. Does not change fitting or add score output to the logged model. Ignored outside MLflow. |
-| `analysis_cube` | `None` | Grouping column or list, e.g. `["company_size", "industry_section"]`, present in OOT. Returns `result.analysis_cube`. `[]` requests overall metrics; `None` disables it. More dimensions create exponentially more groups. Not included in the four persisted reports. |
-| `n_tiles` (Spark-only) | `10` | Integer >= 2 for approximate KS/AUC/Gini and the optional metric cube. Changes approximation granularity, not model fitting. Pandas has no training `n_tiles` argument. |
-| `overwrite` (Spark-only) | `False` | Native folder-writer overwrite, useful with an explicit legacy `save_path`. Generated run directories remain unique. Ignored outside folder mode. |
-| `run_as`, `runs_as` | `None` | Deprecated destination aliases: `local`, `mlflow`, `none`. Conflicting destinations remain errors. |
-| `mlflow_logging` | `None` | Deprecated: `True` selects MLflow; `False` does not override the destination. |
-| `save_path` | `None` | Deprecated explicit folder-mode model path. Reports still use `output_dir`. Ignored in other modes. |
-| `save_format` | `None` | Deprecated folder format alias. Conflicting folder formats are errors. Ignored outside folder mode. |
-| `save_metadata` | `True` | Sidecar for an explicit legacy folder `save_path` only. Does not disable standard reports or MLflow tags. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `run_name` | str | Yes | No default | Human-readable name. Folder names are sanitized and receive a unique ID; MLflow uses this as the run name. | `'final'` |
+| `target_col` | str | Yes | No default | Label column in training/OOT, with non-null 0/1 values. Training must contain both classes. Never include it in features. | `'target'` |
+| `feature_cols` | Sequence[str] | Yes | No default | Nonempty sequence of unique column names, in model input order. Must exist in all supplied frames. Preprocess before training; Spark requires numeric, non-null inputs. | `["income", "age"]` |
+| `df_train` | DataFrame | Yes | No default | Labeled development DataFrame used to fit. Its backend must match the import. | `df_development` |
+| `df_oot` | DataFrame | Yes | No default | Separate labeled evaluation frame. Prefer a later period for real OOT. Single-class metrics are undefined (NaN). | `df_oot` |
+| `model` | str or estimator | No | `'logistic_regression'` | Name: `logistic_regression`, `random_forest`, `gradient_boosting`, `lightgbm`; or compatible estimator. A fresh clone/copy is fitted. | `'logistic_regression'` |
+| `model_params` | dict[str, object] | No | `None` | Estimator options using native backend names, e.g. Spark `{"maxIter": 100}` or pandas `{"max_iter": 100}`. `None` uses estimator defaults. | `{"max_iter": 100} (pandas)` |
+| `lgbm_backend` (Spark only) | str | No | `'default'` | LightGBM backend: `"default"` (SparkLightGBM) or `"synapseml"`. Pass directly to `train_model()`, outside `model_params`; see [backend examples](../docs/training.md#choosing-the-lightgbm-backend). | `'default'` |
+| `df_scoring` | DataFrame | No | `None` | Optional frame with every feature. Label is optional and may remain present. Omission produces `scoring_predictions=None`. | `df_scoring` |
+| `save_model_to` | Literal['folder', 'mlflow', 'none'] | No | `'folder'` | `folder`, `mlflow` or `none`; see execution examples above. | `'none'` |
+| `output_dir` | str or Path | No | `'training_runs'` | Folder-mode parent directory, created if needed. Ignored in other modes, where `None` is accepted. | `'training_runs'` |
+| `model_format` | str or None | No | `None` | Folder format, defaulting to Spark `spark` or pandas `pickle`. Other formats/dependencies are listed above. Ignored outside folder mode. | `'joblib'` |
+| `signature` | bool | No | `False` | Infer MLflow input/native prediction schemas. Does not change fitting or add score output to the logged model. Ignored outside MLflow. | `False` |
+| `analysis_cube` | str or list[str] | No | `None` | Grouping column or list, e.g. `["company_size", "industry_section"]`, present in OOT. Returns `result.analysis_cube`. `[]` requests overall metrics; `None` disables it. More dimensions create exponentially more groups. Not included in the four persisted reports. | `['segment']` |
+| `n_tiles` (Spark only) | int | No | `10` | Integer >= 2 for approximate KS/AUC/Gini and the optional metric cube. Changes approximation granularity, not model fitting. Pandas has no training `n_tiles` argument. | `10` |
+| `random_state` (Spark only) | int | No | `42` | Integer seed for supported stochastic estimators. | `42` |
+| `mlflow_dfs_tmp` (Spark only) | str or None | No | `None` | Optional distributed filesystem staging path (str) for MLflow Spark logging. | `'hdfs:///tmp/mlflow'` |
+| `overwrite` (Spark only) | bool | No | `False` | Native folder-writer overwrite, useful with an explicit legacy `save_path`. Generated run directories remain unique. Ignored outside folder mode. | `False` |
+| `run_as` | str or None | No | `None` | Deprecated destination aliases: `local`, `mlflow`, `none`. Conflicting destinations remain errors. | `'local'` |
+| `runs_as` | str or None | No | `None` | Deprecated destination aliases: `local`, `mlflow`, `none`. Conflicting destinations remain errors. | `'local'` |
+| `mlflow_logging` | bool | No | `None` | Deprecated: `True` selects MLflow; `False` does not override the destination. | `False` |
+| `save_path` | str or None | No | `None` | Deprecated explicit folder-mode model path. Reports still use `output_dir`. Ignored in other modes. | `'models/credit'` |
+| `save_format` | str or None | No | `None` | Deprecated folder format alias. Conflicting folder formats are errors. Ignored outside folder mode. | `'pickle'` |
+| `save_metadata` | bool | No | `True` | Sidecar for an explicit legacy folder `save_path` only. Does not disable standard reports or MLflow tags. | `True` |
 
 Input `score` is reserved in both backends. Spark also reserves `features`,
 `prediction`, `probability`, `rawPrediction`: pass raw feature columns rather
@@ -534,6 +572,19 @@ than an assembled frame. Predictions preserve input columns and add outputs.
 Dropping the label from `df_scoring` is optional and does not fix saving errors.
 
 ### Migration and compatibility
+
+On both backends, update training and optimization keyword calls from `train_df=` to `df_train=` and from `oot_df=` to `df_oot=`. Apply the same change to keys in dictionaries unpacked with `**kwargs`. The old keywords are unsupported. Positional order is unchanged.
+
+| Affected call | Previous keyword | Current keyword |
+|---|---|---|
+| pandas `ks`, Spark `ks_ntile` | `dataframe` | `df` |
+| Both backends, `simulate_bureau_history` | `customers` | `df_customers` |
+| Both backends, `temporal_features` | `spine`, `history` | `df_spine`, `df_history` |
+| Both backends, `ModelExplainer`, and shared `save_workflow` | `background` | `df_reference` |
+| pandas `PredictionPipeline.predict` | `frame` | `df` |
+| Spark `ExplanationResult` constructor | `frame` | `df_explanations` |
+
+Existing workflow manifests and model artifacts use the same on-disk field names.
 
 | Previous API | New API |
 | --- | --- |
@@ -560,8 +611,7 @@ pandas selection and CV accept `"decision_tree"`. Spark training accepts that
 identifier. Doctor's `model` choices omit decision trees and Spark's `"lgbm"`
 alias: diagnose with `model=None` or the canonical supported name instead.
 
-The Spark RFE docstring mentions SynapseML as required for LightGBM, but RFE
-calls the shared trainer whose current default is SparkLightGBM. RFE does not
+Spark RFE uses the shared trainer with its default SparkLightGBM backend. RFE does not
 expose `lgbm_backend` itself; do not copy a training keyword into its call.
 These are entry-point/documentation differences; this documentation reorganization
 does not change behavior or public signatures.

@@ -40,68 +40,149 @@ def main(save_dir=None):
             "account_id string, reference_date date, segment string, target int",
         )
         enriched = build_features(
-            df_base,
-            df_spine,
-            key_cols=["account_id"],
-            value_cols=["revenue", "balance"],
-            reference_date_col="reference_date",
-            windows=[3],
-            lags=[1],
-            aggregations=["mean", "sum", "count"],
+            # Dated measurement history.
+            df_base=df_base,  # Required: DataFrame. No default.
+            # Entities and reference dates to enrich.
+            df_spine=df_spine,  # Required: DataFrame. No default.
+            # Entity identifier column names.
+            key_cols=["account_id"],  # Required: str | Sequence[str]. No default.
+            # Numeric measurement names, including any requested computed columns. Type:
+            # str | Sequence[str].
+            value_cols=["revenue", "balance"],  # Required. No default.
+            # Reference date column on the spine.
+            reference_date_col="reference_date",  # Optional: str. Default='dt_ref'.
+            # Positive lookback lengths in the configured period unit.
+            windows=[3],  # Optional: Sequence[int]. Default=(3, 6, 9).
+            # Positive offsets at which to look up earlier observations.
+            lags=[1],  # Optional: Sequence[int]. Default=(1, 2, 8).
+            # Window summaries: mean, median, max, min, std, sum or count. Type:
+            # Sequence[str].
+            aggregations=[
+                "mean",
+                "sum",
+                "count",
+                # Default=('mean', 'median', 'max', 'min', 'std', 'sum', 'count').
+            ],  # Optional.
         )
-        candidate_features = [c for c in enriched.columns if c not in df_spine.columns]
-        enriched = enriched.fillna(0, subset=candidate_features).cache()
+        candidate_feature_cols = [
+            c for c in enriched.columns if c not in df_spine.columns
+        ]
+        enriched = enriched.fillna(0, subset=candidate_feature_cols).cache()
         df_train = enriched.filter("reference_date < '2026-05-01'")
-        validation_df = enriched.filter(
+        df_validation = enriched.filter(
             "reference_date >= '2026-05-01' AND reference_date < '2026-06-01'"
         )
         df_oot = enriched.filter("reference_date >= '2026-06-01'")
-        selected_features = variance_filter(
-            df_train, feature_cols=candidate_features
+        selected_feature_cols = variance_filter(
+            # Input rows for this operation.
+            df=df_train,  # Required: DataFrame. No default.
+            # Unique predictor names in model input order. Type: Sequence[str] | None.
+            feature_cols=candidate_feature_cols,  # Optional. Default=None.
         ).selected_features
-        assert selected_features
+        assert selected_feature_cols
         trials = []
         for reg in (0.01, 0.1):
             baseline = train_model(
-                "development",
-                "target",
-                selected_features,
-                df_train,
-                validation_df,
-                model="logistic_regression",
-                model_params={"regParam": reg, "maxIter": 10},
-                save_model_to="none",
-                n_tiles=4,
+                # Name for this training or selection run.
+                run_name="development",  # Required: str. No default.
+                # Binary label column (0/1 in these examples).
+                target_col="target",  # Required: str. No default.
+                # Unique predictor names in model input order. Type: sequence[str].
+                feature_cols=selected_feature_cols,  # Required. No default.
+                # Labeled rows used for fitting.
+                df_train=df_train,  # Required: DataFrame. No default.
+                # Held-out labeled evaluation rows.
+                df_oot=df_validation,  # Required: DataFrame. No default.
+                # Estimator or supported algorithm. Type: str or estimator.
+                model="logistic_regression",  # Optional. Default='logistic_regression'.
+                # Concrete estimator settings using backend-native names. Type: dict.
+                model_params={
+                    "regParam": reg,
+                    "maxIter": 10,
+                },  # Optional. Default=None.
+                # Artifact destination (folder, mlflow or none). Type: Literal['folder',
+                # 'mlflow', 'none'].
+                save_model_to="none",  # Optional. Default="folder".
+                # Number of ordered score groups.
+                n_tiles=4,  # Optional: int. Default=10.
             )
             trials.append((baseline.metrics["oot_auc"], reg))
         best_reg = max(trials, key=lambda trial: trial[0])[1]
-        development_df = df_train.unionByName(validation_df)
+        df_development = df_train.unionByName(df_validation)
         result = train_model(
-            "final_spark",
-            "target",
-            selected_features,
-            development_df,
-            df_oot,
-            model="logistic_regression",
-            model_params={"regParam": best_reg, "maxIter": 10},
-            save_model_to="folder" if save_dir else "none",
-            output_dir=save_dir or "training_runs",
-            n_tiles=4,
+            # Name for this training or selection run.
+            run_name="final_spark",  # Required: str. No default.
+            # Binary label column (0/1 in these examples).
+            target_col="target",  # Required: str. No default.
+            # Unique predictor names in model input order.
+            feature_cols=selected_feature_cols,  # Required: sequence[str]. No default.
+            # Labeled rows used for fitting.
+            df_train=df_development,  # Required: DataFrame. No default.
+            # Held-out labeled evaluation rows.
+            df_oot=df_oot,  # Required: DataFrame. No default.
+            # Estimator or supported algorithm. Type: str or estimator.
+            model="logistic_regression",  # Optional. Default='logistic_regression'.
+            # Concrete estimator settings using backend-native names. Type: dict.
+            model_params={
+                "regParam": best_reg,
+                "maxIter": 10,
+            },  # Optional. Default=None.
+            # Artifact destination (folder, mlflow or none). Type: Literal['folder',
+            # 'mlflow', 'none'].
+            save_model_to="folder"
+            if save_dir
+            else "none",  # Optional. Default="folder".
+            # Parent directory for saved run artifacts. Type: str.
+            output_dir=save_dir
+            or "training_runs",  # Optional. Default='training_runs'.
+            n_tiles=4,  # Optional: number of ordered score groups (int). Default=10.
         )
-        predictions = result.oot_predictions.cache()
+        df_predictions = result.oot_predictions.cache()
         print(result.metrics)
-        ks_ntile(dataframe=predictions, n_tiles=4).show()
-        auc_gini(df=predictions, n_tiles=4).show()
-        risk_table(df=predictions, n_tiles=4).show()
-        calculate_metrics(df=predictions, group_columns=["segment"], n_tiles=4).show()
-        calculate_ntile(df=predictions, group_columns=["segment"], n_tiles=4).show()
+        ks_ntile(
+            # Scored input rows.
+            df=df_predictions,  # Required: DataFrame | None. Default=None.
+            n_tiles=4,  # Optional: number of ordered score groups (int). Default=10.
+        ).show()
+        auc_gini(
+            # Scored input rows.
+            df=df_predictions,  # Required: DataFrame. Signature default=None.
+            n_tiles=4,  # Optional: number of ordered score groups (int). Default=10.
+        ).show()
+        risk_table(
+            # Scored input rows.
+            df=df_predictions,  # Required: DataFrame. Signature default=None.
+            n_tiles=4,  # Optional: number of ordered score groups (int). Default=10.
+        ).show()
+        calculate_metrics(
+            # Input rows for this operation.
+            df=df_predictions,  # Required: DataFrame. No default.
+            # Columns defining reporting groups. Type: str | Sequence[str] | None.
+            group_columns=["segment"],  # Optional. Default=None.
+            n_tiles=4,  # Optional: number of ordered score groups (int). Default=10.
+        ).show()
+        calculate_ntile(
+            # Input rows for this operation.
+            df=df_predictions,  # Required: DataFrame. No default.
+            # Columns defining reporting groups. Type: str | Sequence[str] | None.
+            group_columns=["segment"],  # Optional. Default=None.
+            n_tiles=4,  # Optional: number of ordered score groups (int). Default=10.
+        ).show()
         fitted = (
-            load_model(result.model_uri, format="spark", model_class=PipelineModel)
+            load_model(
+                # Artifact or configuration location.
+                path=result.model_uri,  # Required: str or Path. No default.
+                # Explicit serialization format. Use the format written by the saving
+                # operation.
+                format="spark",  # Optional: str. Default='pickle'.
+                # Native loader class.
+                model_class=PipelineModel,  # Optional: type. Default=None.
+            )
             if save_dir
             else result.model
         )
-        new_data = df_oot.drop("target")
-        scored = fitted.transform(new_data).withColumn(
+        df_scoring = df_oot.drop("target")
+        scored = fitted.transform(df_scoring).withColumn(
             "score", vector_to_array("probability")[1]
         )
         assert scored.count() == 40
@@ -112,7 +193,7 @@ def main(save_dir=None):
             == 0
         )
         print("Spark journey passed; model URI:", result.model_uri)
-        predictions.unpersist()
+        df_predictions.unpersist()
         enriched.unpersist()
     finally:
         spark.stop()

@@ -196,7 +196,7 @@ def test_boolean_choices_reach_fitted_model(frames):
 
 def test_optimization_rejects_oot_schema(frames):
     train, oot = frames
-    with pytest.raises(ValueError, match="oot_df"):
+    with pytest.raises(ValueError, match="df_oot"):
         optimize(
             train,
             oot.drop(columns="target"),

@@ -35,10 +35,18 @@ def stability_selection(
 
     Usage
     -----
+    Use df (pyspark.sql.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.stability_selection(
-            df, "target", ["income", "age"], n_iterations=5
+            df=df,  # Required: input rows for this operation (DataFrame). No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Bootstrap iterations per group.
+            n_iterations=5,  # Optional: int. Default=20.
         )
         print(result.selected_features)
 
@@ -186,10 +194,19 @@ def boruta(
 
     Usage
     -----
+    Use df (pyspark.sql.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.boruta(
-            df, "target", ["income", "age"], n_estimators=30, max_iter=30
+            df=df,  # Required: input rows for this operation (DataFrame). No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Number of trees or supported automatic tree-count setting.
+            n_estimators=30,  # Optional: int. Default=100.
+            max_iter=30,  # Optional: optimizer iteration limit (int). Default=100.
         )
         print(result.selected_features)
 

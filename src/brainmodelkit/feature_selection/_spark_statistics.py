@@ -72,10 +72,15 @@ def correlation_filter(
 
     Usage
     -----
+    Use df (pyspark.sql.DataFrame) with columns 'income', 'age'.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.correlation_filter(
-            df, feature_cols=["income", "age"], threshold=0.9
+            df=df,  # Required: input rows for this operation (DataFrame). No default.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Selection cutoff for the method-specific statistic.
+            threshold=0.9,  # Optional: float. Default=0.9.
         )
         print(result.selected_features)
 
@@ -115,10 +120,18 @@ def chi_square(
 
     Usage
     -----
+    Use df (pyspark.sql.DataFrame) with columns 'count', 'indicator'. Include a non-
+    null target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.chi_square(
-            df, "target", ["count", "indicator"], max_p_value=0.05
+            df=df,  # Required: input rows for this operation (DataFrame). No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["count", "indicator"],  # Required, default=None.
+            # Inclusive p-value cutoff.
+            max_p_value=0.05,  # Optional: float | None. Default=0.05.
         )
         print(result.selected_features)
 

@@ -38,13 +38,13 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 
 ## Parameters
 
-| Name | Meaning |
-| --- | --- |
-| `df` | Training DataFrame for the selected backend. Fit selection on development/training rows only. |
-| `feature_cols` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. |
-| `min_unique` | Inclusive minimum exact non-missing distinct count (integer >=0). |
-| `max_unique` | Optional inclusive maximum distinct count; must be at least min_unique. |
-| `max_unique_ratio` | Optional inclusive unique_count/total_rows bound in [0,1]. Missing rows remain in the denominator. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `df` | backend DataFrame | Yes | No default | Training DataFrame for the selected backend. Fit selection on development/training rows only. | `df_train` |
+| `feature_cols` | Sequence[str] or None | Yes for this selector | `None` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. | `["income", "age"]` |
+| `min_unique` | int | No | `2` | Inclusive minimum exact non-missing distinct count (integer >=0). | `2` |
+| `max_unique` | int or None | No | `None` | Optional inclusive maximum distinct count; must be at least min_unique. | `None` |
+| `max_unique_ratio` | float or None | No | `None` | Optional inclusive unique_count/total_rows bound in [0,1]. Missing rows remain in the denominator. | `None` |
 
 ## Returns and errors
 
@@ -76,11 +76,11 @@ denominator. Defaults are `min_unique=2`, `max_unique=None`, and
 from brainmodelkit.feature_selection.pyspark import cardinality
 
 result = cardinality(
-    df=df_train,  # Training rows used to fit the selector.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    min_unique=2,  # Minimum number of distinct nonmissing values to keep a column.
-    max_unique=None,  # Optional upper limit on distinct nonmissing values.
-    max_unique_ratio=None,  # Optional upper limit on distinct nonmissing values divided by total rows.
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    min_unique=2,  # Optional: inclusive lower bound on distinct nonmissing values (int). Default=2.
+    max_unique=None,  # Optional: inclusive upper bound on distinct nonmissing values (int | None). Default=None.
+    max_unique_ratio=None,  # Optional: maximum distinct count divided by total rows (float | None). Default=None.
 )
 print(result.selected_features)
 ```
@@ -91,11 +91,11 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import cardinality
 
 result = cardinality(
-    df=df,  # Training rows used to fit the selector.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    min_unique=2,  # Minimum number of distinct nonmissing values to keep a column.
-    max_unique=100,  # Optional upper limit on distinct nonmissing values.
-    max_unique_ratio=0.5,  # Optional upper limit on distinct nonmissing values divided by total rows.
+    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    min_unique=2,  # Optional: inclusive lower bound on distinct nonmissing values (int). Default=2.
+    max_unique=100,  # Optional: inclusive upper bound on distinct nonmissing values (int | None). Default=None.
+    max_unique_ratio=0.5,  # Optional: maximum distinct count divided by total rows (float | None). Default=None.
 )
 ```
 

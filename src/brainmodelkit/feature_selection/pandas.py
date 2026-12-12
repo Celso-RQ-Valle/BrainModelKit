@@ -80,10 +80,24 @@ def rfe(
 
     Usage
     -----
+    Use df_train and df_validation (pandas.DataFrame) with columns 'income', 'age'.
+    Include a non-null target column named target with both 0 and 1. Use held-out
+    development rows for df_validation.
     Import `brainmodelkit.feature_selection.pandas` as `fs`, then call:
 
         result = fs.rfe(
-            "demo", "target", df_train, df_oot, ["income", "age"], n_feat_final=1
+            # Name for this training or selection run.
+            run_name="demo",  # Required: str. No default.
+            # Binary label column (0/1 in these examples).
+            target_col="target",  # Required: str. No default.
+            # Labeled rows used for fitting.
+            df_train=df_train,  # Required: DataFrame. No default.
+            # Held-out labeled evaluation rows.
+            df_oot=df_validation,  # Required: DataFrame. No default.
+            # Unique predictor names in model input order.
+            feature_cols=["income", "age"],  # Optional: sequence[str]. Default=None.
+            # Number of predictors to retain.
+            n_feat_final=1,  # Optional: int. Default=1.
         )
         print(result.selected_features)
 

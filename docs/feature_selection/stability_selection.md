@@ -58,22 +58,23 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 
 ## Parameters
 
-| Name | Meaning |
-| --- | --- |
-| `df` (Spark) or `df_train` (pandas) | Training DataFrame for the selected backend. Fit selection on development/training rows only. |
-| `target_col` | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. |
-| `feature_cols` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. |
-| `df_oot` | Optional labeled validation frame for final evaluation in pandas. |
-| `df_scoring` | Optional unlabeled frame to score with the final selected-feature classifier; requires OOT evaluation. RFE scores it only at the final fit. |
-| `run_name` | Label used for final training outputs or RFE iteration reports. |
-| `method` | Algorithm variant: correlation accepts pearson/spearman; stability accepts feature_importance/l1. |
-| `n_iterations` | Positive number of stability resamples/fits per observed group. |
-| `sample_fraction` | Sampling fraction in (0,1]. Spark uses Poisson multiplicities with this mean. Pandas uses a class-stratified fixed-size bootstrap. |
-| `min_frequency` | Inclusive stability selection frequency threshold in [0,1]. |
-| `random_state` | Seed for supported random estimators/resampling. Spark partition/order changes may still change results. |
-| `group_by` | List of grouping columns, including for one column. Use None for the whole frame. Observed null groups are retained. |
-| `selector_kwargs` | Base stability selector configuration; specify top_k or threshold for importance. Outer resampling controls must not be placed here. |
-| `max_groups` | Positive Spark limit on collected distinct group keys before stability fitting. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `df` (Spark only) | DataFrame | Yes | No default | Training DataFrame for the selected backend. Fit selection on development/training rows only. | `df_train` |
+| `df_train` (pandas only) | pd.DataFrame | Yes | No default | Training DataFrame for the selected backend. Fit selection on development/training rows only. | `df_train` |
+| `target_col` | str or None | Yes for this selector | `None` | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. | `'target'` |
+| `feature_cols` | Sequence[str] or None | Yes for this selector | `None` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. | `["income", "age"]` |
+| `df_oot` (pandas only) | pd.DataFrame or None | No | `None` | Optional labeled validation frame for final evaluation in pandas. | `df_validation` |
+| `df_scoring` (pandas only) | pd.DataFrame or None | No | `None` | Optional unlabeled frame to score with the final selected-feature classifier; requires OOT evaluation. RFE scores it only at the final fit. | `df_scoring` |
+| `run_name` (pandas only) | str | No | `'feature_selection'` | Label used for final training outputs or RFE iteration reports. | `'final'` |
+| `method` | str | No | `'feature_importance'` | Algorithm variant: correlation accepts pearson/spearman; stability accepts feature_importance/l1. | `'feature_importance'` |
+| `n_iterations` | int | No | `20` | Positive number of stability resamples/fits per observed group. | `20` |
+| `sample_fraction` | float | No | `0.8` | Sampling fraction in (0,1]. Spark uses Poisson multiplicities with this mean. Pandas uses a class-stratified fixed-size bootstrap. | `0.8` |
+| `min_frequency` | float | No | `0.8` | Inclusive stability selection frequency threshold in [0,1]. | `0.8` |
+| `random_state` | int | No | `42` | Seed for supported random estimators/resampling. Spark partition/order changes may still change results. | `42` |
+| `group_by` | str or Sequence[str] or None | No | `None` | List of grouping columns, including for one column. Use None for the whole frame. Observed null groups are retained. | `['segment']` |
+| `selector_kwargs` | dict or None | No | `None` | Base stability selector configuration; specify top_k or threshold for importance. Outer resampling controls must not be placed here. | `{'top_k': 1}` |
+| `max_groups` (Spark only) | int | No | `100` | Positive Spark limit on collected distinct group keys before stability fitting. | `100` |
 
 ## Returns and errors
 
@@ -105,17 +106,21 @@ distributed algorithm, parameters, result fields, limits, and interpretation.
 from brainmodelkit.feature_selection.pyspark import stability_selection
 
 result = stability_selection(
-    df=df_train,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    method="feature_importance",  # Base selector to run on each resample or group.
-    n_iterations=20,  # Number of bootstrap selection rounds.
-    sample_fraction=0.8,  # Size of each bootstrap sample relative to the training data.
-    min_frequency=0.8,  # Minimum fraction of selections a feature must appear in to survive.
-    random_state=42,  # Seed for reproducible random choices.
-    group_by=["fold"],  # Resample within each group.
-    selector_kwargs={"top_k": 1},  # Base selector options.
-    max_groups=100,  # Maximum number of groups Spark will process for grouped selection.
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
+    method="feature_importance",  # Optional: method (str). Default='feature_importance'.
+    n_iterations=20,  # Optional: bootstrap iterations per group (int). Default=20.
+    sample_fraction=0.8,  # Optional: fraction of rows sampled per fit (float). Default=0.8.
+    min_frequency=0.8,  # Optional: minimum fraction of fits selecting the predictor (float). Default=0.8.
+    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    group_by=[
+        "fold"
+    ],  # Optional: grouping column name or ordered list of keys (list). Default=None.
+    selector_kwargs={
+        "top_k": 1
+    },  # Optional: parameter dictionary passed to the base selector (dict). Default=None.
+    max_groups=100,  # Optional: cap on distinct groups considered (int). Default=100.
 )
 print(result.selected_features)
 ```
@@ -133,19 +138,24 @@ does not claim the formal error bounds of specialized stability-selection method
 from brainmodelkit.feature_selection.pandas import stability_selection
 
 result = stability_selection(
-    df_train=df,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
-    df_scoring=None,  # Optional additional frame to score with the final model.
-    run_name="feature_selection",  # Label used to identify the training run and its outputs.
-    method="feature_importance",  # Base selector to run on each resample or group.
-    n_iterations=20,  # Number of bootstrap selection rounds.
-    sample_fraction=0.8,  # Size of each bootstrap sample relative to the training data.
-    min_frequency=0.8,  # Minimum fraction of selections a feature must appear in to survive.
-    random_state=42,  # Seed for reproducible random choices.
-    group_by=["reference_date"],  # Resample within each group.
-    selector_kwargs={"model": "random_forest", "top_k": 3},  # Base selector options.
+    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
+    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
+    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
+    method="feature_importance",  # Optional: method (str). Default='feature_importance'.
+    n_iterations=20,  # Optional: bootstrap iterations per group (int). Default=20.
+    sample_fraction=0.8,  # Optional: fraction of rows sampled per fit (float). Default=0.8.
+    min_frequency=0.8,  # Optional: minimum fraction of fits selecting the predictor (float). Default=0.8.
+    random_state=42,  # Optional: reproducibility seed (int). Default=42.
+    group_by=[
+        "reference_date"
+    ],  # Optional: grouping column name or ordered list of keys (str | Sequence[str] | None). Default=None.
+    selector_kwargs={
+        "model": "random_forest",
+        "top_k": 3,
+    },  # Optional: parameter dictionary passed to the base selector (dict | None). Default=None.
 )
 ```
 

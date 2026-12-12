@@ -18,7 +18,7 @@ Fixed zero filling was chosen in advance and estimates no statistics.
 ## Spark API alternatives
 
 Continue only the Spark data preparation/building cells, which define `df_train`,
-`validation_df`, and `df_oot`. Do not run the final evaluation first.
+`df_validation`, and `df_oot`. Do not run the final evaluation first.
 
 ```python
 from brainmodelkit.model_selection.pyspark import cross_validate
@@ -28,43 +28,52 @@ from brainmodelkit.model_selection.pyspark import cross_validate
 from brainmodelkit.optimization.pyspark import optimize
 from brainmodelkit.training.pyspark import train_model
 
-fixed_features = ["revenue_current", "balance_current"]
+feature_cols = ["revenue_current", "balance_current"]
 cv_result = cross_validate(
-    df_train,
-    "target",
-    fixed_features,
-    "logistic_regression",
-    model_params={"maxIter": 10},
-    cv=2,
-    metrics=["auc"],
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    model_params={
+        "maxIter": 10
+    },  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
+    cv=2,  # Optional: number of validation folds (int). Default=5.
+    metrics=[
+        "auc"
+    ],  # Optional: names of metrics to compute for each fold (Sequence[str]). Default=('ks', 'auc', 'gini').
 )
 print(cv_result.fold_metrics)
 print(cv_result.summary)
 
-tuned = optimize(
-    train_df=df_train,  # Required: training DataFrame; no default.
-    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
-    target_col="target",  # Required: binary label column; no default.
-    feature_cols=fixed_features,  # Required: predictor columns; no default.
-    model="logistic_regression",  # Required: classifier; no default.
-    search_space={"regParam": [0.01, 0.1]},  # Required: estimator parameter specifications; no default.
-    objective_metric="auc_cv",  # Optional: selection metric; default="ks" (ks_cv).
-    n_trials=2,  # Optional: trial budget; default=50.
-    cv=2,  # Optional: folds per trial; default=5.
-    metrics=["auc"],  # Optional: base metrics; default=("ks", "auc", "gini").
+tuning = optimize(
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_validation,  # Required: validation rows used to compare trials (DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    search_space={
+        "regParam": [0.01, 0.1]
+    },  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
+    objective_metric="auc_cv",  # Optional: objective metric (str). Default='ks'.
+    n_trials=2,  # Optional: number of optimization trials (int). Default=50.
+    cv=2,  # Optional: number of validation folds (int). Default=5.
+    metrics=[
+        "auc"
+    ],  # Optional: names of metrics to compute for each fold (Sequence[str]). Default=('ks', 'auc', 'gini').
 )
-print(tuned.best_params, tuned.best_value)
-print(tuned.trials)
+print(tuning.best_params, tuning.best_value)
+print(tuning.trials)
 # Freeze configuration; only now refit on development and evaluate final OOT.
+df_development = df_train.unionByName(df_validation)
 result = train_model(
-    "tuned_final",
-    "target",
-    fixed_features,
-    df_train.unionByName(validation_df),
-    df_oot,
-    model="logistic_regression",
-    model_params=tuned.best_params,
-    save_model_to="none",
+    run_name="tuned_final",  # Required: name for this training or selection run (str). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_development,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
+    model_params=tuning.best_params,  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
+    save_model_to="none",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
 )
 ```
 
@@ -90,42 +99,51 @@ from brainmodelkit.model_selection.pandas import cross_validate
 from brainmodelkit.optimization.pandas import optimize
 from brainmodelkit.training.pandas import train_model
 
-fixed_features = ["revenue_current", "balance_current"]
+feature_cols = ["revenue_current", "balance_current"]
 cv_result = cross_validate(
-    df_train,
-    "target",
-    fixed_features,
-    "logistic_regression",
-    model_params={"max_iter": 1000},
-    cv=2,
-    metrics=["auc"],
+    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    model_params={
+        "max_iter": 1000
+    },  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
+    cv=2,  # Optional: number of validation folds (int). Default=5.
+    metrics=[
+        "auc"
+    ],  # Optional: names of metrics to compute for each fold (Sequence[str]). Default=('ks', 'auc', 'gini').
 )
 print(cv_result.fold_metrics)
 print(cv_result.summary)
 
-tuned = optimize(
-    train_df=df_train,  # Required: training DataFrame; no default.
-    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
-    target_col="target",  # Required: binary label column; no default.
-    feature_cols=fixed_features,  # Required: predictor columns; no default.
-    model="logistic_regression",  # Required: classifier; no default.
-    search_space={"C": [0.1, 1.0]},  # Required: estimator parameter specifications; no default.
-    objective_metric="auc_cv",  # Optional: selection metric; default="ks" (ks_cv).
-    n_trials=2,  # Optional: trial budget; default=50.
-    cv=2,  # Optional: folds per trial; default=5.
-    metrics=["auc"],  # Optional: base metrics; default=("ks", "auc", "gini").
+tuning = optimize(
+    df_train=df_train,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
+    df_oot=df_validation,  # Required: validation rows used to compare trials (pd.DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model="logistic_regression",  # Required: estimator or supported algorithm (str or estimator). No default.
+    search_space={
+        "C": [0.1, 1.0]
+    },  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
+    objective_metric="auc_cv",  # Optional: objective metric (str). Default='ks'.
+    n_trials=2,  # Optional: number of optimization trials (int). Default=50.
+    cv=2,  # Optional: number of validation folds (int). Default=5.
+    metrics=[
+        "auc"
+    ],  # Optional: names of metrics to compute for each fold (Sequence[str]). Default=('ks', 'auc', 'gini').
 )
-print(tuned.best_params, tuned.best_value)
-print(tuned.trials)
+print(tuning.best_params, tuning.best_value)
+print(tuning.trials)
+df_development = pd.concat([df_train, df_validation], ignore_index=True)
 result = train_model(
-    "tuned_final",
-    "target",
-    fixed_features,
-    pd.concat([df_train, validation_df], ignore_index=True),
-    df_oot,
-    model="logistic_regression",
-    model_params=tuned.best_params,
-    save_model_to="none",
+    run_name="tuned_final",  # Required: name for this training or selection run (str). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (sequence[str]). No default.
+    df_train=df_development,  # Required: labeled rows used for fitting (DataFrame). No default.
+    df_oot=df_oot,  # Required: held-out labeled evaluation rows (DataFrame). No default.
+    model="logistic_regression",  # Optional: estimator or supported algorithm (str or estimator). Default='logistic_regression'.
+    model_params=tuning.best_params,  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
+    save_model_to="none",  # Optional: artifact destination (folder, mlflow or none) (Literal['folder', 'mlflow', 'none']). Default="folder".
 )
 ```
 
@@ -147,12 +165,14 @@ pipeline = make_pipeline(
     LogisticRegression(max_iter=1000),
 )
 cv_result = cross_validate(
-    df_train,
-    "target",
-    fixed_features,
-    pipeline,
-    cv=2,
-    metrics=["auc"],
+    df=df_train,  # Required: input rows for this operation (pd.DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=feature_cols,  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model=pipeline,  # Required: estimator or supported algorithm (str or estimator). No default.
+    cv=2,  # Optional: number of validation folds (int). Default=5.
+    metrics=[
+        "auc"
+    ],  # Optional: names of metrics to compute for each fold (Sequence[str]). Default=('ks', 'auc', 'gini').
 )
 ```
 
@@ -174,7 +194,7 @@ and optional models. No model persistence occurs.
 `optimize` returns a study, `best_params`, `best_value`, `trials`, `best_model`,
 selected trial number, and optional feasibility result. `best_model` is refitted
 on `df_train`, not train + validation; the explicit final call above defines that
-refit policy. `oot_df=validation_df` supplies development diagnostics to trials.
+refit policy. `df_oot=df_validation` supplies development diagnostics to trials.
 The default objective is `ks_cv`. These examples explicitly choose `auc_cv`.
 Keep final OOT separate even
 if its metrics would be diagnostic. If an objective/constraint names `*_oot`,

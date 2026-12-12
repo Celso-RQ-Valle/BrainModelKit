@@ -31,10 +31,18 @@ def mutual_information(
 
     Usage
     -----
+    Use df (pyspark.sql.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.mutual_information(
-            df, "target", ["income", "age"], top_k=1
+            df=df,  # Required: input rows for this operation (DataFrame). No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Maximum number of highest-ranked features.
+            top_k=1,  # Optional: int. Default=None.
         )
         print(result.selected_features)
 
@@ -120,10 +128,18 @@ def anova(
 
     Usage
     -----
+    Use df (pyspark.sql.DataFrame) with columns 'income', 'age'. Include a non-null
+    target column named target with both 0 and 1.
     Import `brainmodelkit.feature_selection.pyspark` as `fs`, then call:
 
         result = fs.anova(
-            df, "target", ["income", "age"], max_p_value=0.05
+            df=df,  # Required: input rows for this operation (DataFrame). No default.
+            # Label column. Type: str.
+            target_col="target",  # Required, default=None.
+            # Ordered candidate names. Type: sequence[str].
+            feature_cols=["income", "age"],  # Required, default=None.
+            # Inclusive p-value cutoff.
+            max_p_value=0.05,  # Optional: float. Default=0.05.
         )
         print(result.selected_features)
 

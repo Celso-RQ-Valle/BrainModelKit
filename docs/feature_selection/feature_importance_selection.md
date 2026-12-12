@@ -51,20 +51,20 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 
 ## Parameters
 
-| Name | Meaning |
-| --- | --- |
-| `df_train` | Training DataFrame for the selected backend. Fit selection on development/training rows only. |
-| `target_col` | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. |
-| `feature_cols` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. |
-| `df_oot` | Optional labeled validation frame for final evaluation. |
-| `df_scoring` | Optional unlabeled frame to score with the final selected-feature classifier; requires OOT evaluation. RFE scores it only at the final fit. |
-| `run_name` | Label used for final training outputs or RFE iteration reports. |
-| `model` | Named or compatible native estimator; permutation requires an already fitted model. Model restrictions and return schemas are explained below. |
-| `model_params` | Optional dictionary of native estimator parameters: Spark camelCase, pandas snake_case. Custom estimators are copied/cloned. |
-| `threshold` | Inclusive score cutoff; None disables it. For correlation, reject at absolute correlation >= threshold in [0,1]. |
-| `top_k` | Optional positive integer rank limit no larger than candidate count. Intersects other gates; ties favor input order. |
-| `random_state` | Seed for supported random estimators/resampling. Spark partition/order changes may still change results. |
-| `n_tiles` | Spark training/RFE metric approximation resolution; integer >=2. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `df_train` | backend DataFrame | Yes | No default | Training DataFrame for the selected backend. Fit selection on development/training rows only. | `df_train` |
+| `target_col` | str or None | Yes for this selector | `None` | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. | `'target'` |
+| `feature_cols` | Sequence[str] or None | Yes for this selector | `None` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. | `["income", "age"]` |
+| `df_oot` | backend DataFrame or None | No | `None` | Optional labeled validation frame for final evaluation. | `df_validation` |
+| `df_scoring` | backend DataFrame or None | No | `None` | Optional unlabeled frame to score with the final selected-feature classifier; requires OOT evaluation. RFE scores it only at the final fit. | `df_scoring` |
+| `run_name` | str | No | `'feature_selection'` | Label used for final training outputs or RFE iteration reports. | `'final'` |
+| `model` | str or estimator | No | `'random_forest'` | Named or compatible native estimator; permutation requires an already fitted model. Model restrictions and return schemas are explained below. | `'logistic_regression'` |
+| `model_params` | dict or None | No | `None` | Optional dictionary of native estimator parameters: Spark camelCase, pandas snake_case. Custom estimators are copied/cloned. | `{"max_iter": 100} (pandas)` |
+| `threshold` | float or None | No | `None` | Inclusive score cutoff; None disables it. For correlation, reject at absolute correlation >= threshold in [0,1]. | `None` |
+| `top_k` | int or None | No | `None` | Optional positive integer rank limit no larger than candidate count. Intersects other gates; ties favor input order. | `None` |
+| `random_state` | int | No | `42` | Seed for supported random estimators/resampling. Spark partition/order changes may still change results. | `42` |
+| `n_tiles` (Spark only) | int | No | `10` | Spark training/RFE metric approximation resolution; integer >=2. | `10` |
 
 ## Returns and errors
 
@@ -98,18 +98,18 @@ in diagnostics. Training/RFE's importance record convention is reused.
 from brainmodelkit.feature_selection.pyspark import feature_importance_selection
 
 result = feature_importance_selection(
-    df_train=df_train,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
-    df_scoring=None,  # Optional additional frame to score with the final model.
-    run_name="feature_selection",  # Label used to identify the training run and its outputs.
-    n_tiles=10,  # Number of score tiles used for Spark evaluation metrics.
-    model="decision_tree",  # Estimator used to fit the candidate features.
-    model_params=None,  # Estimator settings.
-    threshold=None,  # Optional minimum score a feature must reach to qualify.
-    top_k=1,  # Optional limit on the number of highest-ranked features retained.
-    random_state=42,  # Seed for reproducible random choices.
+    df_train=df_train,  # Required: labeled rows used for fitting (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    df_oot=None,  # Optional: held-out labeled evaluation rows (DataFrame | None). Default=None.
+    df_scoring=None,  # Optional: rows with all predictors, label optional (DataFrame | None). Default=None.
+    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
+    n_tiles=10,  # Optional: number of ordered score groups (int). Default=10.
+    model="decision_tree",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
+    model_params=None,  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
+    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float | None). Default=None.
+    top_k=1,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
+    random_state=42,  # Optional: reproducibility seed (int). Default=42.
 )
 print(result.selected_features)
 ```
@@ -120,17 +120,19 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import feature_importance_selection
 
 result = feature_importance_selection(
-    df_train=df,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
-    df_scoring=None,  # Optional additional frame to score with the final model.
-    run_name="feature_selection",  # Label used to identify the training run and its outputs.
-    model="random_forest",  # Estimator used to fit the candidate features.
-    model_params={"n_estimators": 100},  # Estimator settings.
-    threshold=None,  # Optional minimum score a feature must reach to qualify.
-    top_k=5,  # Optional limit on the number of highest-ranked features retained.
-    random_state=42,  # Seed for reproducible random choices.
+    df_train=df,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
+    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
+    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
+    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
+    model_params={
+        "n_estimators": 100
+    },  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
+    threshold=None,  # Optional: selection cutoff for the method-specific statistic (float | None). Default=None.
+    top_k=5,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
+    random_state=42,  # Optional: reproducibility seed (int). Default=42.
 )
 ```
 

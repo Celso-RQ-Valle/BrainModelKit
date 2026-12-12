@@ -16,27 +16,27 @@ from ._pandas_statistics import supervised
 
 
 def validate_evaluation(
-    train_df: pd.DataFrame,
-    oot_df: pd.DataFrame | None,
+    df_train: pd.DataFrame,
+    df_oot: pd.DataFrame | None,
     df_scoring: pd.DataFrame | None,
     target_col: str,
     feature_cols: Sequence[str],
 ) -> None:
     """Validate supplied evaluation frames before any selector fitting."""
-    if oot_df is None:
+    if df_oot is None:
         return
-    features = supervised(train_df, target_col, feature_cols, binary=True)
-    validate_columns(features, target_col, [(oot_df, True), (df_scoring, False)])
-    if not oot_df[target_col].isin([0, 1]).all():
+    features = supervised(df_train, target_col, feature_cols, binary=True)
+    validate_columns(features, target_col, [(df_oot, True), (df_scoring, False)])
+    if not df_oot[target_col].isin([0, 1]).all():
         raise ValueError("OOT targets must be non-null binary 0/1 values")
-    for frame in (oot_df, df_scoring):
+    for frame in (df_oot, df_scoring):
         if frame is not None:
             numeric(frame, features)
 
 
 def evaluate_fitted(
     model: Any,
-    oot_df: pd.DataFrame,
+    df_oot: pd.DataFrame,
     df_scoring: pd.DataFrame | None,
     target_col: str,
     features: list[str],
@@ -61,7 +61,7 @@ def evaluate_fitted(
         )
         return result
 
-    predictions = score(oot_df)
+    predictions = score(df_oot)
     auc, gini = _calculate_auc_gini(predictions[target_col], predictions["score"])
     return TrainingResult(
         model,

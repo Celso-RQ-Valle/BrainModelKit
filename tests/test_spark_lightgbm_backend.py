@@ -335,7 +335,7 @@ def test_real_optimizer_rejects_bad_spark_labels(spark, target_expr):
 
     data = spark.range(10).selectExpr("id as x", "cast(id % 2 as int) y")
     invalid = spark.range(4).selectExpr("id as x", f"cast(({target_expr}) as int) y")
-    with pytest.raises(ValueError, match=r"oot_df\.y must contain both binary"):
+    with pytest.raises(ValueError, match=r"df_oot\.y must contain both binary"):
         optimize(data, invalid, "y", ["x"], "decision_tree", {"maxDepth": [1]}, cv=2)
 
 

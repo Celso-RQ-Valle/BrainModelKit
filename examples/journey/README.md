@@ -1,6 +1,6 @@
 # Connected modeling walkthroughs
 
-[Documentation home](../../docs/README.md) ? [Spark journey](../../README.md#spark-guide) ? [pandas journey](../../README.md#pandas-guide)
+[Documentation home](../../docs/README.md) ? [Spark journey](../../docs/modeling-journeys.md#spark-guide) ? [pandas journey](../../docs/modeling-journeys.md#pandas-guide)
 
 Run from a repository checkout with the appropriate backend extra installed:
 
@@ -23,7 +23,7 @@ logistic-regression configurations on May, freeze the subset and configuration,
 refit on April + May, and evaluate June OOT. They then report metrics, risk tiles,
 and segment cubes, and score rows with the same raw-feature schema.
 
-The training API calls May validation `oot_df` and reports `oot_*` metric keys;
+The training API calls May validation `df_oot` and reports `oot_*` metric keys;
 this naming does not make May a final evaluation set. June is never passed into
 selection or tuning. Fixed zero filling learns no state; choose a meaningful
 production missing-value policy and fit any learned preprocessing within each

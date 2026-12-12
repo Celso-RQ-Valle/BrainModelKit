@@ -32,7 +32,7 @@ def test_ks_ntile_rejects_an_invalid_tile_count() -> None:
 
 
 def test_ks_ntile_reports_missing_dataframe() -> None:
-    with pytest.raises(ValueError, match="dataframe is required"):
+    with pytest.raises(ValueError, match="df is required"):
         ks_ntile()
 
 
@@ -42,19 +42,19 @@ def test_ks_ntile_calculates_overall_and_grouped_ks(
     """Native Spark calculation should return expected binned KS values."""
     rows = [("complete", float(index), int(index > 50)) for index in range(1, 101)]
     rows.extend(("one_class", float(index), 1) for index in range(1, 11))
-    dataframe = spark_session.createDataFrame(
+    df = spark_session.createDataFrame(
         rows,
         ["segment", "score", "target"],
     )
 
-    complete = dataframe.where("segment = 'complete'")
-    assert pytest.approx(1.0) == ks_ntile(dataframe=complete).first().KS
+    complete = df.where("segment = 'complete'")
+    assert pytest.approx(1.0) == ks_ntile(df=complete).first().KS
     with pytest.raises(ValueError, match="Missing columns"):
-        ks_ntile(dataframe=complete, target="missing")
+        ks_ntile(df=complete, target="missing")
     overall_ks = ks_ntile("score", complete, None, "target").first().KS
     grouped_rows = ks_ntile(
         "score",
-        dataframe,
+        df,
         "segment",
         "target",
     ).collect()

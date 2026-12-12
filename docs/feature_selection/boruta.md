@@ -145,17 +145,19 @@ Use the [Spark setup](spark.md#example-data), then:
 from brainmodelkit.feature_selection.pyspark import boruta
 
 result = boruta(
-    df=df_train,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    model="random_forest",  # Estimator used to fit the candidate features.
-    model_params={"maxDepth": 4},  # Estimator settings.
-    n_estimators=30,  # Number of trees used to compare original and shadow features.
-    max_iter=30,  # Iteration budget for comparing features with randomized shadows.
-    perc=100,  # Percentile of shadow importances that an original feature must beat.
-    alpha=0.05,  # Significance level for testing repeated wins against shadow features.
-    two_step=True,  # Apply the two-stage multiple-testing correction for Boruta decisions.
-    random_state=42,  # Seed for reproducible random choices.
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for selection: ordered candidate names (sequence[str]). Signature default=None.
+    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
+    model_params={
+        "maxDepth": 4
+    },  # Optional: concrete estimator settings using backend-native names (dict). Default=None.
+    n_estimators=30,  # Optional: number of trees or supported automatic tree-count setting (int). Default=100.
+    max_iter=30,  # Optional: optimizer iteration limit (int). Default=100.
+    perc=100,  # Optional: percentile of shadow importances used as the threshold (int). Default=100.
+    alpha=0.05,  # Optional: significance level for shadow-feature comparisons (float). Default=0.05.
+    two_step=True,  # Optional: apply two-stage multiple-testing correction (bool). Default=True.
+    random_state=42,  # Optional: reproducibility seed (int). Default=42.
 )
 print(result.feature_table)
 print(result.history[-1]["shadow_threshold"])
@@ -196,19 +198,24 @@ df_train = pd.DataFrame(
     }
 )
 result = boruta(
-    df_train=df_train,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=["signal", "noise"],  # Ordered candidate columns to evaluate.
-    df_oot=None,  # Optional held-out frame for evaluating the selected-feature model.
-    df_scoring=None,  # Optional additional frame to score with the final model.
-    run_name="feature_selection",  # Label used to identify the training run and its outputs.
-    model="random_forest",  # Estimator used to fit the candidate features.
-    model_params={"max_depth": 5},  # Estimator settings.
-    n_estimators=100,  # Number of trees used to compare original and shadow features.
-    max_iter=30,  # Iteration budget for comparing features with randomized shadows.
-    perc=100,  # Percentile of shadow importances that an original feature must beat.
-    alpha=0.05,  # Significance level for testing repeated wins against shadow features.
-    random_state=42,  # Seed for reproducible random choices.
+    df_train=df_train,  # Required: labeled rows used for fitting (pd.DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=[
+        "signal",
+        "noise",
+    ],  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    df_oot=None,  # Optional: held-out labeled evaluation rows (pd.DataFrame | None). Default=None.
+    df_scoring=None,  # Optional: rows with all predictors, label optional (pd.DataFrame | None). Default=None.
+    run_name="feature_selection",  # Optional: name for this training or selection run (str). Default='feature_selection'.
+    model="random_forest",  # Optional: estimator or supported algorithm (str or estimator). Default='random_forest'.
+    model_params={
+        "max_depth": 5
+    },  # Optional: concrete estimator settings using backend-native names (dict | None). Default=None.
+    n_estimators=100,  # Optional: number of trees or supported automatic tree-count setting (int | str). Default='auto'.
+    max_iter=30,  # Optional: optimizer iteration limit (int). Default=100.
+    perc=100,  # Optional: percentile of shadow importances used as the threshold (int). Default=100.
+    alpha=0.05,  # Optional: significance level for shadow-feature comparisons (float). Default=0.05.
+    random_state=42,  # Optional: reproducibility seed (int). Default=42.
 )
 print(pd.DataFrame(result.feature_table))
 print(result.selected_features)

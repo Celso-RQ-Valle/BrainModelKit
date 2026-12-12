@@ -9,14 +9,14 @@ in scripts, use the returned dictionary and figures.
 
 ## Parameters
 
-| Parameter | Meaning |
-| --- | --- |
-| `df_sent` | Original submitted Spark DataFrame. |
-| `df_received` | Provider-returned Spark DataFrame; never modified or deduplicated. |
-| `key_cols` | Nonempty list of unique column names; composite keys are supported. Corresponding key types must match. |
-| `date_col` | Received date, timestamp, or strict `YYYY-MM-DD` string column. Timestamp months follow the Spark session timezone. |
-| `score_col` | Received numeric score column. Nonnumeric types are rejected rather than coerced. |
-| `baseline` | Optional `YYYYMM` string. `None` chooses the earliest valid received month. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `df_sent` | pyspark.sql.DataFrame | Yes | No default | Original submission containing every key. | `df_sent` |
+| `df_received` | pyspark.sql.DataFrame | Yes | No default | Provider return with every key, date and score. A target is unnecessary. All received rows participate in score diagnostics. | `df_received` |
+| `key_cols` | list[str] | Yes | No default | Nonempty list of unique key names shared by the two frames. Corresponding types must match. | `["customer_id", "reference_date"]` |
+| `date_col` | str | Yes | No default | Received date, timestamp, or strict YYYY-MM-DD string. Timestamp months follow the Spark session timezone. | `"reference_date"` |
+| `score_col` | str | Yes | No default | Received numeric score. Diagnostics separately count missing, invalid and out-of-range values. | `"bureau_score"` |
+| `baseline` | str or None | No | `None` | Reference month in YYYYMM format. Omission uses the earliest valid received month. | `"202601"` |
 
 Malformed baseline arguments raise `ValueError`. A nonexistent cohort or a
 baseline without finite in-range scores makes stability unavailable, while
@@ -47,7 +47,7 @@ Zero-denominator percentages are `None`, not zero.
 7. `warnings`: data-quality and optional plotting dependency messages.
 
 `figures` contains `monthly_volume`, `monthly_bands`, and `histogram` when
-Matplotlib is installed. For example:
+Matplotlib is installed. After assigning the dictionary returned by `validate_external_dataframe` to `report`, save its histogram with:
 
 ```python
 report["figures"]["histogram"].savefig("provider-density.png", dpi=150)

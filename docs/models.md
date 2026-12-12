@@ -64,22 +64,25 @@ from brainmodelkit.optimization.pandas import optimize
 
 ### Run the search
 
-After choosing the import for your backend, run the same call with its DataFrames.
+Use the April training and May validation frames from [Spark preparation](modeling-journeys.md#spark-build-features) or [pandas preparation](modeling-journeys.md#pandas-build-features). Each needs the two ordered numeric predictors below and a binary 0/1 target with both classes. Choose the model and search dictionary for that backend before running this call. Reserve June for final evaluation.
 
 ```python
 # Define model and search_space using one backend-specific example below.
 tuning = optimize(
-    train_df=df_train,  # Required: training DataFrame; no default.
-    oot_df=validation_df,  # Required: tuning validation DataFrame; no default.
-    target_col="target",  # Required: binary label column; no default.
-    feature_cols=["feature_01", "feature_02"],  # Required: predictor columns; no default.
-    model=model,  # Required: classifier; no default.
-    search_space=search_space,  # Required: estimator parameter specifications; no default.
-    objective_metric="auc_oot",  # Optional: selection metric; default="ks" (ks_cv).
-    direction="maximize",  # Optional: maximize/minimize; default="maximize".
-    n_trials=20,  # Optional: trial budget; default=50.
-    cv=3,  # Optional: folds per trial; default=5.
-    save_trials_path="optimization_trials.csv",  # Optional: export local CSV; default=None.
+    df_train=df_train,  # Required: labeled rows used for fitting (backend DataFrame). No default.
+    df_oot=df_validation,  # Required: validation rows used to compare trials (backend DataFrame). No default.
+    target_col="target",  # Required: binary label column (0/1 in these examples) (str). No default.
+    feature_cols=[
+        "feature_01",
+        "feature_02",
+    ],  # Required: unique predictor names in model input order (Sequence[str]). No default.
+    model=model,  # Required: estimator or supported algorithm (str or estimator). No default.
+    search_space=search_space,  # Required: estimator parameter names mapped to search specifications (dict[str, Any]). No default.
+    objective_metric="auc_oot",  # Optional: objective metric (str). Default='ks'.
+    direction="maximize",  # Optional: maximize or minimize the objective (str). Default='maximize'.
+    n_trials=20,  # Optional: number of optimization trials (int). Default=50.
+    cv=3,  # Optional: number of validation folds (int). Default=5.
+    save_trials_path="optimization_trials.csv",  # Optional: save trials path (str | None). Default=None.
 )
 best_params = tuning.best_params
 row = tuning.selected_record
@@ -88,7 +91,7 @@ print(best_params, row["objective_metric"], row["objective_value"])
 ```
 
 Install `brainmodelkit[pandas,optimization]` or
-`brainmodelkit[pyspark,optimization]`. Pass development validation as `oot_df`
+`brainmodelkit[pyspark,optimization]`. Pass development validation as `df_oot`
 during optimization; keep final OOT untouched until the configuration is frozen.
 When the search is unconstrained or feasible, refit with `train_model(..., model=model, model_params=tuning.best_params)` using
 the same model or pipeline and backend. See the main README for the full refit
@@ -120,7 +123,7 @@ Structured values use `lambda trial: ...` because a list normally describes a
 search interval. Some settings require compatible solvers, objectives, or input
 columns; the full catalog is not a configuration to enable all at once.
 For `train_model(model_params=...)`, use scalar values rather than intervals.
-Early stopping needs estimator-specific validation support; `oot_df` is not
+Early stopping needs estimator-specific validation support; `df_oot` is not
 automatically passed to the estimator as an early-stopping dataset.
 
 ## Logistic regression

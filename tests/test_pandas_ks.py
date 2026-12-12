@@ -7,19 +7,19 @@ from brainmodelkit.metrics.pandas import calculate_ks, ks
 
 
 def test_ks_defaults_and_custom_columns() -> None:
-    dataframe = pd.DataFrame({"score": [0.9, 0.1], "target": [1, 0]})
-    assert ks(dataframe=dataframe).iloc[0]["KS"] == pytest.approx(1.0)
-    renamed = dataframe.rename(columns={"score": "prediction", "target": "label"})
-    assert ks(dataframe=renamed, score_column="prediction", target="label").iloc[0][
+    df = pd.DataFrame({"score": [0.9, 0.1], "target": [1, 0]})
+    assert ks(df=df).iloc[0]["KS"] == pytest.approx(1.0)
+    renamed = df.rename(columns={"score": "prediction", "target": "label"})
+    assert ks(df=renamed, score_column="prediction", target="label").iloc[0][
         "KS"
     ] == pytest.approx(1.0)
 
 
 def test_ks_reports_missing_inputs() -> None:
-    with pytest.raises(ValueError, match="dataframe is required"):
+    with pytest.raises(ValueError, match="df is required"):
         ks()
     with pytest.raises(ValueError, match="Missing columns"):
-        ks(dataframe=pd.DataFrame({"score": [0.5]}))
+        ks(df=pd.DataFrame({"score": [0.5]}))
 
 
 def test_calculate_ks_point_by_point() -> None:
@@ -32,7 +32,7 @@ def test_calculate_ks_point_by_point() -> None:
 
 def test_ks_returns_one_result_per_group() -> None:
     """Grouped KS should preserve group values in its result."""
-    dataframe = pd.DataFrame(
+    df = pd.DataFrame(
         {
             "segment": ["A", "A", "A", "A", "B", "B", "B", "B"],
             "target": [1, 0, 1, 0, 1, 1, 0, 0],
@@ -40,7 +40,7 @@ def test_ks_returns_one_result_per_group() -> None:
         }
     )
 
-    result = ks("score", dataframe, "segment", "target")
+    result = ks("score", df, "segment", "target")
 
     assert result.set_index("segment")["KS"].to_dict() == pytest.approx(
         {"A": 0.5, "B": 1.0}

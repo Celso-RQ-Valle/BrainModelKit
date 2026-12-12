@@ -39,14 +39,14 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 
 ## Parameters
 
-| Name | Meaning |
-| --- | --- |
-| `df` | Training DataFrame for the selected backend. Fit selection on development/training rows only. |
-| `target_col` | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. |
-| `feature_cols` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. |
-| `max_p_value` | Inclusive unadjusted p-value cutoff in [0,1], or None to disable. Undefined tests are rejected. |
-| `top_k` | Optional positive integer rank limit no larger than candidate count. Intersects other gates; ties favor input order. |
-| `max_categories` | Spark discrete cardinality guard, integer >=2. Encode/bin high-cardinality data explicitly. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `df` | backend DataFrame | Yes | No default | Training DataFrame for the selected backend. Fit selection on development/training rows only. | `df_train` |
+| `target_col` | str or None | Yes for this selector | `None` | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. | `'target'` |
+| `feature_cols` | Sequence[str] or None | Yes for this selector | `None` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. | `["income", "age"]` |
+| `max_p_value` | float or None | No | `0.05` | Inclusive unadjusted p-value cutoff in [0,1], or None to disable. Undefined tests are rejected. | `0.05` |
+| `top_k` | int or None | No | `None` | Optional positive integer rank limit no larger than candidate count. Intersects other gates; ties favor input order. | `None` |
+| `max_categories` (Spark only) | int | No | `1000` | Spark discrete cardinality guard, integer >=2. Encode/bin high-cardinality data explicitly. | `1000` |
 
 ## Returns and errors
 
@@ -78,15 +78,15 @@ cell counts and independent observations.
 from brainmodelkit.feature_selection.pyspark import chi_square
 
 counts = df_train.select(
-    "target", *((F.col(c) > 0).cast("int").alias(c) for c in features)
+    "target", *((F.col(c) > 0).cast("int").alias(c) for c in candidate_feature_cols)
 )
 result = chi_square(
-    df=counts,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    max_p_value=0.05,  # Largest unadjusted p-value that qualifies a feature for selection.
-    top_k=None,  # Optional limit on the number of highest-ranked features retained.
-    max_categories=1000,  # Limit distinct levels per discrete feature to bound counting costs.
+    df=counts,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    max_p_value=0.05,  # Optional: inclusive p-value cutoff (float | None). Default=0.05.
+    top_k=None,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
+    max_categories=1000,  # Optional: upper bound on levels per categorical predictor (int). Default=1000.
 )
 print(result.selected_features)
 ```
@@ -97,11 +97,11 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import chi_square
 
 result = chi_square(
-    df=counts_df,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=count_features,  # Ordered candidate columns to evaluate.
-    max_p_value=0.05,  # Largest unadjusted p-value that qualifies a feature for selection.
-    top_k=None,  # Optional limit on the number of highest-ranked features retained.
+    df=df_counts,  # Required: input rows for this operation (pd.DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=count_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    max_p_value=0.05,  # Optional: inclusive p-value cutoff (float | None). Default=0.05.
+    top_k=None,  # Optional: maximum number of highest-ranked predictors (int | None). Default=None.
 )
 ```
 

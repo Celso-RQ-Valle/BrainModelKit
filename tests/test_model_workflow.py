@@ -244,7 +244,7 @@ def test_embedded_background_integrity(data, tmp_path):
     model = LogisticRegression().fit(x, y)
     pipeline = PredictionPipeline(model)
     folder = tmp_path / "bundle"
-    save_workflow(folder, pipeline, background=x.head(4).assign(private_id=1))
+    save_workflow(folder, pipeline, df_reference=x.head(4).assign(private_id=1))
     loaded = load_workflow(folder, format="pickle")
     pd.testing.assert_frame_equal(loaded.background, x.head(4))
     (folder / "background.parquet").write_bytes(b"other")

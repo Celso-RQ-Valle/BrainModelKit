@@ -84,13 +84,20 @@ composition adapters orient raw binary margins toward `event_label`.
 
 ### Spark
 
-Import the Spark calibrator for use with Spark DataFrames.
+Start a Spark session as in the setup guide. The small scoring population below requires only finite class-1 probabilities; manual calibration needs no labels.
 
 ```python
+from pyspark.sql import SparkSession
 from brainmodelkit.calibration.pyspark import LogisticCalibrator
 
-calibrated = LogisticCalibrator(intercept=-0.2, slope=1.1).transform(
-    predictions, input_col="score"
+spark = SparkSession.builder.getOrCreate()
+df_predictions = spark.createDataFrame([(0.15,), (0.75,)], "score double")
+calibrated = LogisticCalibrator(
+    intercept=-0.2,  # Optional: intercept of the logistic calibration equation (float | None). Default=None.
+    slope=1.1,  # Optional: multiplier applied to the transformed input in the calibration equation (float | None). Default=None.
+).transform(
+    df=df_predictions,  # Required: input rows for this operation (DataFrame). No default.
+    input_col="score",  # Optional: input score or probability column (str). Default='score'.
 )
 ```
 
@@ -102,22 +109,38 @@ when explicit overwriting is requested.
 ### Pandas
 
 ```python
+import pandas as pd
 from brainmodelkit.calibration.pandas import LogisticCalibrator
 
-manual = LogisticCalibrator(intercept=-0.2, slope=1.1)
+# Class-1 probabilities for two new rows; no target needed for transformation.
+df_predictions = pd.DataFrame({"score": [0.15, 0.75]})
+# Independent labeled calibration predictions with overlapping class scores.
+df_calibration = pd.DataFrame(
+    {
+        "score": [0.1, 0.2, 0.4, 0.6, 0.8, 0.9],
+        "default_flag": [0, 1, 0, 1, 0, 1],
+        "sample_weight": [1.0] * 6,
+    }
+)
+manual = LogisticCalibrator(
+    intercept=-0.2,  # Optional: intercept of the logistic calibration equation (float | None). Default=None.
+    slope=1.1,  # Optional: multiplier applied to the transformed input in the calibration equation (float | None). Default=None.
+)
 calibrated = manual.transform(
-    predictions,
-    input_col="score",
-    output_col="display_probability",
-    event_col="event_probability",
-    non_event_col="non_event_probability",
+    df=df_predictions,  # Required: input rows for this operation (pd.DataFrame). No default.
+    input_col="score",  # Optional: input score or probability column (str). Default='score'.
+    output_col="display_probability",  # Optional: destination column name (str). Default='calibrated_probability'.
+    event_col="event_probability",  # Optional: optional additional column for event probability (str | None). Default=None.
+    non_event_col="non_event_probability",  # Optional: optional additional column for complementary probability (str | None). Default=None.
 )
 
-fitted = LogisticCalibrator(event_label=1).fit(
-    calibration_predictions,
-    input_col="score",
-    target_col="default_flag",
-    weight_col="sample_weight",  # Optional column, not a required weight.
+fitted = LogisticCalibrator(
+    event_label=1,  # Optional: class value treated as the event (Any). Default=1.
+).fit(
+    df=df_calibration,  # Required: input rows for this operation (pd.DataFrame). No default.
+    input_col="score",  # Optional: input score or probability column (str). Default='score'.
+    target_col="default_flag",  # Optional: binary label column (0/1 in these examples) (str). Default='target'.
+    weight_col="sample_weight",  # Optional: optional numeric observation-weight column (str | None). Default=None.
 )
 print(fitted.intercept, fitted.slope, fitted.ranking, fitted.diagnostics_)
 ```
@@ -164,7 +187,7 @@ display probabilities does not alter this metadata or the underlying event model
 
 ## Diagnostics
 
-`calibration_diagnostics(frame, probability_col, target_col, ...)` returns a dict:
+`calibration_diagnostics(df, probability_col, target_col, ...)` returns a dict:
 
 - `brier_score`, `log_loss`, `count`, `omitted_count`, `event_label`;
 - `reliability`, a backend DataFrame with `bin`, `count`, `weight_sum`,
@@ -176,7 +199,7 @@ weights when supplied; counts are positive-weight valid row counts. Log loss
 uses epsilon clipping at valid endpoints. Spark uses distributed aggregation and
 collects one scalar summary; the reliability table remains a Spark DataFrame.
 
-`compare_calibration(frame, before_col, after_col, target_col, ...)` returns
+`compare_calibration(df, before_col, after_col, target_col, ...)` returns
 `{"before": report, "after": report}`. Set `before_probability` and
 `after_probability` independently to `event` or `non_event`. Other diagnostics
 options apply to both reports. With the null policy, columns may have different
@@ -207,10 +230,19 @@ Event probabilities `0`, `0.2`, `1` map to `1000`, `800`, `0`. Non-event probabi
 ```python
 from brainmodelkit.scoring.pandas import ScoreAligner
 
-aligner = ScoreAligner(score_min=300, score_max=850, decimals=0)
-scored = aligner.transform(calibrated, input_col="event_probability")
+aligner = ScoreAligner(
+    score_min=300,  # Optional: lower endpoint of score scale (float). Default=0.0.
+    score_max=850,  # Optional: upper endpoint of score scale (float). Default=1000.0.
+    decimals=0,  # Optional: number of decimal places for displayed scores (int | None). Default=None.
+)
+scored = aligner.transform(
+    df=calibrated,  # Required: input rows for this operation (pd.DataFrame). No default.
+    input_col="event_probability",  # Optional: input score or probability column (str). Default='score'.
+)
 recovered = aligner.inverse_transform(
-    scored, input_col="business_score_unrounded", output_col="recovered_event"
+    df=scored,  # Required: input rows for this operation (pd.DataFrame). No default.
+    input_col="business_score_unrounded",  # Optional: input score or probability column (str). Default='business_score'.
+    output_col="recovered_event",  # Optional: destination column name (str). Default='event_probability'.
 )
 ```
 
@@ -235,33 +267,63 @@ the score, even when standalone components accept non-event inputs.
 
 ## Compose predictions and explain the complete function
 
+Continue with the pandas training example and the fitted calibrator and aligner above. Use
+`result` from training, its original ordered `feature_cols`, the corresponding
+`df_train` for reference rows, and independent `df_oot` for observations to explain.
+The two identifier columns in this example are created explicitly. For real data,
+use identifiers already present in your observation frame.
+
 ```python
 from brainmodelkit.pandas import ModelExplainer, PredictionPipeline
 
+df_scoring = df_oot.assign(customer_id=range(len(df_oot)), month=6)
 workflow = PredictionPipeline(
-    trained_result,
-    feature_cols=features,
-    event_label=1,
-    calibrator=fitted,
-    score_aligner=aligner,
+    model=result,  # Required: fitted predictor, TrainingResult or ArtifactSpec. No default.
+    feature_cols=feature_cols,  # Optional: unique predictor names in model input order (list[str] | None). Default=None.
+    event_label=1,  # Optional: class value treated as the event (int). Default=None.
+    calibrator=fitted,  # Optional: optional fitted or manually specified LogisticCalibrator (LogisticCalibrator | None). Default=None.
+    score_aligner=aligner,  # Optional: optional ScoreAligner defining the fixed display scale (ScoreAligner | None). Default=None.
 )
-predictions = workflow.transform(final_data)
+df_predictions = workflow.transform(
+    df=df_scoring,  # Required: input rows for this operation (pd.DataFrame). No default.
+)
 explainer = ModelExplainer(
-    workflow,
-    background=reference[features],
-    key_cols=["customer_id", "month"],
-    target="business_score",
-    method="permutation",  # Explicit cost/approximation choice.
-    max_background=100,
-    max_rows=50,
-    max_evals=501,
-    seed=42,
-    reference_id="training-reference-v1",
+    model=workflow,  # Required: fitted predictor, TrainingResult or ArtifactSpec. No default.
+    df_reference=df_train[
+        feature_cols
+    ],  # Required: background (pd.DataFrame). No default.
+    key_cols=[
+        "customer_id",
+        "month",
+    ],  # Optional: entity identifier column names (list[str] | None). Default=None.
+    target="business_score",  # Optional: target (str). Default='raw'.
+    method="permutation",  # Optional: method (str). Default='optimized'.
+    max_background=100,  # Optional: maximum number of sampled reference rows (int). Default=100.
+    max_rows=50,  # Optional: maximum number of rows permitted for the bounded operation (int). Default=1000.
+    max_evals=501,  # Optional: evaluation budget for permutation explanations (int). Default=501.
+    seed=42,  # Optional: seed for the randomized operation (int). Default=42.
+    reference_id="training-reference-v1",  # Optional: identifier recorded for the explanation reference dataset (str | None). Default=None.
 )
-result = explainer.explain(predictions.head(10))
-print(result.summary(observation=0))
-print(result.top_contributors(observation=0, top_k=3))
-result.waterfall(observation=0, top_k=5)
+result = explainer.explain(
+    df=df_predictions.head(
+        10
+    ),  # Required: input rows for this operation (pd.DataFrame). No default.
+)
+print(
+    result.summary(
+        observation=0,  # Optional: zero-based observation index within the local result (int). Default=0.
+    )
+)
+print(
+    result.top_contributors(
+        observation=0,  # Optional: zero-based observation index within the local result (int). Default=0.
+        top_k=3,  # Optional: maximum number of highest-ranked features (int). Default=5.
+    )
+)
+result.waterfall(
+    observation=0,  # Optional: zero-based observation index within the local result (int). Default=0.
+    top_k=5,  # Optional: maximum number of highest-ranked features (int). Default=10.
+)
 ```
 
 `PredictionPipeline.transform` adds `event_probability`, optional
@@ -270,7 +332,7 @@ result.waterfall(observation=0, top_k=5)
 calibrator is required to score or explain the base model. An explainer does not
 require a score aligner unless `target="business_score"`.
 
-Pandas `PredictionPipeline.predict(frame, target)` selects the declared features
+Pandas `PredictionPipeline.predict(df, target)` selects the declared features
 in model order. Supply `feature_cols` when the model has no input names.
 A selected `prediction_callable` must return one **event probability**
 per row, including its preprocessing; `raw_callable` supplies a separately
@@ -403,8 +465,12 @@ aligner.save("scoring.json")
 from brainmodelkit.calibration.pyspark import LogisticCalibrator as SparkCalibrator
 from brainmodelkit.scoring.pyspark import ScoreAligner as SparkAligner
 
-spark_calibrator = SparkCalibrator.load("calibration.json")
-spark_aligner = SparkAligner.from_dict(aligner.to_dict())
+spark_calibrator = SparkCalibrator.load(
+    path="calibration.json",  # Required: path to the saved calibration JSON (str or Path). No default.
+)
+spark_aligner = SparkAligner.from_dict(
+    data=aligner.to_dict(),  # Required: versioned ScoreAligner configuration (dict). No default.
+)
 ```
 
 JSON has a strict schema version (`1`), kind, package version and configuration.

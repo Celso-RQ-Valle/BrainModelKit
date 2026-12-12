@@ -30,7 +30,7 @@ def save_workflow(
     schema=None,
     feature_dictionary=None,
     background_reference=None,
-    background=None,
+    df_reference=None,
     feature_space=None,
 ):
     """Save a new directory. A reference must describe the workflow's fitted model."""
@@ -67,7 +67,7 @@ def save_workflow(
         raise ValueError(
             "Use a supported bundle format or an explicit external reference"
         )
-    if background is not None and (
+    if df_reference is not None and (
         backend != "pandas" or background_reference is not None
     ):
         raise ValueError(
@@ -84,7 +84,7 @@ def save_workflow(
         raise ValueError("Ordered schema must match feature_cols")
     if set(feature_dictionary or {}) - set(features):
         raise ValueError("Feature dictionary includes unknown features")
-    if background_reference is None and background is None:
+    if background_reference is None and df_reference is None:
         background_reference = getattr(workflow, "background_reference", None)
     if background_reference is not None:
         digest = background_reference.get("sha256", "")
@@ -146,11 +146,11 @@ def save_workflow(
         if reference is None:
             writer = _save_spark_model if backend == "pyspark" else _save_python_model
             writer(workflow.model, stage / "model", format, save_metadata=False)
-        if background is not None:
+        if df_reference is not None:
             from brainmodelkit.prediction.adapters import select_inputs
 
             file = stage / "background.parquet"
-            select_inputs(background, features).to_parquet(file)
+            select_inputs(df_reference, features).to_parquet(file)
             manifest["embedded_background_sha256"] = hashlib.sha256(
                 file.read_bytes()
             ).hexdigest()

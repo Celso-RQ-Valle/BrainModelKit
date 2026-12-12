@@ -23,33 +23,53 @@ from brainmodelkit.pandas import (
 
 customers = pd.DataFrame({"cnpj": ["00000000000001", "00000000000002"]})
 df_base = simulate_bureau_history(
-    customers,
-    entity_cols="cnpj",
-    initial_date="2025-01-01",
-    final_date="2026-10-13",
-    frequency="monthly",
-    seed=42,
-    late_entry_fraction=0.1,
-    missing_customer_fraction=0.1,
-    observation_col="bureau_date",
-    score_col="score",
+    df_customers=customers,  # Required: customers (pd.DataFrame). No default.
+    entity_cols="cnpj",  # Required: entity key or ordered composite key (str | Sequence[str]). No default.
+    initial_date="2025-01-01",  # Required: inclusive beginning of the simulated history (str | date). No default.
+    final_date="2026-10-13",  # Required: inclusive end of the simulated history (str | date). No default.
+    frequency="monthly",  # Optional: observation schedule: daily, weekly or monthly (str). Default='monthly'.
+    seed=42,  # Optional: seed for the randomized operation (int). Default=42.
+    late_entry_fraction=0.1,  # Optional: fraction of entities whose history starts late (float). Default=0.1.
+    missing_customer_fraction=0.1,  # Optional: fraction of entities omitted from the history (float). Default=0.1.
+    observation_col="bureau_date",  # Optional: historical observation date column (str). Default='observation_date'.
+    score_col="score",  # Optional: numeric score column name (str). Default='bureau_score'.
 )
 df_spine = customers.merge(
     pd.DataFrame({"dt_ref": pd.to_datetime(["2026-09-13", "2026-10-13"])}),
     how="cross",
 )
 enriched = build_features(
-    df_base,
-    df_spine,
-    key_cols=["cnpj"],
-    date_col="bureau_date",
-    reference_date_col="dt_ref",
-    value_cols=["score"],
-    period_unit="months",
-    windows=[3, 6, 9],
-    lags=[1, 2, 8],
-    aggregations=["mean", "median", "max", "min", "std", "sum", "count"],
-    max_staleness_days=None,
+    df_base=df_base,  # Required: dated measurement history (pd.DataFrame). No default.
+    df_spine=df_spine,  # Required: entities and reference dates to enrich (pd.DataFrame). No default.
+    key_cols=[
+        "cnpj"
+    ],  # Required: entity identifier column names (str | Sequence[str]). No default.
+    date_col="bureau_date",  # Optional: name of the date column in the input frame (str). Default='observation_date'.
+    reference_date_col="dt_ref",  # Optional: reference date column on the spine (str). Default='dt_ref'.
+    value_cols=[
+        "score"
+    ],  # Required: numeric measurement names, including any requested computed columns (str | Sequence[str]). No default.
+    period_unit="months",  # Optional: unit used to interpret windows and lags (str). Default='months'.
+    windows=[
+        3,
+        6,
+        9,
+    ],  # Optional: positive lookback lengths in the configured period unit (Sequence[int]). Default=(3, 6, 9).
+    lags=[
+        1,
+        2,
+        8,
+    ],  # Optional: positive offsets at which to look up earlier observations (Sequence[int]). Default=(1, 2, 8).
+    aggregations=[
+        "mean",
+        "median",
+        "max",
+        "min",
+        "std",
+        "sum",
+        "count",
+    ],  # Optional: window summaries: mean, median, max, min, std, sum or count (Sequence[str]). Default=('mean', 'median', 'max', 'min', 'std', 'sum', 'count').
+    max_staleness_days=None,  # Optional: maximum age in days of a historical observation used for an as-of lookup (int | None). Default=None.
 )
 print(
     enriched[
@@ -169,22 +189,36 @@ create_cols = {
 }
 feature_options = dict(windows=[3, 6], lags=[1, 2], period_unit="months")
 enriched = build_features(
-    df_base=df_base,
-    df_spine=df_spine,
-    key_cols=["customer_id", "account_id"],
-    value_cols=["used_balance", "credit_limit", "total_balance", "total_utilization"],
-    create_cols=create_cols,
-    nullable=False,
-    relative_historico=True,
+    df_base=df_base,  # Required: dated measurement history (pd.DataFrame). No default.
+    df_spine=df_spine,  # Required: entities and reference dates to enrich (pd.DataFrame). No default.
+    key_cols=[
+        "customer_id",
+        "account_id",
+    ],  # Required: entity identifier column names (str | Sequence[str]). No default.
+    value_cols=[
+        "used_balance",
+        "credit_limit",
+        "total_balance",
+        "total_utilization",
+    ],  # Required: numeric measurement names, including any requested computed columns (str | Sequence[str]). No default.
+    create_cols=create_cols,  # Optional: map a new measurement name to a row-level arithmetic expression over source columns (dict | None). Default=None.
+    nullable=False,  # Optional: missing-value policy for temporal feature construction. See the temporal guide (bool). Default=True.
+    relative_historico=True,  # Optional: include derived differences, ratios and other relationship features (bool). Default=False.
     **feature_options,
 )
 default = build_features(
-    df_base=df_base,
-    df_spine=df_spine,
-    key_cols=["customer_id", "account_id"],
-    value_cols=["used_balance", "credit_limit"],
-    create_cols=None,
-    nullable=True,
+    df_base=df_base,  # Required: dated measurement history (pd.DataFrame). No default.
+    df_spine=df_spine,  # Required: entities and reference dates to enrich (pd.DataFrame). No default.
+    key_cols=[
+        "customer_id",
+        "account_id",
+    ],  # Required: entity identifier column names (str | Sequence[str]). No default.
+    value_cols=[
+        "used_balance",
+        "credit_limit",
+    ],  # Required: numeric measurement names, including any requested computed columns (str | Sequence[str]). No default.
+    create_cols=None,  # Optional: map a new measurement name to a row-level arithmetic expression over source columns (dict | None). Default=None.
+    nullable=True,  # Optional: missing-value policy for temporal feature construction. See the temporal guide (bool). Default=True.
     **feature_options,
 )
 ```
@@ -254,10 +288,10 @@ temporal semantics are unchanged. The legacy APIs retain lookup-date columns;
 from the observation date to the spine reference date (including for lags).
 `simulate_bureau_history` remains a separate domain-specific data generator.
 
-The original `temporal_features(spine, history, entity_cols, score_cols, ...)`
+The original `temporal_features(df_spine, df_history, entity_cols, score_cols, ...)`
 continues to work with its original argument order and defaults. The new API
-delegates to that same backend implementation, mapping `df_base` to `history`,
-`df_spine` to `spine`, `key_cols` to `entity_cols`, `value_cols` to `score_cols`,
+delegates to that same backend implementation, mapping `df_base` to `df_history`,
+using the same `df_spine`, `key_cols` to `entity_cols`, `value_cols` to `score_cols`,
 `date_col` to `observation_col`, `reference_date_col` to `reference_col`, and
 `period_unit` to `unit`. Temporal values and window semantics are identical;
 lookup dates become latency features in `build_features`.
@@ -418,7 +452,7 @@ rows, and duplicates are retained; pandas also preserves its index/order.
 
 For an executable example on the project's simulated credit export, run
 `python examples/temporal/feature_relationships.py simulated_credit.csv` from a
-checkout. The [README](../README.md#spark-prepare-data) generates the CSV.
+checkout. The [README](modeling-journeys.md#spark-prepare-data) generates the CSV.
 
 ## Execution and scale
 

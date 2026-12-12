@@ -2,8 +2,7 @@
 
 [Documentation home](README.md) ? [Modeling journey](../README.md)
 
-The README now contains parallel backend journeys rather than exhaustive reference
-sections. Existing examples and contracts were moved by topic, not deleted.
+The [modeling journeys](modeling-journeys.md) walk through pandas and Spark from installation to final scoring. The README links to each stage.
 Use this map for previous headings, including detailed persistence options.
 Historical examples remain labeled as standalone and may use different variables.
 

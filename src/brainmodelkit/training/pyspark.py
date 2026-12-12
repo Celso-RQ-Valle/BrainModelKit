@@ -1,8 +1,10 @@
 """Distributed binary classifier training using Spark ML pipelines."""
 
-from typing import Literal
+from collections.abc import Sequence
+from typing import Any, Literal
 
 from pyspark.ml.functions import vector_to_array
+from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
 from brainmodelkit.cube_analysis.pyspark import calculate_metrics as calculate_cube
@@ -21,17 +23,17 @@ from ._spark_estimators import is_default_lightgbm, make_pipeline, validate_back
 
 
 def train_model(
-    run_name,
-    target_col,
-    feature_cols,
-    train_df,
-    oot_df,
+    run_name: str,
+    target_col: str,
+    feature_cols: Sequence[str],
+    df_train: DataFrame,
+    df_oot: DataFrame,
     model="logistic_regression",
     *,
-    model_params=None,
+    model_params: dict[str, Any] | None = None,
     lgbm_backend="default",
     random_state=42,
-    df_scoring=None,
+    df_scoring: DataFrame | None = None,
     output_dir="training_runs",
     save_model_to: Literal["folder", "mlflow", "none"] = DEFAULT_DESTINATION,
     run_as: str | None = None,
@@ -46,7 +48,7 @@ def train_model(
     save_metadata: bool = True,
     overwrite: bool = False,
     analysis_cube=None,
-):
+) -> TrainingResult:
     """Fit assembler + classifier; return distributed scores and tiled OOT metrics.
 
     LightGBM defaults to SparkLightGBM; lgbm_backend="synapseml" selects SynapseML.
@@ -56,6 +58,12 @@ def train_model(
     num_workers=1 (including automatic local mode) materializes training rows in
     driver NumPy memory; use num_workers>1 for distributed native training.
     MLflow signatures describe native prediction labels. No Spark session is created.
+    df_train and df_oot must contain target_col and every name in feature_cols.
+    Supply an ordered list or tuple of unique predictors. Labels must be non-null
+    0/1 and training needs both classes. df_scoring needs only the predictors.
+    model_params contains concrete estimator keyword values; None supplies no
+    overrides. Use the returned TrainingResult.model, .metrics and .oot_predictions
+    to inspect the fitted estimator, evaluation metrics and class-1 scores.
     save_model_to selects folder (default), mlflow, or none. Folder runs save
     the model and reports under output_dir. model_format independently selects
     folder serialization (pickle for Pandas, spark for PySpark by default).
@@ -81,16 +89,16 @@ def train_model(
     features = validate_columns(
         feature_cols,
         target_col,
-        [(train_df, True), (oot_df, True), (df_scoring, False)],
+        [(df_train, True), (df_oot, True), (df_scoring, False)],
     )
     validate_spark_persistence(
-        train_df.sparkSession,
+        df_train.sparkSession,
         save_model_to,
         path=save_path if save_path is not None else output_dir,
     )
     if not isinstance(n_tiles, int) or isinstance(n_tiles, bool) or n_tiles < 2:
         raise ValueError("n_tiles must be an integer >= 2")
-    for frame in (train_df, oot_df, df_scoring):
+    for frame in (df_train, df_oot, df_scoring):
         if frame is not None and set(frame.columns) & {
             "features",
             "prediction",
@@ -98,17 +106,17 @@ def train_model(
             "rawPrediction",
         }:
             raise ValueError("Input contains reserved Spark model output columns")
-    for frame in (train_df, oot_df):
+    for frame in (df_train, df_oot):
         label = F.col(target_col)
         if frame.filter(label.isNull() | ~label.isin(0, 1)).limit(1).count():
             raise ValueError("Targets must be non-null binary 0/1 values")
-    if train_df.select(target_col).distinct().count() != 2:
+    if df_train.select(target_col).distinct().count() != 2:
         raise ValueError("Training requires both target classes")
     pipeline = make_pipeline(
         features, target_col, model, model_params, random_state, lgbm_backend
     )
     estimator = pipeline.getStages()[-1]
-    fitted = pipeline.fit(train_df)
+    fitted = pipeline.fit(df_train)
 
     def score(frame):
         if frame is None:
@@ -117,9 +125,9 @@ def train_model(
             "score", vector_to_array("probability")[1]
         )
 
-    oot = score(oot_df)
+    oot = score(df_oot)
     auc = auc_gini(df=oot, target_column=target_col, n_tiles=n_tiles).first()
-    ks = ks_ntile(dataframe=oot, target=target_col, n_tiles=n_tiles).first()["KS"]
+    ks = ks_ntile(df=oot, target=target_col, n_tiles=n_tiles).first()["KS"]
     metrics = {
         "oot_ks": float(ks),
         "oot_auc": float(auc["auc"]),
@@ -166,7 +174,7 @@ def train_model(
         save_model_to,
         model_format,
         signature,
-        train_df,
+        df_train,
         save_path=save_path,
         save_metadata=save_metadata,
         overwrite=overwrite,

@@ -23,11 +23,15 @@ def main():
         parse_dates=["reference_date"],
     )
     df_base = simulate_bureau_history(
-        df_spine[["account_id"]],
-        entity_cols="account_id",
-        initial_date="2025-10-01",
-        final_date="2026-06-30",
-        seed=42,
+        # Customers.
+        df_customers=df_spine[["account_id"]],  # Required: pd.DataFrame. No default.
+        # Entity key or ordered composite key.
+        entity_cols="account_id",  # Required: str | Sequence[str]. No default.
+        # Inclusive beginning of the simulated history.
+        initial_date="2025-10-01",  # Required: str | date. No default.
+        # Inclusive end of the simulated history.
+        final_date="2026-06-30",  # Required: str | date. No default.
+        seed=42,  # Optional: seed for the randomized operation (int). Default=42.
     )
     # Reproducible illustrative balances and changing limits, on the same history rows.
     df_base = df_base.assign(
@@ -36,26 +40,50 @@ def main():
         + pd.to_datetime(df_base["observation_date"]).dt.month * 20.0,
     )
     enriched = build_features(
-        df_base,
-        df_spine,
-        key_cols=["account_id"],
-        reference_date_col="reference_date",
-        value_cols=["used_balance", "credit_limit", "used_balance_over_credit_limit"],
-        windows=[1, 3, 6],
-        lags=[1, 2, 3],
-        period_unit="months",
-        aggregations=["mean", "median", "min", "max", "std", "sum", "count"],
+        # Dated measurement history.
+        df_base=df_base,  # Required: pd.DataFrame. No default.
+        # Entities and reference dates to enrich.
+        df_spine=df_spine,  # Required: pd.DataFrame. No default.
+        # Entity identifier column names.
+        key_cols=["account_id"],  # Required: str | Sequence[str]. No default.
+        # Reference date column on the spine.
+        reference_date_col="reference_date",  # Optional: str. Default='dt_ref'.
+        # Numeric measurement names, including any requested computed columns. Type: str
+        # | Sequence[str].
+        value_cols=[
+            "used_balance",
+            "credit_limit",
+            "used_balance_over_credit_limit",
+        ],  # Required. No default.
+        # Positive lookback lengths in the configured period unit.
+        windows=[1, 3, 6],  # Optional: Sequence[int]. Default=(3, 6, 9).
+        # Positive offsets at which to look up earlier observations.
+        lags=[1, 2, 3],  # Optional: Sequence[int]. Default=(1, 2, 8).
+        # Unit used to interpret windows and lags.
+        period_unit="months",  # Optional: str. Default='months'.
+        # Window summaries: mean, median, max, min, std, sum or count. Type:
+        # Sequence[str].
+        aggregations=[
+            "mean",
+            "median",
+            "min",
+            "max",
+            "std",
+            "sum",
+            "count",
+        ],  # Optional. Default=('mean', 'median', 'max', 'min', 'std', 'sum', 'count').
         create_cols={
             "used_balance_over_credit_limit": {
                 "op": "divide",
                 "args": [{"col": "used_balance"}, {"col": "credit_limit"}],
             }
-        },
-        relative_historico=True,
+        },  # Optional: create cols (dict | None). Default=None.
+        # Include derived differences, ratios and other relationship features.
+        relative_historico=True,  # Optional: bool. Default=False.
     )
-    generated_features = [c for c in enriched.columns if c not in df_spine.columns]
-    credit_features = [f"feature_{i:02d}" for i in range(1, 21)]
-    candidate_features = credit_features + generated_features
+    generated_feature_cols = [c for c in enriched.columns if c not in df_spine.columns]
+    credit_feature_cols = [f"feature_{i:02d}" for i in range(1, 21)]
+    candidate_feature_cols = credit_feature_cols + generated_feature_cols
     prefix = "used_balance_over_credit_limit_"
     print(
         enriched[
@@ -72,8 +100,8 @@ def main():
         .to_string(index=False)
     )
     print(
-        f"Generated {len(generated_features)} features; "
-        f"{len(candidate_features)} total model candidates."
+        f"Generated {len(generated_feature_cols)} features; "
+        f"{len(candidate_feature_cols)} total model candidates."
     )
 
 

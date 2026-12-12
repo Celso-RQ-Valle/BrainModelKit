@@ -43,16 +43,16 @@ keyword; permutation requires a fitted model first and RFE requires run_name fir
 
 ## Parameters
 
-| Name | Meaning |
-| --- | --- |
-| `df` | Training DataFrame for the selected backend. Fit selection on development/training rows only. |
-| `target_col` | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. |
-| `feature_cols` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. |
-| `n_bins` | Number of requested numeric bins, integer >=2. Duplicate boundaries can reduce effective bins. |
-| `min_iv` | Optional inclusive IV cutoff; None reports/selects all defined IV values. |
-| `smoothing` | Strictly positive additive per-observed-bin count smoothing for both classes. |
-| `binning` | Numeric IV binning: quantile or uniform. Categorical values use their observed levels. |
-| `relative_error` | Spark approximate quantile rank error in [0,1]; 0 requests exact quantiles at higher cost. |
+| Parameter | Type | Required | Default | Description | Example |
+|---|---|---|---|---|---|
+| `df` | backend DataFrame | Yes | No default | Training DataFrame for the selected backend. Fit selection on development/training rows only. | `df_train` |
+| `target_col` | str or None | Yes for this selector | `None` | Target column name; exclude it from feature_cols. Required for supervised methods. Spark requires both 0 and 1; Pandas class support is described below. | `'target'` |
+| `feature_cols` | Sequence[str] or None | Yes for this selector | `None` | Explicit nonempty ordered list of unique existing feature names. RFE alone can infer names starting feat_. Selection outputs preserve this order. | `["income", "age"]` |
+| `n_bins` | int | No | `10` | Number of requested numeric bins, integer >=2. Duplicate boundaries can reduce effective bins. | `10` |
+| `min_iv` | float or None | No | `None` | Optional inclusive IV cutoff; None reports/selects all defined IV values. | `None` |
+| `smoothing` | float | No | `0.5` | Strictly positive additive per-observed-bin count smoothing for both classes. | `0.5` |
+| `binning` | str | No | `'quantile'` | Numeric IV binning: quantile or uniform. Categorical values use their observed levels. | `'quantile'` |
+| `relative_error` (Spark only) | float | No | `0.001` | Spark approximate quantile rank error in [0,1]; 0 requests exact quantiles at higher cost. | `0.001` |
 
 ## Returns and errors
 
@@ -90,14 +90,14 @@ IV = sum((de[b] - dn[b]) * WoE[b])
 from brainmodelkit.feature_selection.pyspark import information_value
 
 result = information_value(
-    df=df_train,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    n_bins=10,  # Requested number of bins for continuous values.
-    min_iv=0.02,  # Minimum information value required to retain a feature.
-    smoothing=0.5,  # Pseudocount added to event and non-event bin counts before calculating WoE.
-    binning="quantile",  # Rule for placing numeric bin boundaries. Quantile uses sample quantiles.
-    relative_error=0.001,  # Allowed rank error when Spark approximates quantile boundaries.
+    df=df_train,  # Required: input rows for this operation (DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    n_bins=10,  # Optional: n bins (int). Default=10.
+    min_iv=0.02,  # Optional: minimum information value for retention (float | None). Default=None.
+    smoothing=0.5,  # Optional: positive pseudocount per bin (float). Default=0.5.
+    binning="quantile",  # Optional: binning (str). Default='quantile'.
+    relative_error=0.001,  # Optional: allowed rank error for Spark approximate quantiles (float). Default=0.001.
 )
 print(result.selected_features)
 ```
@@ -108,13 +108,13 @@ print(result.selected_features)
 from brainmodelkit.feature_selection.pandas import information_value
 
 result = information_value(
-    df=df,  # Training rows used to fit the selector.
-    target_col="target",  # Column containing the class label.
-    feature_cols=features,  # Ordered candidate columns to evaluate.
-    n_bins=10,  # Requested number of bins for continuous values.
-    min_iv=0.02,  # Minimum information value required to retain a feature.
-    smoothing=0.5,  # Pseudocount added to event and non-event bin counts before calculating WoE.
-    binning="quantile",  # Rule for placing numeric bin boundaries. Quantile uses sample quantiles.
+    df=df,  # Required: input rows for this operation (pd.DataFrame). No default.
+    target_col="target",  # Required for supervised selection: label column (str). Signature default=None.
+    feature_cols=candidate_feature_cols,  # Required for this selector: ordered candidate predictor names (Sequence[str] | None). Default=None.
+    n_bins=10,  # Optional: n bins (int). Default=10.
+    min_iv=0.02,  # Optional: minimum information value for retention (float | None). Default=None.
+    smoothing=0.5,  # Optional: positive pseudocount per bin (float). Default=0.5.
+    binning="quantile",  # Optional: binning (str). Default='quantile'.
 )
 print(result.bin_details)
 ```
