@@ -153,17 +153,19 @@ def l1_selection(
     if C == 0:
         raise ValueError("C must be > 0")
     supervised(df_train, target_col, feature_cols, binary=True)
+    model = LogisticRegression(
+        solver="liblinear", C=C, max_iter=max_iter, random_state=random_state
+    )
+    # Older sklearn releases ignore l1_ratio unless the penalty is elastic net.
+    if model.get_params().get("penalty") == "l2":
+        model.set_params(penalty="l1")
+    else:
+        model.set_params(l1_ratio=1.0)
     result = feature_importance_selection(
         df_train,
         target_col,
         feature_cols,
-        model=LogisticRegression(
-            penalty="l1",
-            solver="liblinear",
-            C=C,
-            max_iter=max_iter,
-            random_state=random_state,
-        ),
+        model=model,
     )
     result.method = "l1"
     result.metadata.update(C=C, coefficient_tolerance=coefficient_tolerance)
